@@ -1,0 +1,85 @@
+---
+title: How to Use PanelUI with Expo UI in 2026
+description: Learn how PanelUI works with Expo UI. Add native SwiftUI and Jetpack Compose controls to a themed Expo app, with setup, examples and tradeoffs.
+date: "2026-11-29"
+author: khalid
+cover: panelui-with-expo-ui
+tags: [Guides, Expo UI, React Native, SwiftUI, Jetpack Compose]
+---
+
+You finish an Expo screen and the card looks exactly right. Then you reach for a switch. Should it wear the same colors as the rest of your app, or should it move and feel like the switch built into the phone? With **Expo UI**, that choice is now part of the component, and PanelUI lets you make it without rebuilding the screen around a different library.
+
+[Expo UI](https://docs.expo.dev/versions/latest/sdk/ui/) is the `@expo/ui` package. It brings SwiftUI controls to iOS and Jetpack Compose controls to Android through React. [PanelUI](https://panelui.dev/docs) is a broader React Native component library for Expo: it provides themed cards, forms, sheets, charts and other pieces of a screen. The useful overlap is small and deliberate. For selected controls, PanelUI can hand rendering to Expo UI when you pass `native`.
+
+Full disclosure: I build PanelUI. The direct Expo UI APIs are a good choice when you want to work closely with a platform's own components. PanelUI is useful when you also want a shared design system around them.
+
+<ExpoUiRenderingFigure />
+
+## How PanelUI and Expo UI fit together
+
+PanelUI normally draws its controls with React Native views, theme tokens and animations. In [native mode](/docs/native), its Button, Switch, Slider, Select and BottomSheet use Expo UI's platform controls instead. On iOS, those controls come from SwiftUI; on Android, they come from Jetpack Compose. The rest of your screen can stay in PanelUI.
+
+That means you can keep a branded card and let a familiar switch behave like the one in the phone's settings. You can also make a different choice on the next screen. There is no need to turn an entire app over to one rendering style.
+
+## Install PanelUI and Expo UI in an Expo app
+
+If PanelUI is already set up, add Expo UI with the SDK-aware installer:
+
+```bash
+npx expo install @expo/ui
+```
+
+For a new app, the [PanelUI starter](/docs/installation) sets up its theme, provider and Metro configuration. In an existing app, follow the same installation guide before using the example below; installing `panelui-native` alone does not set up its styles. `@expo/ui` is optional for PanelUI, so add it when you actually want native controls. Expo UI itself is included in Expo Go on supported SDK versions, as described in [Expo's documentation](https://docs.expo.dev/versions/latest/sdk/ui/).
+
+## Use a native Expo UI switch inside a PanelUI card
+
+Once PanelUI is configured, a screen can keep its themed surface and use the platform switch in the same component tree:
+
+```tsx
+import { useState } from 'react';
+import { Card } from 'panelui-native/components/card';
+import { Switch } from 'panelui-native/components/switch';
+
+export default function NotificationSettings() {
+  const [enabled, setEnabled] = useState(true);
+
+  return (
+    <Card>
+      <Card.Header>
+        <Card.Title>Notifications</Card.Title>
+        <Card.Description>Choose when we can reach you.</Card.Description>
+      </Card.Header>
+      <Card.Content>
+        <Switch
+          native
+          label="Allow notifications"
+          value={enabled}
+          onValueChange={setEnabled}
+        />
+      </Card.Content>
+    </Card>
+  );
+}
+```
+
+The important word is `native`. Remove it and PanelUI draws its styled switch instead, using the same `value` and `onValueChange` props. The label is drawn beside the control in native mode; if you use the styled switch, provide a visible label in the surrounding layout. For a picker or sheet, read the [native rendering guide](/docs/native) because some props behave differently across modes.
+
+## Where Expo UI's native look takes over
+
+The platform owns a native control's colors, type, shape and interaction. PanelUI's theme tokens and `className` do not style that switch. This is a meaningful tradeoff: use `native` when the familiar platform behavior matters more than a precise brand match; leave it off when the control must follow your design system.
+
+The same distinction matters for behavior. A native PanelUI Button does not show PanelUI's loading spinner, and a native Select always needs a selection rather than a placeholder. Native BottomSheet content can still use your theme, but the sheet's container belongs to the platform. Those details are documented [component by component](/docs/native), and they are worth checking before changing an existing form.
+
+If `@expo/ui` is absent, PanelUI silently renders its styled version even when `native` is set. That makes experimentation easy, but it can hide a missing dependency. Check the installed package and test on both iOS and Android if the platform appearance is part of the feature you intend to ship.
+
+## When to use PanelUI with Expo UI
+
+Use Expo UI directly when you want its native component tree and platform-specific modifiers. Use PanelUI for the rest of an app that needs consistent layouts, tokens and ready-made components. Combine them when a few controls should feel unmistakably native inside a designed screen. The best answer is often visible only when you put the phone in someone's hand and watch which control they expect to recognize.
+
+## Expo UI and PanelUI FAQ
+
+**Can I use PanelUI and Expo UI in the same Expo app?** Yes. Install and configure PanelUI, add `@expo/ui`, then pass `native` to supported PanelUI controls where you want SwiftUI or Jetpack Compose rendering.
+
+**Does PanelUI require `@expo/ui`?** No. It is an optional dependency. Without it, PanelUI uses its styled controls, including when a `native` prop is present.
+
+**Will my PanelUI theme style native Expo UI controls?** No. The platform draws those controls. Keep the styled PanelUI version when exact theme matching matters.

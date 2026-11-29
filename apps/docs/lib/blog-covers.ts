@@ -19,6 +19,13 @@ export interface BlogCover {
 }
 
 export const COVERS: Record<string, BlogCover> = {
+  'panelui-with-expo-ui': {
+    src: '/blog/covers/panelui-with-expo-ui.webp',
+    card: '/blog/covers/panelui-with-expo-ui-card.jpg',
+    width: 1600,
+    height: 900,
+    alt: 'Expo UI and PanelUI logos on a dark blue banner, surrounded by illustrated interface controls and panels.',
+  },
   'why-panelui-exists': {
     src: '/blog/covers/why-panelui-exists.webp',
     card: '/blog/covers/why-panelui-exists-card.jpg',

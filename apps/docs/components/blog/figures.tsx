@@ -36,6 +36,68 @@ function Figure({ caption, children }: { caption: ReactNode; children: ReactNode
   );
 }
 
+/** Two rendering paths that can sit side by side in one Expo screen. */
+export function ExpoUiRenderingFigure() {
+  return (
+    <Figure caption="A schematic of one screen: the native prop changes who draws a control, while the surrounding layout stays in PanelUI.">
+      <div className="rounded-xl bg-muted/35 px-3 py-5 sm:px-6 sm:py-7">
+        <div className="mx-auto flex w-fit items-center gap-2 rounded-full border bg-background px-4 py-2 text-xs font-semibold tracking-wide text-foreground shadow-sm">
+          <BrandMark brand="expo" className="size-4" />
+          One Expo screen
+        </div>
+
+        <div aria-hidden="true" className="mx-auto hidden h-6 w-px bg-border sm:block" />
+        <div aria-hidden="true" className="mx-auto hidden h-px w-1/2 bg-border sm:block" />
+
+        <div className="mt-4 grid gap-3 sm:mt-0 sm:grid-cols-2 sm:gap-4">
+          <div className="relative rounded-xl border border-blue-500/25 bg-background p-4 shadow-sm sm:pt-5">
+            <span aria-hidden="true" className="absolute -top-2 left-1/2 hidden h-2 w-px bg-border sm:block" />
+            <div className="flex items-center gap-2">
+              <span aria-hidden="true" className="flex size-7 items-center justify-center rounded-lg bg-blue-600 text-sm font-bold text-white">P</span>
+              <div>
+                <p className="m-0 text-sm font-semibold leading-tight text-foreground">PanelUI styled</p>
+                <p className="m-0 text-xs text-muted-foreground">React Native + theme tokens</p>
+              </div>
+            </div>
+            <div className="mt-5 rounded-lg border bg-card p-3">
+              <div className="mb-3 h-1.5 w-20 rounded-full bg-foreground/20" />
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-xs font-medium text-foreground">Custom appearance</span>
+                <span aria-hidden="true" className="h-5 w-9 shrink-0 rounded-full bg-blue-600 p-0.5">
+                  <span className="block size-4 translate-x-4 rounded-full bg-white" />
+                </span>
+              </div>
+            </div>
+            <p className="mb-0 mt-3 text-xs text-muted-foreground">The app chooses the colors and shape.</p>
+          </div>
+
+          <div className="relative rounded-xl border border-emerald-500/25 bg-background p-4 shadow-sm sm:pt-5">
+            <span aria-hidden="true" className="absolute -top-2 left-1/2 hidden h-2 w-px bg-border sm:block" />
+            <div className="flex items-center gap-2">
+              <span aria-hidden="true" className="flex size-7 items-center justify-center rounded-lg bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">↗</span>
+              <div>
+                <p className="m-0 text-sm font-semibold leading-tight text-foreground">Expo UI native</p>
+                <p className="m-0 text-xs text-muted-foreground">Platform draws the control</p>
+              </div>
+            </div>
+            <div className="mt-5 flex flex-col gap-2">
+              <div className="flex items-center justify-between rounded-lg border bg-card px-3 py-2">
+                <span className="text-xs font-medium text-foreground">iOS <span className="text-muted-foreground">· SwiftUI</span></span>
+                <span aria-hidden="true" className="h-5 w-9 shrink-0 rounded-full bg-emerald-500 p-0.5"><span className="block size-4 translate-x-4 rounded-full bg-white" /></span>
+              </div>
+              <div className="flex items-center justify-between rounded-lg border bg-card px-3 py-2">
+                <span className="text-xs font-medium text-foreground">Android <span className="text-muted-foreground">· Compose</span></span>
+                <span aria-hidden="true" className="h-5 w-9 shrink-0 rounded-full bg-violet-500 p-0.5"><span className="block size-4 translate-x-4 rounded-full bg-white" /></span>
+              </div>
+            </div>
+            <p className="mb-0 mt-3 text-xs text-muted-foreground">The operating system chooses the finish.</p>
+          </div>
+        </div>
+      </div>
+    </Figure>
+  );
+}
+
 const EVENTS: { date: string; brand: Brand; title: string; detail: string }[] = [
   {
     date: '24 Feb',

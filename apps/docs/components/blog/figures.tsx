@@ -1,3 +1,4 @@
+import Image from 'next/image';
 import type { ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 
@@ -53,7 +54,10 @@ export function ExpoUiRenderingFigure() {
           <div className="relative rounded-xl border border-blue-500/25 bg-background p-4 shadow-sm sm:pt-5">
             <span aria-hidden="true" className="absolute -top-2 left-1/2 hidden h-2 w-px bg-border sm:block" />
             <div className="flex items-center gap-2">
-              <span aria-hidden="true" className="flex size-7 items-center justify-center rounded-lg bg-blue-600 text-sm font-bold text-white">P</span>
+              <span aria-hidden="true" className="flex size-9 shrink-0 items-center justify-center">
+                <Image src="/logo-light.png" alt="" width={36} height={36} className="dark:hidden" />
+                <Image src="/logo-dark.png" alt="" width={36} height={36} className="hidden dark:block" />
+              </span>
               <div>
                 <p className="m-0 text-sm font-semibold leading-tight text-foreground">PanelUI styled</p>
                 <p className="m-0 text-xs text-muted-foreground">React Native + theme tokens</p>
@@ -74,7 +78,7 @@ export function ExpoUiRenderingFigure() {
           <div className="relative rounded-xl border border-emerald-500/25 bg-background p-4 shadow-sm sm:pt-5">
             <span aria-hidden="true" className="absolute -top-2 left-1/2 hidden h-2 w-px bg-border sm:block" />
             <div className="flex items-center gap-2">
-              <span aria-hidden="true" className="flex size-7 items-center justify-center rounded-lg bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">↗</span>
+              <BrandMark brand="expo" className="size-7" />
               <div>
                 <p className="m-0 text-sm font-semibold leading-tight text-foreground">Expo UI native</p>
                 <p className="m-0 text-xs text-muted-foreground">Platform draws the control</p>

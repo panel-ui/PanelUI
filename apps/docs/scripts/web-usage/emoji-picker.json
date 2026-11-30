@@ -2,13 +2,13 @@
   "slug": "emoji-picker",
   "demo": "overview",
   "demoOptions": {
-    "height": 460
+    "height": 500
   },
   "intro": "Use it to add an emoji to a message, a reaction to a post or an icon to a page. All of them are on a sphere: drag it, wheel it or use the arrow keys to turn it, and press one to choose it. The picker stays open, so several can be added.\n\nTyping searches by name and by a few other words for each. The rest dim, the sphere turns to the first match, and the search says which match it is on.\n\nIt needs a square of about 340 pixels. Where there is less, use `EmojiPicker.Panel`, which is narrower, or `EmojiPicker.Reactions`.\n\nThe emoji are drawn by the reader's own system, so they look as that system draws them.",
   "usage": "<EmojiPicker onSelect={({ emoji }) => setText(text + emoji)}>\n  <EmojiPicker.Field value={text} onChange={(event) => setText(event.target.value)} placeholder=\"Message\">\n    <EmojiPicker.Trigger />\n  </EmojiPicker.Field>\n  <EmojiPicker.Content>\n    <EmojiPicker.Sphere />\n  </EmojiPicker.Content>\n</EmojiPicker>",
   "anatomy": "<EmojiPicker>\n  <EmojiPicker.Field>\n    <EmojiPicker.Trigger />\n  </EmojiPicker.Field>\n  <EmojiPicker.Content>\n    <EmojiPicker.Sphere />\n  </EmojiPicker.Content>\n</EmojiPicker>\n\n<EmojiPicker>\n  <EmojiPicker.Reactions>\n    <EmojiPicker.Trigger />\n  </EmojiPicker.Reactions>\n  <EmojiPicker.Content>\n    <EmojiPicker.Panel />\n  </EmojiPicker.Content>\n</EmojiPicker>",
   "parts": {
-    "Field": "A line to write in, with the trigger at its end. It takes an input's props. A chosen emoji flies to the trigger.",
+    "Field": "A line to write in, with the trigger at its end. It takes an input's props. A chosen emoji flies to the trigger, or into the field when there is none.",
     "Trigger": "The button that opens the picker: a face, or what it is given.",
     "Content": "The layer the picker is in, which draws nothing of its own. `side` and `align` place it, and `over` puts it middle on middle over the trigger.",
     "Sphere": "Every emoji on a sphere, with the search, the categories, the skin tones and the name of the one pointed at on circles round it. It can be put straight on a page, without a trigger.",
@@ -19,9 +19,15 @@
   "extraImports": [],
   "examples": [
     {
-      "title": "On the page",
-      "description": "`EmojiPicker.Sphere` needs no trigger. `defaultRecents` puts the emoji used lately first, so they are what it opens on; `recents` with `onRecentsChange` keeps them in a user's settings.",
-      "demo": "inline",
+      "title": "From a field",
+      "description": "A `Trigger` in the field opens the sphere over the page in a `Content`. It stays open while emoji are added, and closes on Escape or a press outside.",
+      "demo": "field",
+      "height": 200
+    },
+    {
+      "title": "Used lately",
+      "description": "`defaultRecents` puts the emoji used lately first, so they are what the sphere opens on. `recents` with `onRecentsChange` keeps them in a user's settings.",
+      "demo": "recent",
       "height": 440
     },
     {

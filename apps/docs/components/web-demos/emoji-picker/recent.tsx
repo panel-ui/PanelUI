@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { EmojiPicker } from 'panelui-web/emoji-picker';
 
-export default function EmojiPickerInline() {
+export default function EmojiPickerRecent() {
   const [last, setLast] = useState('');
   return (
     <div className="flex flex-col items-center gap-2">

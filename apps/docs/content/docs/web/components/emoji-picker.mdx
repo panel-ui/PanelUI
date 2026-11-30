@@ -4,7 +4,7 @@ description: Every emoji on a sphere that turns under the hand, with its search 
 status: new
 ---
 
-<ComponentPreview name="emoji-picker/overview" height={460}>
+<ComponentPreview name="emoji-picker/overview" height={500}>
 
 ```tsx lineNumbers
 'use client';
@@ -15,19 +15,15 @@ import { EmojiPicker } from '@/components/panelui/emoji-picker';
 export default function EmojiPickerOverview() {
   const [text, setText] = useState('');
   return (
-    <div className="flex w-full max-w-sm flex-col justify-end self-end">
+    <div className="flex w-full max-w-sm flex-col items-center gap-3">
       <EmojiPicker onSelect={({ emoji }) => setText((value) => value + emoji)}>
+        <EmojiPicker.Sphere />
         <EmojiPicker.Field
           aria-label="Message"
           placeholder="Message"
           value={text}
           onChange={(event) => setText(event.target.value)}
-        >
-          <EmojiPicker.Trigger />
-        </EmojiPicker.Field>
-        <EmojiPicker.Content>
-          <EmojiPicker.Sphere />
-        </EmojiPicker.Content>
+        />
       </EmojiPicker>
     </div>
   );
@@ -129,7 +125,7 @@ import { EmojiPicker } from "@/components/panelui/emoji-picker"
 </EmojiPicker>
 ```
 
-- **`EmojiPicker.Field`** — A line to write in, with the trigger at its end. It takes an input's props. A chosen emoji flies to the trigger.
+- **`EmojiPicker.Field`** — A line to write in, with the trigger at its end. It takes an input's props. A chosen emoji flies to the trigger, or into the field when there is none.
 - **`EmojiPicker.Trigger`** — The button that opens the picker: a face, or what it is given.
 - **`EmojiPicker.Content`** — The layer the picker is in, which draws nothing of its own. `side` and `align` place it, and `over` puts it middle on middle over the trigger.
 - **`EmojiPicker.Sphere`** — Every emoji on a sphere, with the search, the categories, the skin tones and the name of the one pointed at on circles round it. It can be put straight on a page, without a trigger.
@@ -139,11 +135,11 @@ import { EmojiPicker } from "@/components/panelui/emoji-picker"
 
 ## Examples
 
-### On the page
+### From a field
 
-`EmojiPicker.Sphere` needs no trigger. `defaultRecents` puts the emoji used lately first, so they are what it opens on; `recents` with `onRecentsChange` keeps them in a user's settings.
+A `Trigger` in the field opens the sphere over the page in a `Content`. It stays open while emoji are added, and closes on Escape or a press outside.
 
-<ComponentPreview name="emoji-picker/inline" height={440}>
+<ComponentPreview name="emoji-picker/field" height={200}>
 
 ```tsx lineNumbers
 'use client';
@@ -151,7 +147,43 @@ import { EmojiPicker } from "@/components/panelui/emoji-picker"
 import { useState } from 'react';
 import { EmojiPicker } from '@/components/panelui/emoji-picker';
 
-export default function EmojiPickerInline() {
+export default function EmojiPickerInField() {
+  const [text, setText] = useState('');
+  return (
+    <div className="w-full max-w-sm">
+      <EmojiPicker onSelect={({ emoji }) => setText((value) => value + emoji)}>
+        <EmojiPicker.Field
+          aria-label="Message"
+          placeholder="Message"
+          value={text}
+          onChange={(event) => setText(event.target.value)}
+        >
+          <EmojiPicker.Trigger />
+        </EmojiPicker.Field>
+        <EmojiPicker.Content>
+          <EmojiPicker.Sphere />
+        </EmojiPicker.Content>
+      </EmojiPicker>
+    </div>
+  );
+}
+```
+
+</ComponentPreview>
+
+### Used lately
+
+`defaultRecents` puts the emoji used lately first, so they are what the sphere opens on. `recents` with `onRecentsChange` keeps them in a user's settings.
+
+<ComponentPreview name="emoji-picker/recent" height={440}>
+
+```tsx lineNumbers
+'use client';
+
+import { useState } from 'react';
+import { EmojiPicker } from '@/components/panelui/emoji-picker';
+
+export default function EmojiPickerRecent() {
   const [last, setLast] = useState('');
   return (
     <div className="flex flex-col items-center gap-2">

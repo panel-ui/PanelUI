@@ -225,14 +225,14 @@ function searchDescription(slug: string[] | undefined, description: string): str
   const line = /[.!?]$/.test(description) ? description : `${description}.`;
   const endings = native
     ? [
-        'A typed React Native component for Expo, styled with Tailwind, with examples, props and accessibility notes.',
+        'A typed React Native component for Expo, styled with Tailwind, with examples and every prop.',
         'A React Native component for Expo, with examples and props.',
       ]
     : [
         'A React component for shadcn and Tailwind projects, running live on the page with its source, props and examples.',
         'A React component with live examples and its source.',
       ];
-  const fits = endings.find((ending) => line.length + ending.length < 168);
+  const fits = endings.find((ending) => line.length + ending.length < 160);
   return fits ? `${line} ${fits}` : line;
 }
 

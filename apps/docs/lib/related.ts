@@ -60,17 +60,21 @@ export function relatedPages(slug: string[] | undefined): Related {
     ? WEB.flatMap((folder) => siblings(['web', folder]))
     : NATIVE.flatMap((folder) => siblings([folder]));
   const category = CATEGORY.get(name);
-  // Used for the same kind of thing; failing that, filed beside it.
-  const alike = category
-    ? everywhere.filter((page) => CATEGORY.get(page.slugs[page.slugs.length - 1]!) === category)
-    : [];
-  const pool = alike.length > SHOWN ? alike : siblings(slug.slice(0, -1));
-  const sorted = [...pool].sort((a, b) => a.data.title.localeCompare(b.data.title));
-  const self = sorted.findIndex((page) => page.slugs.join('/') === slug.join('/'));
   // The ones after it, coming round to the start, so every page is linked from as many as it links to.
-  const related = Array.from({ length: Math.min(SHOWN, sorted.length - 1) }, (_, offset) => {
-    const page = sorted[(self + 1 + offset + sorted.length) % sorted.length]!;
-    return { url: page.url, title: page.data.title, description: page.data.description ?? '' };
-  });
+  const after = (pages: typeof everywhere) => {
+    const sorted = [...pages].sort((a, b) => a.data.title.localeCompare(b.data.title));
+    const self = sorted.findIndex((page) => page.slugs.join('/') === slug.join('/'));
+    return [...sorted.slice(self + 1), ...sorted.slice(0, Math.max(0, self))];
+  };
+  // Used for the same kind of thing, and then filed beside it.
+  const alike = category
+    ? after(everywhere.filter((page) => CATEGORY.get(page.slugs[page.slugs.length - 1]!) === category))
+    : [];
+  const beside = after(siblings(slug.slice(0, -1))).filter((page) => !alike.includes(page));
+  const related = [...alike, ...beside].slice(0, SHOWN).map((page) => ({
+    url: page.url,
+    title: page.data.title,
+    description: page.data.description ?? '',
+  }));
   return { counterpart, related };
 }

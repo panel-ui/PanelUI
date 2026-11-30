@@ -53,7 +53,7 @@ The emoji are drawn by the reader's own system, so they look as that system draw
 </EmojiPicker>
 ```
 
-- `EmojiPicker.Field` — A line to write in, with the trigger at its end. It takes an input's props. A chosen emoji flies to the trigger.
+- `EmojiPicker.Field` — A line to write in, with the trigger at its end. It takes an input's props. A chosen emoji flies to the trigger, or into the field when there is none.
 - `EmojiPicker.Trigger` — The button that opens the picker: a face, or what it is given.
 - `EmojiPicker.Content` — The layer the picker is in, which draws nothing of its own. `side` and `align` place it, and `over` puts it middle on middle over the trigger.
 - `EmojiPicker.Sphere` — Every emoji on a sphere, with the search, the categories, the skin tones and the name of the one pointed at on circles round it. It can be put straight on a page, without a trigger.
@@ -163,19 +163,15 @@ import { EmojiPicker } from '@/components/panelui/emoji-picker';
 export default function EmojiPickerOverview() {
   const [text, setText] = useState('');
   return (
-    <div className="flex w-full max-w-sm flex-col justify-end self-end">
+    <div className="flex w-full max-w-sm flex-col items-center gap-3">
       <EmojiPicker onSelect={({ emoji }) => setText((value) => value + emoji)}>
+        <EmojiPicker.Sphere />
         <EmojiPicker.Field
           aria-label="Message"
           placeholder="Message"
           value={text}
           onChange={(event) => setText(event.target.value)}
-        >
-          <EmojiPicker.Trigger />
-        </EmojiPicker.Field>
-        <EmojiPicker.Content>
-          <EmojiPicker.Sphere />
-        </EmojiPicker.Content>
+        />
       </EmojiPicker>
     </div>
   );

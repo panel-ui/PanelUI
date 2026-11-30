@@ -369,16 +369,28 @@ function fly(emoji: string, from: DOMRect, target: HTMLElement) {
 /* -------------------------------------------------------------------------- */
 
 export interface EmojiPickerFieldProps extends Omit<ComponentProps<'input'>, 'children'> {
-  /** An `EmojiPicker.Trigger`, at the field's end. */
+  /** An `EmojiPicker.Trigger`, at the field's end. Without one, for a sphere already on the page, emoji fly into the field. */
   children?: ReactNode;
 }
 
 /** A line to write in with the picker's button at its end. A chosen emoji flies into it. */
 function EmojiPickerField({ className, children, ...props }: EmojiPickerFieldProps) {
   const slots = pickerVariants();
+  const { target } = usePicker('EmojiPicker.Field');
+  // With no trigger in it, a chosen emoji flies to the end of what is written.
+  const landing = useRef<HTMLSpanElement>(null);
+  const bare = children === undefined || children === null;
+  useEffect(() => {
+    if (!bare) return;
+    target.current = landing.current;
+    return () => {
+      target.current = null;
+    };
+  }, [bare, target]);
   return (
     <div data-slot="emoji-picker-field" className={slots.field({ className })}>
       <input type="text" className={slots.fieldInput()} {...props} />
+      {bare ? <span ref={landing} aria-hidden="true" className="pointer-events-none size-9 shrink-0" /> : null}
       {children}
     </div>
   );

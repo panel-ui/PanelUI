@@ -43,7 +43,9 @@
  * inside the picker. It reads like a usage indicator: a ring of one arc per
  * level, lit up to the chosen one, with a dot that grows with it and the
  * level's name. Pressed, it opens a menu of the levels, each with what it
- * trades. A model with `supportsEffort: false` disables it.
+ * trades. Each level has a colour of its own, from green through blue and
+ * amber to red, the order a usage indicator fills in. A model with
+ * `supportsEffort: false` disables it.
  *
  * ## Usage
  *
@@ -159,7 +161,7 @@ const pickerVariants = tv({
     ],
     triggerIcon: 'flex size-4 shrink-0 items-center justify-center [&_svg]:size-4',
     triggerLabel: 'truncate',
-    triggerEffort: 'shrink-0 font-normal text-muted-foreground',
+    triggerEffort: 'shrink-0 font-normal transition-colors duration-300',
     effortTrigger: [
       'group/effort inline-flex h-8 shrink-0 cursor-pointer select-none items-center gap-1.5 rounded-full ps-1.5 pe-2.5 text-[0.8125rem] font-medium text-foreground outline-none',
       'transition-[background-color,scale] duration-150 ease-out hover:bg-accent active:scale-[0.97] data-popup-open:bg-accent motion-reduce:active:scale-100',
@@ -605,10 +607,9 @@ function ModelPickerTrigger({
   const slots = pickerVariants({ appearance });
   const chosen = picker.items.find((item) => item.value === picker.value);
   const icon = chosen ? (chosen.icon ?? picker.providers.get(chosen.provider)?.icon) : null;
-  const level =
-    showEffort && chosen?.supportsEffort !== false
-      ? picker.efforts?.find((entry) => entry.value === picker.effort)?.label
-      : undefined;
+  const efforts = showEffort && chosen?.supportsEffort !== false ? (picker.efforts ?? []) : [];
+  const levelIndex = efforts.findIndex((entry) => entry.value === picker.effort);
+  const level = efforts[levelIndex]?.label;
   const button = (
     <Popover.Trigger
       data-slot="model-picker-trigger"
@@ -622,7 +623,11 @@ function ModelPickerTrigger({
         </span>
       ) : null}
       <span className={slots.triggerLabel()}>{chosen?.label ?? placeholder}</span>
-      {level ? <span className={slots.triggerEffort()}>{level}</span> : null}
+      {level ? (
+        <span className={slots.triggerEffort()} style={{ color: effortInk(effortTone(levelIndex, efforts.length)) }}>
+          {level}
+        </span>
+      ) : null}
       <ChevronIcon className={slots.chevron()} />
     </Popover.Trigger>
   );
@@ -1293,6 +1298,35 @@ export interface ModelPickerEffortProps {
   className?: string;
 }
 
+const EFFORT_ORANGE = 'color-mix(in oklab, var(--warning), var(--destructive))';
+
+/** The colour of each level, by how many there are, so that every step up changes it. */
+const EFFORT_TONES: readonly (readonly string[])[] = [
+  ['var(--info)'],
+  ['var(--info)', 'var(--destructive)'],
+  ['var(--info)', 'var(--warning)', 'var(--destructive)'],
+  ['var(--success)', 'var(--info)', 'var(--warning)', 'var(--destructive)'],
+  ['var(--success)', 'var(--info)', 'var(--warning)', EFFORT_ORANGE, 'var(--destructive)'],
+  [
+    'var(--success)',
+    'color-mix(in oklab, var(--success), var(--info))',
+    'var(--info)',
+    'var(--warning)',
+    EFFORT_ORANGE,
+    'var(--destructive)',
+  ],
+];
+
+function effortTone(index: number, count: number) {
+  const tones = EFFORT_TONES[Math.min(Math.max(1, count), EFFORT_TONES.length) - 1]!;
+  // Past six levels, neighbours share a colour; the ends keep theirs.
+  const at = count <= tones.length ? index : Math.round((index / Math.max(1, count - 1)) * (tones.length - 1));
+  return tones[Math.min(tones.length - 1, Math.max(0, at))]!;
+}
+
+/** The same colour as words are written in: towards the text's own, so it reads on either theme. */
+const effortInk = (tone: string) => `color-mix(in oklab, ${tone}, var(--foreground) 38%)`;
+
 /**
  * A ring of one arc per level, lit up to the chosen one, with a dot at its
  * centre that grows with it: the same reading a usage indicator gives,
@@ -1303,7 +1337,7 @@ function EffortRing({ index, count, muted = false, size = 20 }: { index: number;
   const circumference = 2 * Math.PI * radius;
   const gap = count > 1 ? 2.4 : 0;
   const share = circumference / Math.max(1, count);
-  const tone = muted ? 'var(--muted-foreground)' : 'var(--info)';
+  const tone = muted ? 'var(--muted-foreground)' : effortTone(index, count);
   return (
     <svg aria-hidden="true" viewBox="0 0 24 24" width={size} height={size} fill="none" overflow="visible">
       {Array.from({ length: count }, (_, position) => (
@@ -1364,7 +1398,12 @@ function ModelPickerEffort({
         className={slots.effortTrigger({ className })}
       >
         <EffortRing index={index} count={levels.length} muted={disabled} />
-        <span>{disabled ? unsupportedText : current.label}</span>
+        <span
+          className="transition-colors duration-300"
+          style={disabled ? undefined : { color: effortInk(effortTone(index, levels.length)) }}
+        >
+          {disabled ? unsupportedText : current.label}
+        </span>
         {disabled ? null : <ChevronIcon className={slots.chevron({ className: 'group-data-popup-open/effort:rotate-180' })} />}
       </Menu.Trigger>
       <Menu.Portal>

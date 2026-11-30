@@ -53,7 +53,7 @@ const models = [
 - `ModelPicker.Trigger` — The button that opens the list, showing the chosen model's icon and name. `appearance` is `ghost`, with no box until hovered, for a composer, or `outline`, for a toolbar. With a `hotkey` on the root, its tooltip shows the keys. `showEffort` names the chosen effort level after the model.
 - `ModelPicker.Content` — The list, laid out as the root's `variant` says. `side` and `align` place it against the trigger, and `placeholder` and `emptyText` change what the search field and an empty list say.
 - `ModelPicker.Footer` — A band across the foot of the list, in a colour of its own. Put a `ModelPicker.Effort` at its start and a [Usage](/docs/web/components/usage) at its end. Written as the child of `ModelPicker.Content`.
-- `ModelPicker.Effort` — How hard the chosen model works, in the footer. It shows a ring of one arc per level, lit up to the chosen one, and the level's name. Pressed, it opens a menu of the levels. It needs `efforts` on the root, and is disabled for a model with `supportsEffort: false`.
+- `ModelPicker.Effort` — How hard the chosen model works, in the footer. It shows a ring of one arc per level, lit up to the chosen one, and the level's name, in a colour that changes with each level. Pressed, it opens a menu of the levels. It needs `efforts` on the root, and is disabled for a model with `supportsEffort: false`.
 
 ## Props
 
@@ -140,6 +140,8 @@ A page never receives the keys a browser keeps for itself: ⌘1 to ⌘9 and Ctrl
 `effort`, `defaultEffort` and `onEffortChange` hold the level, by `value`. Without `defaultEffort`, the middle level is chosen. The level belongs to the picker, not to a model, so it carries over when another model that takes it is chosen.
 
 The control is a menu button, and its levels are a radio group in the menu. Its accessible name includes the chosen level, such as "Effort: High".
+
+Each level has a colour of its own. With four levels they are the success, info, warning and destructive roles, from the lowest up; with fewer the lowest is dropped, and with more there are shades between.
 
 ## Example
 

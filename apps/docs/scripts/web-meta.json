@@ -872,5 +872,15 @@
       "addedIn": "0.20.0",
       "category": "ai"
     }
+  ],
+  "emoji-picker": [
+    "EmojiPicker",
+    "Every emoji on a sphere that turns under the hand, with its search bent round it.",
+    "react emoji picker component reactions",
+    {
+      "addedIn": "0.20.0",
+      "category": "inputs",
+      "title": "Emoji Picker"
+    }
   ]
 }

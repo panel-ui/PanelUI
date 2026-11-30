@@ -154,16 +154,29 @@ import { Toolbar } from "@/components/panelui/toolbar"
     </Toolbar.Tool>
   </Toolbar.Group>
   <Toolbar.Separator />
+  <Toolbar.Toggle />
   <Toolbar.Button />
+  <Toolbar.Text />
+  <Toolbar.Views>
+    <Toolbar.View>
+      <Toolbar.Field />
+    </Toolbar.View>
+  </Toolbar.Views>
 </Toolbar>
 ```
 
 - **`Toolbar.Handle`** — A darker tab behind the strip's leading end, with the strip's rounded end laid over it, that moves the whole toolbar. Drag it, or focus it and use the arrow keys, with Shift for bigger steps. `bounds` keeps the toolbar inside an element.
 - **`Toolbar.Group`** — Tools of which exactly one is on. `value` and `onValueChange`, or `defaultValue`, hold which one, by its `value`. Choosing the tool that is already on leaves it on. A filled marker in the primary colour sits under the chosen tool and glides to the next one. `tone="info"` fills the marker with the theme's blue instead of the primary colour.
 - **`Toolbar.Tool`** — One tool in a group. `label` is its tooltip and its name for a screen reader, and `shortcut` shows its key in the tooltip.
-- **`Toolbar.Button`** — An action: undo, zoom, export. `label` and `shortcut` work as on a tool. `render` makes another trigger the button, such as a `Menu.Trigger`, so a menu opens from the strip. `variant="inset"` makes it a labelled pill set into the strip, for the one action that finishes the work.
+- **`Toolbar.Button`** — An action: undo, zoom, export. `label` and `shortcut` work as on a tool. `render` makes another trigger the button, such as a `Menu.Trigger`, so a menu opens from the strip. `variant="inset"` makes it a labelled pill set into the strip, for the one action that finishes the work. `tone="destructive"` fills an inset button in the destructive role.
 - **`Toolbar.Separator`** — A short line between sets of controls that belong apart, such as the tools and the history buttons. `variant="dashed"` is a lighter break.
 - **`Toolbar.Caret`** — A small chevron saying a button opens more choices. Beside an icon it marks that button; alone in a `Toolbar.Button`, it makes that button a slim chevron against the tool before it, muted until it is hovered or its menu is open.
+- **`Toolbar.Toggle`** — A control that is on or off by itself: bold, a muted microphone. `pressed` and `onPressedChange`, or `defaultPressed`, hold which. While on it is tinted blue, or in the destructive role with `tone="destructive"`, for something cut off.
+- **`Toolbar.Text`** — A reading on the strip: a count, a time, the name of what is selected.
+- **`Toolbar.Field`** — A field on the strip, for the one thing an action asks for, such as a link's address.
+- **`Toolbar.Meter`** — Three bars that rise with `level`, from 0 to 1, beside a microphone's icon.
+- **`Toolbar.Views`** — Several sets of controls, of which the `Toolbar.View` named by `value` is shown. The strip grows or shrinks to the new set.
+- **`Toolbar.View`** — One set of controls in `Toolbar.Views`.
 
 ## Examples
 
@@ -283,6 +296,409 @@ export default function ToolbarAnnotate() {
       >
         {copied ? 'Copied' : 'Copy all'}
       </Toolbar.Button>
+    </Toolbar>
+  );
+}
+```
+
+</ComponentPreview>
+
+### Formatting text
+
+The marks are `Toolbar.Toggle`s, because bold and italic can both be on. The block type is a menu. The link button changes the strip for a `Toolbar.Field` and back, so the address is typed where the button was.
+
+<ComponentPreview name="toolbar/format" height={260}>
+
+```tsx lineNumbers
+'use client';
+
+import {
+  ArrowTurnBackwardIcon,
+  HighlighterIcon,
+  Link01Icon,
+  SourceCodeIcon,
+  TextBoldIcon,
+  TextItalicIcon,
+  TextStrikethroughIcon,
+  TextUnderlineIcon,
+} from '@hugeicons/core-free-icons';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { useRef, useState } from 'react';
+import { Menu } from '@/components/panelui/menu';
+import { Toolbar } from '@/components/panelui/toolbar';
+
+const MARKS = [
+  { value: 'bold', label: 'Bold', shortcut: '⌘B', icon: TextBoldIcon, look: 'font-bold' },
+  { value: 'italic', label: 'Italic', shortcut: '⌘I', icon: TextItalicIcon, look: 'italic' },
+  {
+    value: 'underline',
+    label: 'Underline',
+    shortcut: '⌘U',
+    icon: TextUnderlineIcon,
+    look: 'underline underline-offset-4',
+  },
+  { value: 'strike', label: 'Strikethrough', shortcut: '⇧⌘X', icon: TextStrikethroughIcon, look: 'line-through' },
+  { value: 'code', label: 'Code', shortcut: '⌘E', icon: SourceCodeIcon, look: 'rounded-md bg-muted px-1.5 font-mono' },
+  { value: 'highlight', label: 'Highlight', shortcut: '⇧⌘H', icon: HighlighterIcon, look: 'bg-warning/30' },
+];
+
+const BLOCKS: Record<string, { label: string; look: string }> = {
+  text: { label: 'Text', look: 'text-base' },
+  title: { label: 'Title', look: 'text-2xl font-semibold' },
+  heading: { label: 'Heading', look: 'text-lg font-semibold' },
+  quote: { label: 'Quote', look: 'border-s-2 ps-3 text-base text-muted-foreground' },
+};
+
+export default function ToolbarFormat() {
+  const [marks, setMarks] = useState<string[]>(['bold']);
+  const [block, setBlock] = useState('text');
+  const [view, setView] = useState('format');
+  const [link, setLink] = useState('');
+  const field = useRef<HTMLInputElement>(null);
+
+  const openLink = () => {
+    setView('link');
+    requestAnimationFrame(() => field.current?.focus());
+  };
+
+  return (
+    <div className="flex w-full flex-col items-center gap-8">
+      <Toolbar shape="pill" aria-label="Formatting">
+        <Toolbar.Handle />
+        <Toolbar.Views value={view}>
+          <Toolbar.View value="format">
+            <Menu>
+              <Toolbar.Button label="Turn into" render={<Menu.Trigger />} className="gap-1.5 px-3 text-sm">
+                <span>{BLOCKS[block]!.label}</span>
+                <Toolbar.Caret />
+              </Toolbar.Button>
+              <Menu.Content>
+                <Menu.RadioGroup value={block} onValueChange={(next) => setBlock(String(next))}>
+                  {Object.entries(BLOCKS).map(([value, { label }]) => (
+                    <Menu.RadioItem key={value} value={value}>
+                      {label}
+                    </Menu.RadioItem>
+                  ))}
+                </Menu.RadioGroup>
+              </Menu.Content>
+            </Menu>
+            <Toolbar.Separator variant="dashed" />
+            {MARKS.map(({ value, label, shortcut, icon }) => (
+              <Toolbar.Toggle
+                key={value}
+                label={label}
+                shortcut={shortcut}
+                pressed={marks.includes(value)}
+                onPressedChange={(on) => setMarks(on ? [...marks, value] : marks.filter((each) => each !== value))}
+              >
+                <HugeiconsIcon icon={icon} />
+              </Toolbar.Toggle>
+            ))}
+            <Toolbar.Separator variant="dashed" />
+            <Toolbar.Toggle label="Link" shortcut="⌘K" pressed={link !== ''} onPressedChange={openLink}>
+              <HugeiconsIcon icon={Link01Icon} />
+            </Toolbar.Toggle>
+          </Toolbar.View>
+          <Toolbar.View value="link">
+            <Toolbar.Button label="Back" onClick={() => setView('format')}>
+              <HugeiconsIcon icon={ArrowTurnBackwardIcon} />
+            </Toolbar.Button>
+            <Toolbar.Field
+              ref={field}
+              aria-label="Address"
+              placeholder="Paste an address"
+              value={link}
+              onChange={(event) => setLink(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter' || event.key === 'Escape') setView('format');
+              }}
+            />
+            <Toolbar.Button variant="inset" onClick={() => setView('format')}>
+              Set link
+            </Toolbar.Button>
+          </Toolbar.View>
+        </Toolbar.Views>
+      </Toolbar>
+      <p className={BLOCKS[block]!.look}>
+        The ferry leaves{' '}
+        <span
+          className={[
+            ...MARKS.filter((mark) => marks.includes(mark.value)).map((mark) => mark.look),
+            link && 'text-info underline underline-offset-4',
+          ].join(' ')}
+        >
+          at ten past six
+        </span>
+        .
+      </p>
+    </div>
+  );
+}
+```
+
+</ComponentPreview>
+
+### A bar that follows the selection
+
+`Toolbar.Views` shows the controls for what is selected: the tools with nothing selected, a shape's own settings with one, and alignment with several. Select the shapes and the strip changes width to fit.
+
+Keep every action here in a menu as well. A strip that changes with the selection is quick to use and hard to search.
+
+<ComponentPreview name="toolbar/selection" height={320}>
+
+```tsx lineNumbers
+'use client';
+
+import {
+  AlignHorizontalCenterIcon,
+  AlignLeftIcon,
+  AlignTopIcon,
+  BorderFullIcon,
+  Cancel01Icon,
+  Copy01Icon,
+  Cursor01Icon,
+  DashedLine01Icon,
+  Delete02Icon,
+  DistributeHorizontalCenterIcon,
+  GroupLayersIcon,
+  HandGrabIcon,
+  Layers01Icon,
+  PenTool01Icon,
+  TextIcon,
+} from '@hugeicons/core-free-icons';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { useState } from 'react';
+import { Toolbar } from '@/components/panelui/toolbar';
+
+const SHAPES = ['Square', 'Circle', 'Triangle'];
+
+const FILLS = ['bg-info', 'bg-success', 'bg-warning'];
+
+export default function ToolbarSelection() {
+  const [chosen, setChosen] = useState<string[]>([]);
+  const [fills, setFills] = useState<Record<string, number>>({ Square: 0, Circle: 1, Triangle: 2 });
+  const [dashed, setDashed] = useState(false);
+  const only = chosen.length === 1 ? chosen[0]! : null;
+  const view = chosen.length === 0 ? 'tools' : only ? 'shape' : 'several';
+
+  return (
+    <div className="flex w-full flex-col items-center gap-10">
+      <Toolbar shape="pill" aria-label="Canvas">
+        <Toolbar.Handle />
+        <Toolbar.Views value={view}>
+          <Toolbar.View value="tools">
+            <Toolbar.Group tone="info" defaultValue="select" aria-label="Tools">
+              <Toolbar.Tool value="select" label="Select" shortcut="V">
+                <HugeiconsIcon icon={Cursor01Icon} />
+              </Toolbar.Tool>
+              <Toolbar.Tool value="hand" label="Pan" shortcut="H">
+                <HugeiconsIcon icon={HandGrabIcon} />
+              </Toolbar.Tool>
+              <Toolbar.Tool value="pen" label="Pen" shortcut="P">
+                <HugeiconsIcon icon={PenTool01Icon} />
+              </Toolbar.Tool>
+              <Toolbar.Tool value="text" label="Text" shortcut="T">
+                <HugeiconsIcon icon={TextIcon} />
+              </Toolbar.Tool>
+            </Toolbar.Group>
+          </Toolbar.View>
+          <Toolbar.View value="shape">
+            <Toolbar.Text className="text-foreground">{only ?? chosen[0] ?? 'Shape'}</Toolbar.Text>
+            <Toolbar.Separator variant="dashed" />
+            {FILLS.map((fill, index) => (
+              <Toolbar.Button
+                key={fill}
+                label={['Blue', 'Green', 'Amber'][index]}
+                aria-pressed={only ? fills[only] === index : false}
+                onClick={() => only && setFills({ ...fills, [only]: index })}
+              >
+                <span
+                  className={`size-4 rounded-full ${fill} ${only && fills[only] === index ? 'ring-2 ring-foreground/70 ring-offset-2 ring-offset-popover' : ''}`}
+                />
+              </Toolbar.Button>
+            ))}
+            <Toolbar.Separator variant="dashed" />
+            <Toolbar.Toggle label="Border" pressed={dashed} onPressedChange={setDashed}>
+              <HugeiconsIcon icon={dashed ? DashedLine01Icon : BorderFullIcon} />
+            </Toolbar.Toggle>
+            <Toolbar.Button label="Bring to front">
+              <HugeiconsIcon icon={Layers01Icon} />
+            </Toolbar.Button>
+            <Toolbar.Button label="Duplicate" shortcut="⌘D">
+              <HugeiconsIcon icon={Copy01Icon} />
+            </Toolbar.Button>
+            <Toolbar.Button label="Deselect" onClick={() => setChosen([])}>
+              <HugeiconsIcon icon={Cancel01Icon} />
+            </Toolbar.Button>
+          </Toolbar.View>
+          <Toolbar.View value="several">
+            <Toolbar.Text className="text-foreground">{Math.max(2, chosen.length)} selected</Toolbar.Text>
+            <Toolbar.Separator variant="dashed" />
+            <Toolbar.Button label="Align left">
+              <HugeiconsIcon icon={AlignLeftIcon} />
+            </Toolbar.Button>
+            <Toolbar.Button label="Align centres">
+              <HugeiconsIcon icon={AlignHorizontalCenterIcon} />
+            </Toolbar.Button>
+            <Toolbar.Button label="Align tops">
+              <HugeiconsIcon icon={AlignTopIcon} />
+            </Toolbar.Button>
+            <Toolbar.Button label="Space evenly" disabled={chosen.length < 3}>
+              <HugeiconsIcon icon={DistributeHorizontalCenterIcon} />
+            </Toolbar.Button>
+            <Toolbar.Separator variant="dashed" />
+            <Toolbar.Button label="Delete" onClick={() => setChosen([])}>
+              <HugeiconsIcon icon={Delete02Icon} />
+            </Toolbar.Button>
+            <Toolbar.Button variant="inset">
+              <HugeiconsIcon icon={GroupLayersIcon} />
+              Group
+            </Toolbar.Button>
+          </Toolbar.View>
+        </Toolbar.Views>
+      </Toolbar>
+
+      <div className="flex items-center gap-8">
+        {SHAPES.map((shape) => {
+          const on = chosen.includes(shape);
+          return (
+            <button
+              key={shape}
+              type="button"
+              aria-pressed={on}
+              aria-label={shape}
+              onClick={() => setChosen(on ? chosen.filter((each) => each !== shape) : [...chosen, shape])}
+              className={`rounded-lg p-2 outline-none focus-visible:ring-2 focus-visible:ring-ring ${on ? 'ring-2 ring-info' : 'hover:ring-1 hover:ring-border'}`}
+            >
+              <span
+                className={[
+                  'block size-14',
+                  FILLS[fills[shape]!],
+                  shape === 'Circle'
+                    ? 'rounded-full'
+                    : shape === 'Square'
+                      ? 'rounded-md'
+                      : '[clip-path:polygon(50%_4%,100%_96%,0_96%)]',
+                ].join(' ')}
+              />
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+```
+
+</ComponentPreview>
+
+### Call controls
+
+The two toggles that cut something off use `tone="destructive"`, so a muted microphone is red while a raised hand is blue. `Toolbar.Meter` shows the microphone is being heard, `Toolbar.Text` the time, and leaving is an inset button with `tone="destructive"`.
+
+<ComponentPreview name="toolbar/call" height={220}>
+
+```tsx lineNumbers
+'use client';
+
+import {
+  ComputerScreenShareIcon,
+  Mic01Icon,
+  MicOff01Icon,
+  SmileIcon,
+  Video01Icon,
+  VideoOffIcon,
+  WavingHand01Icon,
+} from '@hugeicons/core-free-icons';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { useEffect, useState } from 'react';
+import { Menu } from '@/components/panelui/menu';
+import { Toolbar } from '@/components/panelui/toolbar';
+
+const REACTIONS = ['👏', '❤️', '😂', '🎉'];
+
+export default function ToolbarCall() {
+  const [muted, setMuted] = useState(false);
+  const [hidden, setHidden] = useState(false);
+  const [sharing, setSharing] = useState(false);
+  const [hand, setHand] = useState(false);
+  const [left, setLeft] = useState(false);
+  const [seconds, setSeconds] = useState(754);
+  const [level, setLevel] = useState(0.3);
+
+  useEffect(() => {
+    if (left) return;
+    const clock = window.setInterval(() => setSeconds((value) => value + 1), 1000);
+    // Stands in for a microphone: speech comes in bursts with pauses between.
+    const voice = window.setInterval(() => {
+      const now = performance.now() / 1000;
+      setLevel(Math.sin(now * 0.9) > -0.35 ? 0.25 + 0.75 * Math.abs(Math.sin(now * 7) * Math.cos(now * 3.1)) : 0.04);
+    }, 90);
+    return () => {
+      window.clearInterval(clock);
+      window.clearInterval(voice);
+    };
+  }, [left]);
+
+  return (
+    <Toolbar shape="pill" size="lg" aria-label="Call" tooltipSide="top">
+      <Toolbar.Handle />
+      <Toolbar.Views value={left ? 'left' : 'call'}>
+        <Toolbar.View value="call">
+          <Toolbar.Toggle
+            label={muted ? 'Unmute' : 'Mute'}
+            shortcut="M"
+            tone="destructive"
+            pressed={muted}
+            onPressedChange={setMuted}
+            className="gap-1.5"
+          >
+            <HugeiconsIcon icon={muted ? MicOff01Icon : Mic01Icon} />
+            <Toolbar.Meter level={muted ? 0 : level} />
+          </Toolbar.Toggle>
+          <Toolbar.Toggle
+            label={hidden ? 'Turn camera on' : 'Turn camera off'}
+            shortcut="C"
+            tone="destructive"
+            pressed={hidden}
+            onPressedChange={setHidden}
+          >
+            <HugeiconsIcon icon={hidden ? VideoOffIcon : Video01Icon} />
+          </Toolbar.Toggle>
+          <Toolbar.Separator variant="dashed" />
+          <Toolbar.Toggle label="Share screen" pressed={sharing} onPressedChange={setSharing}>
+            <HugeiconsIcon icon={ComputerScreenShareIcon} />
+          </Toolbar.Toggle>
+          <Toolbar.Toggle label="Raise hand" shortcut="H" pressed={hand} onPressedChange={setHand}>
+            <HugeiconsIcon icon={WavingHand01Icon} />
+          </Toolbar.Toggle>
+          <Menu>
+            <Toolbar.Button label="React" render={<Menu.Trigger />}>
+              <HugeiconsIcon icon={SmileIcon} />
+            </Toolbar.Button>
+            <Menu.Content side="top" align="center" className="flex min-w-0 gap-1">
+              {REACTIONS.map((reaction) => (
+                <Menu.Item key={reaction} className="text-lg">
+                  {reaction}
+                </Menu.Item>
+              ))}
+            </Menu.Content>
+          </Menu>
+          <Toolbar.Separator variant="dashed" />
+          <Toolbar.Text>
+            {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, '0')}
+          </Toolbar.Text>
+          <Toolbar.Button variant="inset" tone="destructive" onClick={() => setLeft(true)}>
+            Leave
+          </Toolbar.Button>
+        </Toolbar.View>
+        <Toolbar.View value="left">
+          <Toolbar.Text className="text-foreground">You left the call</Toolbar.Text>
+          <Toolbar.Button variant="inset" onClick={() => setLeft(false)}>
+            Rejoin
+          </Toolbar.Button>
+        </Toolbar.View>
+      </Toolbar.Views>
     </Toolbar>
   );
 }
@@ -638,6 +1054,49 @@ export default function ToolbarSizes() {
 | `shortcut` | `string` | — | The key or keys that press it, shown in the tooltip, such as `⌘Z`. A single key is also answered. |
 | `render` | `ReactElement` | — | Another trigger to be the button, such as a `Menu.Trigger`, so a menu opens from the strip and keeps its place in the arrow-key order. |
 | `variant` | `'default' \| 'inset'` | `'default'` | `default` is an icon on the strip. `inset` is a labelled pill set into the strip, for the one action that finishes what the tools were for: "Copy all", "Export". Default `default`. |
+| `tone` | `'default' \| 'destructive'` | `'default'` | `destructive` fills an `inset` button in the destructive role, for the action that ends something. Default `default`. |
+
+### Toolbar.Toggle
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `label` | `string` | — | What it turns on: its tooltip, and what a screen reader reads. |
+| `shortcut` | `string` | — | The key or keys that press it, shown in the tooltip, such as `⌘B`. A single key is also answered. |
+| `pressed` | `boolean` | — | Whether it is on, when the caller holds it. |
+| `defaultPressed` | `boolean` | — | Whether it is on at first, when the caller does not hold it. Default `false`. |
+| `onPressedChange` | `(pressed: boolean) => void` | — | Called with whether it is now on. |
+| `tone` | `'default' \| 'destructive'` | `'default'` | How it is drawn while on: tinted in the theme's blue, or in the destructive role for something cut off. Default `default`. |
+
+### Toolbar.Text
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `defaultTagName` | `'span',` | — |  |
+| `props` | `mergeProps({ 'data-slot': 'toolbar-text', className: toolbarVariants().text({ className }) }, props),` | — |  |
+
+### Toolbar.Field
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `className` | `string` | — |  |
+
+### Toolbar.Meter
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `level` | `number` | — | How loud, from 0 to 1. |
+
+### Toolbar.Views
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `value` | `string` | — | The `value` of the `Toolbar.View` to show. |
+
+### Toolbar.View
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `value` | `string` | — | Names the view in its `Toolbar.Views`. |
 
 ### Toolbar.Separator
 
@@ -687,5 +1146,5 @@ The handle moves the toolbar with the CSS `translate` property, measured from wh
 `Toolbar` is a client component. In a file that starts with `"use client"`, write its parts with a dot, as on this page. A Server Component cannot read `Toolbar.Group` off the import, so each part is also exported by name: `ToolbarGroup` is `Toolbar.Group`, and so on for the others.
 
 ```tsx
-import { Toolbar, ToolbarGroup, ToolbarTool, ToolbarButton, ToolbarSeparator, ToolbarCaret, ToolbarHandle } from "@/components/panelui/toolbar"
+import { Toolbar, ToolbarGroup, ToolbarTool, ToolbarButton, ToolbarSeparator, ToolbarToggle, ToolbarText, ToolbarField, ToolbarMeter, ToolbarViews, ToolbarView, ToolbarCaret, ToolbarHandle } from "@/components/panelui/toolbar"
 ```

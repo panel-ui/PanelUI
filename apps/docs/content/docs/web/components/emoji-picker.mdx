@@ -1,0 +1,469 @@
+---
+title: Emoji Picker
+description: Every emoji on a sphere that turns under the hand, with its search bent round it.
+status: new
+---
+
+<ComponentPreview name="emoji-picker/overview" height={460}>
+
+```tsx lineNumbers
+'use client';
+
+import { useState } from 'react';
+import { EmojiPicker } from '@/components/panelui/emoji-picker';
+
+export default function EmojiPickerOverview() {
+  const [text, setText] = useState('');
+  return (
+    <div className="flex w-full max-w-sm flex-col justify-end self-end">
+      <EmojiPicker onSelect={({ emoji }) => setText((value) => value + emoji)}>
+        <EmojiPicker.Field
+          aria-label="Message"
+          placeholder="Message"
+          value={text}
+          onChange={(event) => setText(event.target.value)}
+        >
+          <EmojiPicker.Trigger />
+        </EmojiPicker.Field>
+        <EmojiPicker.Content>
+          <EmojiPicker.Sphere />
+        </EmojiPicker.Content>
+      </EmojiPicker>
+    </div>
+  );
+}
+```
+
+</ComponentPreview>
+
+Use it to add an emoji to a message, a reaction to a post or an icon to a page. All of them are on a sphere: drag it, wheel it or use the arrow keys to turn it, and press one to choose it. The picker stays open, so several can be added.
+
+Typing searches by name and by a few other words for each. The rest dim, the sphere turns to the first match, and the search says which match it is on.
+
+It needs a square of about 340 pixels. Where there is less, use `EmojiPicker.Panel`, which is narrower, or `EmojiPicker.Reactions`.
+
+The emoji are drawn by the reader's own system, so they look as that system draws them.
+
+## Installation
+
+<Tabs items={['CLI', 'npm', 'Manual']}>
+
+<Tab value="CLI">
+
+<InstallTabs kind="dlx" packages="shadcn@latest add https://panelui.dev/r/web/emoji-picker.json" />
+
+The source is copied into `components/panelui/`, where you can edit it.
+
+</Tab>
+
+<Tab value="npm">
+
+<InstallTabs kind="add" packages="panelui-web" />
+
+Import from `panelui-web/emoji-picker` instead of `@/components/panelui/emoji-picker`. Tailwind needs one line to read the package's classes, which is on the [installation page](/docs/web/installation#from-npm).
+
+</Tab>
+
+<Tab value="Manual">
+
+<Steps>
+
+<Step>
+
+Install the packages it uses:
+
+<InstallTabs kind="add" packages="@base-ui/react tailwind-variants" />
+
+</Step>
+
+<Step>
+
+Copy the source into `components/panelui/emoji-picker/`, one file for each below:
+
+<RegistrySource name="emoji-picker" />
+
+</Step>
+
+</Steps>
+
+</Tab>
+
+</Tabs>
+
+## Usage
+
+```tsx
+import { EmojiPicker } from "@/components/panelui/emoji-picker"
+```
+
+```tsx
+<EmojiPicker onSelect={({ emoji }) => setText(text + emoji)}>
+  <EmojiPicker.Field value={text} onChange={(event) => setText(event.target.value)} placeholder="Message">
+    <EmojiPicker.Trigger />
+  </EmojiPicker.Field>
+  <EmojiPicker.Content>
+    <EmojiPicker.Sphere />
+  </EmojiPicker.Content>
+</EmojiPicker>
+```
+
+## Composition
+
+```tsx
+<EmojiPicker>
+  <EmojiPicker.Field>
+    <EmojiPicker.Trigger />
+  </EmojiPicker.Field>
+  <EmojiPicker.Content>
+    <EmojiPicker.Sphere />
+  </EmojiPicker.Content>
+</EmojiPicker>
+
+<EmojiPicker>
+  <EmojiPicker.Reactions>
+    <EmojiPicker.Trigger />
+  </EmojiPicker.Reactions>
+  <EmojiPicker.Content>
+    <EmojiPicker.Panel />
+  </EmojiPicker.Content>
+</EmojiPicker>
+```
+
+- **`EmojiPicker.Field`** — A line to write in, with the trigger at its end. It takes an input's props. A chosen emoji flies to the trigger.
+- **`EmojiPicker.Trigger`** — The button that opens the picker: a face, or what it is given.
+- **`EmojiPicker.Content`** — The layer the picker is in, which draws nothing of its own. `side` and `align` place it, and `over` puts it middle on middle over the trigger.
+- **`EmojiPicker.Sphere`** — Every emoji on a sphere, with the search, the categories, the skin tones and the name of the one pointed at on circles round it. It can be put straight on a page, without a trigger.
+- **`EmojiPicker.Panel`** — A grid under category headings, with a search, a row of categories, and the name of the one pointed at.
+- **`EmojiPicker.Reactions`** — A row of the usual few, each growing as the pointer nears it. A `Trigger` as its child leads to the rest.
+- **`EmojiPicker.Dial`** — A few emoji in a ring, chosen by the pointer's direction from the middle. Put it in a `Content` with `over`.
+
+## Examples
+
+### On the page
+
+`EmojiPicker.Sphere` needs no trigger. `defaultRecents` puts the emoji used lately first, so they are what it opens on; `recents` with `onRecentsChange` keeps them in a user's settings.
+
+<ComponentPreview name="emoji-picker/inline" height={440}>
+
+```tsx lineNumbers
+'use client';
+
+import { useState } from 'react';
+import { EmojiPicker } from '@/components/panelui/emoji-picker';
+
+export default function EmojiPickerInline() {
+  const [last, setLast] = useState('');
+  return (
+    <div className="flex flex-col items-center gap-2">
+      <EmojiPicker
+        onSelect={({ emoji, name }) => setLast(`${emoji} ${name}`)}
+        defaultRecents={['🍉', '🚲', '👋', '🎧', '🪴']}
+      >
+        <EmojiPicker.Sphere />
+      </EmojiPicker>
+      <p className="h-5 text-sm text-muted-foreground">{last ? `Chosen: ${last}` : 'Turn it and press one'}</p>
+    </div>
+  );
+}
+```
+
+</ComponentPreview>
+
+### Panel
+
+`EmojiPicker.Panel` is a grid for places that want a list: here, choosing a page's icon. The arrow keys move through it and Enter chooses.
+
+<ComponentPreview name="emoji-picker/panel" height={200}>
+
+```tsx lineNumbers
+'use client';
+
+import { useState } from 'react';
+import { EmojiPicker } from '@/components/panelui/emoji-picker';
+
+export default function EmojiPickerPanel() {
+  const [icon, setIcon] = useState('🪴');
+  return (
+    <EmojiPicker onSelect={({ emoji }) => setIcon(emoji)}>
+      <EmojiPicker.Trigger className="size-14 rounded-2xl border text-3xl" aria-label={`Icon: ${icon}`}>
+        {icon}
+      </EmojiPicker.Trigger>
+      <EmojiPicker.Content side="bottom" align="center">
+        <EmojiPicker.Panel />
+      </EmojiPicker.Content>
+    </EmojiPicker>
+  );
+}
+```
+
+</ComponentPreview>
+
+### Reactions
+
+`EmojiPicker.Reactions` shows the usual few. `value` draws the ones already given as pressed, and choosing one again can take it back. The plus opens the rest.
+
+<ComponentPreview name="emoji-picker/reactions" height={200}>
+
+```tsx lineNumbers
+'use client';
+
+import { PlusSignIcon } from '@hugeicons/core-free-icons';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { useState } from 'react';
+import { EmojiPicker } from '@/components/panelui/emoji-picker';
+
+export default function EmojiPickerReactions() {
+  const [given, setGiven] = useState<string[]>(['🎉']);
+  return (
+    <div className="flex flex-col items-center gap-4">
+      <EmojiPicker
+        onSelect={({ emoji }) =>
+          setGiven((list) => (list.includes(emoji) ? list.filter((each) => each !== emoji) : [...list, emoji]))
+        }
+      >
+        <EmojiPicker.Reactions value={given}>
+          <EmojiPicker.Trigger aria-label="More emoji" className="size-10">
+            <HugeiconsIcon icon={PlusSignIcon} />
+          </EmojiPicker.Trigger>
+        </EmojiPicker.Reactions>
+        <EmojiPicker.Content side="top" align="center">
+          <EmojiPicker.Sphere size={208} />
+        </EmojiPicker.Content>
+      </EmojiPicker>
+      <p className="h-6 text-lg">{given.join(' ')}</p>
+    </div>
+  );
+}
+```
+
+</ComponentPreview>
+
+### Dial
+
+`EmojiPicker.Dial` opens over its button. Move the pointer towards one and press: the direction chooses, so nothing has to be aimed at. Use it for six to ten that stay the same.
+
+<ComponentPreview name="emoji-picker/dial" height={320}>
+
+```tsx lineNumbers
+'use client';
+
+import { useState } from 'react';
+import { EmojiPicker } from '@/components/panelui/emoji-picker';
+
+const MOODS = ['😀', '😍', '🤔', '😮', '😢', '😡', '🥱', '🥳'];
+
+export default function EmojiPickerDial() {
+  const [mood, setMood] = useState('🙂');
+  const [open, setOpen] = useState(false);
+  return (
+    <EmojiPicker
+      open={open}
+      onOpenChange={setOpen}
+      onSelect={({ emoji }) => {
+        setMood(emoji);
+        setOpen(false);
+      }}
+    >
+      <EmojiPicker.Trigger className="size-14 bg-muted text-2xl" aria-label={`Mood: ${mood}`}>
+        {mood}
+      </EmojiPicker.Trigger>
+      <EmojiPicker.Content over>
+        <EmojiPicker.Dial emojis={MOODS} hint="How was it?" />
+      </EmojiPicker.Content>
+    </EmojiPicker>
+  );
+}
+```
+
+</ComponentPreview>
+
+### Your own set
+
+`categories` replaces the emoji with your own, by category, each with a name and the words to find it by. A short list wraps round the sphere more than once.
+
+<ComponentPreview name="emoji-picker/custom" height={440}>
+
+```tsx lineNumbers
+'use client';
+
+import { useState } from 'react';
+import { EmojiPicker, type EmojiCategory } from '@/components/panelui/emoji-picker';
+
+const CATEGORIES: EmojiCategory[] = [
+  {
+    value: 'sky',
+    label: 'Sky',
+    icon: '⛅',
+    emojis: [
+      '☀️ sun',
+      '🌤️ mostly sunny',
+      '⛅ part cloud',
+      '🌦️ showers',
+      '🌧️ rain',
+      '⛈️ storm',
+      '🌩️ lightning',
+      '🌨️ snow',
+      '🌪️ tornado',
+      '🌫️ fog',
+      '🌈 rainbow',
+      '☔ umbrella',
+    ].map(entry),
+  },
+  {
+    value: 'garden',
+    label: 'Garden',
+    icon: '🌷',
+    emojis: [
+      '🌱 seedling',
+      '🪴 potted plant',
+      '🌷 tulip',
+      '🌻 sunflower',
+      '🌼 blossom',
+      '🌹 rose',
+      '🌿 herb',
+      '🍀 clover',
+      '🌵 cactus',
+      '🍄 mushroom',
+      '🐝 bee',
+      '🦋 butterfly',
+      '🐞 ladybird',
+      '🐌 snail',
+    ].map(entry),
+  },
+  {
+    value: 'harvest',
+    label: 'Harvest',
+    icon: '🍓',
+    emojis: [
+      '🍓 strawberry',
+      '🍅 tomato',
+      '🥕 carrot',
+      '🌽 maize',
+      '🫑 pepper',
+      '🥒 cucumber',
+      '🥬 greens',
+      '🧅 onion',
+      '🥔 potato',
+      '🍎 apple',
+      '🍐 pear',
+      '🍑 peach',
+      '🍒 cherries',
+      '🎃 pumpkin',
+    ].map(entry),
+  },
+];
+
+function entry(line: string) {
+  const [emoji, ...name] = line.split(' ');
+  return { emoji: emoji!, name: name.join(' ') };
+}
+
+export default function EmojiPickerCustom() {
+  const [last, setLast] = useState('');
+  return (
+    <div className="flex flex-col items-center gap-2">
+      <EmojiPicker categories={CATEGORIES} onSelect={({ emoji, name }) => setLast(`${emoji} ${name}`)}>
+        <EmojiPicker.Sphere showTones={false} placeholder="Garden" />
+      </EmojiPicker>
+      <p className="h-5 text-sm text-muted-foreground">{last ? `Chosen: ${last}` : ''}</p>
+    </div>
+  );
+}
+```
+
+</ComponentPreview>
+
+## API Reference
+
+### EmojiPicker
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `onSelect` | `(choice: EmojiChoice) => void` | — | Called with the emoji and its name when one is chosen. The picker stays open. |
+| `categories` | `readonly EmojiCategory[]` | — | The emoji to offer, by category. Default Unicode's, with English names. |
+| `tone` | `number` | — | The skin tone, from 0 for none to 5, when the caller holds it. |
+| `defaultTone` | `number` | `0` | The skin tone to begin with, when the caller does not hold it. Default `0`. |
+| `onToneChange` | `(tone: number) => void` | — | Called with the skin tone when another is chosen. |
+| `recents` | `readonly string[]` | — | The emoji used lately, newest first, when the caller holds them. They come first. |
+| `defaultRecents` | `readonly string[]` | `[]` | The emoji used lately to begin with. |
+| `onRecentsChange` | `(recents: string[]) => void` | — | Called with the emoji used lately, newest first, when one is chosen. |
+
+### EmojiPicker.Trigger
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `className` | `string` | — |  |
+
+### EmojiPicker.Content
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `side` | `Popover.Positioner.Props['side']` | `'top'` | Which side of the trigger it opens on. Default `top`. |
+| `align` | `Popover.Positioner.Props['align']` | `'end'` | How it lines up with the trigger along that side. Default `end`. |
+| `sideOffset` | `number` | `10` | The gap between the trigger and the picker, in pixels. Default `10`. |
+| `over` | `boolean` | `false` | Puts it over the trigger, middle on middle, as a `Dial` wants. Default `false`. |
+| `container` | `Popover.Portal.Props['container']` | — | Where in the document it is put. Default `document.body`. |
+| `className` | `string` | — |  |
+
+### EmojiPicker.Sphere
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `size` | `number` | `232` | How wide the sphere is, in pixels, without what is round it. Default `232`. |
+| `placeholder` | `string` | `'Search'` | What the search says while empty. Default "Search". |
+| `showCategories` | `boolean` | `true` | Whether the categories are round its trailing side. Default `true`. |
+| `showTones` | `boolean` | `true` | Whether the skin tones are round its lower corner. Default `true`. |
+
+### EmojiPicker.Panel
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `placeholder` | `string` | `'Search emoji…'` | What the search says while empty. Default "Search emoji…". |
+| `emptyText` | `ReactNode` | `'No emoji match'` | What the list says when nothing matches. Default "No emoji match". |
+
+### EmojiPicker.Reactions
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `emojis` | `readonly string[]` | `['👍', '❤️', '😂', '🎉', '😮']` | The usual few. Default `👍 ❤️ 😂 🎉 😮`. |
+| `value` | `readonly string[]` | `[]` | Which are on, drawn as pressed. |
+
+### EmojiPicker.Dial
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `emojis` | `readonly string[]` | `['👍', '❤️', '😂', '🎉', '😮']` | The emoji in the ring, from the top round clockwise. Six to ten read best. |
+| `size` | `number` | `232` | The ring's width, in pixels. Default `216`. |
+| `hint` | `ReactNode` | — | What its middle says before one is pointed at. Default "Pick one". |
+
+Every part also takes the props of the element it renders, and a `className`.
+
+## Notes
+
+### Keyboard
+
+The search has focus when the picker opens. With nothing typed, the arrow keys move over the sphere and Enter chooses. With something typed, the up and down arrows step through the matches. The first Escape clears the search and the next closes the picker.
+
+### Accessibility
+
+The search is a combobox for a listbox of emoji, and the one under the highlight is announced by its name. The categories are a toolbar and the skin tones a radio group.
+
+### What is drawn
+
+The sphere draws the emoji facing the reader and no others, about a hundred however many there are. The panel holds every emoji in the page and leaves the ones out of view undrawn.
+
+### The emoji
+
+The set is Unicode's, up to Emoji 15.0, one per person rather than one per gender. Skin tones apply to the emoji that take them, and to the ones used lately. The names and words are English; pass `categories` for another language.
+
+### Reduced motion
+
+With reduced motion turned on, the sphere goes straight to where it is turned, and a chosen emoji does not fly.
+
+### Server Components
+
+`EmojiPicker` is a client component. In a file that starts with `"use client"`, write its parts with a dot, as on this page. A Server Component cannot read `EmojiPicker.Field` off the import, so each part is also exported by name: `EmojiPickerField` is `EmojiPicker.Field`, and so on for the others.
+
+```tsx
+import { EmojiPicker, EmojiPickerField, EmojiPickerTrigger, EmojiPickerContent, EmojiPickerSphere, EmojiPickerPanel, EmojiPickerReactions, EmojiPickerDial } from "@/components/panelui/emoji-picker"
+```

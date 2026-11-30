@@ -655,6 +655,34 @@
       ]
     },
     {
+      "name": "emoji-picker",
+      "type": "registry:component",
+      "title": "Emoji Picker",
+      "description": "Every emoji on a sphere that turns under the hand, with its search bent round it.",
+      "dependencies": [
+        "@base-ui/react",
+        "tailwind-variants"
+      ],
+      "registryDependencies": [],
+      "files": [
+        {
+          "path": "components/panelui/emoji-picker/index.tsx",
+          "type": "registry:component",
+          "target": "@components/panelui/emoji-picker/index.tsx"
+        },
+        {
+          "path": "components/panelui/emoji-picker/emojis.ts",
+          "type": "registry:component",
+          "target": "@components/panelui/emoji-picker/emojis.ts"
+        },
+        {
+          "path": "components/panelui/emoji-picker/sphere.ts",
+          "type": "registry:component",
+          "target": "@components/panelui/emoji-picker/sphere.ts"
+        }
+      ]
+    },
+    {
       "name": "exchange",
       "type": "registry:component",
       "title": "Exchange",
@@ -1192,7 +1220,8 @@
         "tailwind-variants"
       ],
       "registryDependencies": [
-        "https://panelui.dev/r/web/tooltip.json"
+        "https://panelui.dev/r/web/tooltip.json",
+        "https://panelui.dev/r/web/usage.json"
       ],
       "cssVars": {
         "light": {
@@ -2238,6 +2267,14 @@
         "tailwind-variants"
       ],
       "registryDependencies": [],
+      "cssVars": {
+        "light": {
+          "info": "oklch(0.623 0.214 259.815)"
+        },
+        "dark": {
+          "info": "oklch(0.623 0.214 259.815)"
+        }
+      },
       "files": [
         {
           "path": "components/panelui/toolbar.tsx",

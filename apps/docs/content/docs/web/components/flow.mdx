@@ -214,8 +214,11 @@ import { Flow } from "@/components/panelui/flow"
       <Flow.NodeTitle />
       <Flow.NodeDescription />
     </Flow.NodeContent>
+    <Flow.NodeIcon />
+    <Flow.NodeAction />
     <Flow.Handle />
   </Flow.Node>
+  <Flow.Caption position={…} />
   <Flow.Group id="…" position={…}>
     <Flow.GroupItem>
       <Flow.NodeContent />
@@ -228,18 +231,21 @@ import { Flow } from "@/components/panelui/flow"
 ```
 
 - **`Flow.Background`** — The pattern behind the graph: dots, lines or crosses. It moves and scales with the graph.
-- **`Flow.Node`** — A box on the graph. `id` is what edges call it and `position` is where it starts. Fill it with the node parts below, or with anything of your own.
+- **`Flow.Node`** — A box on the graph. `id` is what edges call it and `position` is where it starts. Fill it with the node parts below, or with anything of your own. `shape="pill"` gives it round ends, and `off` draws it dashed and dimmed, for something that cannot be reached just now.
 - **`Flow.NodeHeader`** — A strip across the top of a node, ruled off from the rest, with something at each end: a step number and a `Flow.NodeBadge`.
 - **`Flow.NodeContent`** — The body of a node, carrying the node's padding. Inside a `Flow.GroupItem` it has none, because the item has its own.
 - **`Flow.NodeTitle`** — What the node is.
 - **`Flow.NodeDescription`** — A quieter line about the node. It is smaller inside a `Flow.GroupItem`.
 - **`Flow.NodeBadge`** — A word in a pill for the node's state, tinted with the theme colour named by `color`. `muted` is grey, and the default.
 - **`Flow.Handle`** — A dot on a node's edge that a connection can be drawn from or dropped on. Give it an `id` to join an edge to it by name.
-- **`Flow.Edge`** — A line from one node to another: a curve, a routed line or a straight one, optionally dashed, marching and with an arrowhead.
+- **`Flow.Edge`** — A line from one node to another: a curve, a routed line or a straight one, optionally dashed, marching and with an arrowhead. `label` puts a pill on it.
 - **`Flow.Group`** — A dashed box with a label, round things that belong together. It is dragged as one and an edge can be joined to it.
 - **`Flow.GroupItem`** — One thing inside a group that is not a node of its own: an icon beside a `Flow.NodeContent`. It moves with the group, and edges cannot join it.
 - **`Flow.Controls`** — Buttons to zoom, fit everything in view and lock the canvas.
 - **`Flow.MiniMap`** — The whole graph, small, with the part in view marked on it.
+- **`Flow.NodeIcon`** — What kind of thing a node is, as a glyph in a tile. `status` adds a dot at its corner.
+- **`Flow.NodeAction`** — A round button on a node's trailing edge, a plus unless it is given something else. Render a `Menu.Trigger` as it to open a menu.
+- **`Flow.Caption`** — Words on the graph that belong to no node, such as the name of a column.
 
 ## Examples
 
@@ -567,6 +573,203 @@ export default function FlowPorts() {
         <Flow.Edge from="resize.out" to="gallery.new" variant="smoothstep" arrow />
         <Flow.Edge from="review.out" to="gallery.approved" variant="smoothstep" dashed arrow />
         <Flow.Controls position="top-left" lock={false} />
+      </Flow>
+    </div>
+  );
+}
+```
+
+</ComponentPreview>
+
+### Routes and links
+
+Several routes lead to one machine, and one of them is in use. Each route is a `Flow.Edge` with a `label`, and a `labelOffset` that puts its pill in a column and draws the edge through it. Press a pill to use that route.
+
+The links between machines leave and arrive on the same face, so a `smoothstep` edge brackets them; `gap` keeps one bracket clear of the next. Press a link's pill to change what it allows, and a machine's plus to add a link.
+
+<ComponentPreview name="flow/links" height={544} flush>
+
+```tsx lineNumbers
+'use client';
+
+import { CloudIcon, ComputerIcon, LaptopIcon, ServerStack01Icon } from '@hugeicons/core-free-icons';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { useState } from 'react';
+import { Flow } from '@/components/panelui/flow';
+import { Menu } from '@/components/panelui/menu';
+
+const MACHINES = [
+  { id: 'attic', name: 'Attic', icon: ServerStack01Icon, routes: ['Direct', 'Relay'], off: true },
+  { id: 'studio', name: 'Studio', icon: CloudIcon, routes: ['Relay', 'Direct'] },
+  { id: 'render', name: 'Render box', icon: ServerStack01Icon, routes: ['Direct', 'Relay'] },
+  { id: 'desk', name: 'Front desk', icon: ComputerIcon, routes: ['Local network'] },
+];
+
+const ACCESS = ['Read only', 'Ask first', 'Full access'];
+
+interface Link {
+  from: string;
+  to: string;
+  access: number;
+}
+
+const place = (index: number) => ({ x: 640, y: 52 + index * 136 });
+
+/** How much one machine may do on another, as bars. */
+function Level({ value }: { value: number }) {
+  return (
+    <svg viewBox="0 0 14 12" aria-hidden="true">
+      {[0, 1, 2].map((bar) => (
+        <rect
+          key={bar}
+          x={bar * 5}
+          y={8 - bar * 4}
+          width="3.5"
+          height={4 + bar * 4}
+          rx="1"
+          fill="currentColor"
+          opacity={bar <= value ? 1 : 0.25}
+        />
+      ))}
+    </svg>
+  );
+}
+
+export default function FlowLinks() {
+  // The route each machine is reached by, and which machines may reach each other.
+  const [route, setRoute] = useState<Record<string, number>>({ studio: 0, render: 0, desk: 0 });
+  const [links, setLinks] = useState<Link[]>([
+    { from: 'studio', to: 'render', access: 2 },
+    { from: 'render', to: 'desk', access: 1 },
+    { from: 'desk', to: 'studio', access: 2 },
+  ]);
+
+  return (
+    <div className="h-[34rem] w-full">
+      <Flow
+        defaultViewport={{ x: 24, y: 8, zoom: 0.86 }}
+        fitViewOnMount
+        fitViewPadding={28}
+        label="Machines and how they are reached"
+        className="h-full rounded-none border-0"
+      >
+        <Flow.Background variant="dots" gap={28} />
+        <Flow.Caption position={{ x: 0, y: 0 }}>This device</Flow.Caption>
+        <Flow.Caption position={{ x: 640, y: 0 }}>Machines</Flow.Caption>
+
+        <Flow.Node id="device" position={{ x: 0, y: 266 }} shape="pill">
+          <Flow.NodeContent className="flex items-center gap-3 px-5 py-3.5">
+            <HugeiconsIcon icon={LaptopIcon} className="size-5 shrink-0 text-muted-foreground" />
+            <Flow.NodeTitle className="whitespace-nowrap">Travel laptop</Flow.NodeTitle>
+          </Flow.NodeContent>
+        </Flow.Node>
+
+        {MACHINES.map((machine, index) => {
+          const out = links.filter((link) => link.from === machine.id).length;
+          const open = MACHINES.filter(
+            (other) =>
+              other.id !== machine.id &&
+              !other.off &&
+              !links.some((link) => link.from === machine.id && link.to === other.id)
+          );
+          return (
+            <Flow.Node
+              key={machine.id}
+              id={machine.id}
+              position={place(index)}
+              off={machine.off}
+              className="w-60 rounded-xl"
+            >
+              <Flow.NodeContent className="flex items-center gap-3.5 px-4 py-4">
+                <Flow.NodeIcon status={machine.off ? 'muted' : 'success'}>
+                  <HugeiconsIcon icon={machine.icon} />
+                </Flow.NodeIcon>
+                <div className="min-w-0">
+                  <Flow.NodeTitle>{machine.name}</Flow.NodeTitle>
+                  <Flow.NodeDescription>
+                    {machine.off
+                      ? 'Asleep'
+                      : out === 0
+                        ? 'No links out'
+                        : out === 1
+                          ? '1 link out'
+                          : `${out} links out`}
+                  </Flow.NodeDescription>
+                </div>
+              </Flow.NodeContent>
+              {machine.off || open.length === 0 ? null : (
+                <Menu>
+                  <Menu.Trigger render={<Flow.NodeAction label={`Link ${machine.name} to another machine`} />} />
+                  <Menu.Content align="end">
+                    {open.map((other) => (
+                      <Menu.Item
+                        key={other.id}
+                        onClick={() => setLinks([...links, { from: machine.id, to: other.id, access: 0 }])}
+                      >
+                        <HugeiconsIcon icon={other.icon} />
+                        Link to {other.name}
+                      </Menu.Item>
+                    ))}
+                  </Menu.Content>
+                </Menu>
+              )}
+            </Flow.Node>
+          );
+        })}
+
+        {MACHINES.flatMap((machine, index) =>
+          machine.routes.map((name, which) => {
+            const on = !machine.off && route[machine.id] === which;
+            const single = machine.routes.length === 1;
+            return (
+              <Flow.Edge
+                key={`${machine.id}-${name}`}
+                from="device"
+                to={machine.id}
+                fromSide="right"
+                toSide="left"
+                // Fanned out along the device's edge in the order the machines stand.
+                fromOffset={0.3 + (index * 2 + which) * 0.065}
+                toOffset={single ? 0.5 : which === 0 ? 0.44 : 0.56}
+                width={on ? 2 : 1.5}
+                color={on ? 'success' : undefined}
+                dashed={machine.off}
+                label={<span className="min-w-20 text-center">{name}</span>}
+                labelOffset={{ x: -248, y: single ? 0 : which === 0 ? -16 : 10 }}
+                labelPressed={on}
+                onLabelPress={machine.off ? undefined : () => setRoute({ ...route, [machine.id]: which })}
+              />
+            );
+          })
+        )}
+
+        {links.map((link, index) => (
+          <Flow.Edge
+            key={`${link.from}-${link.to}`}
+            from={link.from}
+            to={link.to}
+            fromSide="left"
+            toSide="left"
+            // Each link out of a machine, and into one, has its own place on the edge.
+            fromOffset={0.78}
+            toOffset={0.2}
+            variant="smoothstep"
+            gap={26 + (index % 4) * 16}
+            radius={10}
+            width={4}
+            arrow
+            label={
+              <>
+                <Level value={link.access} />
+                {ACCESS[link.access]}
+              </>
+            }
+            onLabelPress={() =>
+              setLinks(links.map((each) => (each === link ? { ...each, access: (each.access + 1) % 3 } : each)))
+            }
+          />
+        ))}
+        <Flow.Controls position="bottom-left" lock={false} />
       </Flow>
     </div>
   );
@@ -956,6 +1159,8 @@ export default function FlowGroups() {
 | `confine` | `boolean` | `false` | Inside a `Flow.Group`, stop a drag at the group's edge instead of letting the node leave it. Does nothing outside a group. |
 | `pinned` | `boolean` | `false` | Inside a `Flow.Group`, take no drag of its own: a drag that starts on it moves the group, and the node goes with it. |
 | `selected` | `boolean` | `false` | Draws it as the one that has been picked. |
+| `shape` | `'card' \| 'pill'` | `'card'` | `card`, or `pill` with fully round ends, for the one place the rest are reached from. Default `card`. |
+| `off` | `boolean` | `false` | Draws it dashed and dimmed: something known that cannot be reached just now. |
 | `onPress` | `() => void` | — | Called when it is pressed without being dragged, or with Enter. |
 | `onDelete` | `() => void` | — | Called when Delete or Backspace is pressed on it. |
 | `moveStep` | `number` | — | How far one arrow key press moves it, in pixels. Shift moves four times as far. |
@@ -995,6 +1200,24 @@ export default function FlowGroups() {
 | `defaultTagName` | `'p',` | — |  |
 | `props` | `mergeProps(` | — |  |
 
+### Flow.NodeIcon
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `status` | `FlowColor \| 'muted'` | — | A dot at its corner, in one of the theme's roles, or `muted` for something switched off. |
+
+### Flow.NodeAction
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `label` | `string` | `'Diagram'` | What it does, for a screen reader: "Link Studio". |
+
+### Flow.Caption
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `position` | `FlowNodePosition` | `'right'` | Where its start is, on the graph. |
+
 ### Flow.NodeBadge
 
 | Prop | Type | Default | Description |
@@ -1033,6 +1256,13 @@ export default function FlowGroups() {
 | `radius` | `number` | `8` | How round the corners of a `smoothstep` route are. |
 | `gap` | `number` | `20` | How far a routed edge runs straight out of a node before it turns. |
 | `curvature` | `number` | `0.25` | How far a `bezier` bulges when its target is behind its source. |
+| `fromOffset` | `number` | `0.5` | How far along its face it leaves from, from 0 to 1, when it is not joined to a handle. Default `0.5`. |
+| `toOffset` | `number` | `0.5` | How far along its face it arrives, from 0 to 1, when it is not joined to a handle. Default `0.5`. |
+| `label` | `ReactNode` | — | Words in a pill on the line. |
+| `labelAt` | `number` | `0.5` | How far along the line the pill sits, from 0 to 1. Default `0.5`. |
+| `labelOffset` | `FlowNodePosition` | — | Where the pill's middle is, from the point the edge arrives at. The edge is then drawn through the pill in two runs, so several edges to one node can each have a pill in a column. |
+| `onLabelPress` | `() => void` | — | Makes the pill a button, and is called when it is pressed. |
+| `labelPressed` | `boolean` | — | Whether the pressed pill is the one in use, for a screen reader. |
 
 ### Flow.Controls
 
@@ -1099,5 +1329,5 @@ A group's children are ordinary elements, laid out however you like inside it. T
 `Flow` is a client component. In a file that starts with `"use client"`, write its parts with a dot, as on this page. A Server Component cannot read `Flow.Background` off the import, so each part is also exported by name: `FlowBackground` is `Flow.Background`, and so on for the others.
 
 ```tsx
-import { Flow, FlowBackground, FlowNode, FlowHandle, FlowEdge, FlowGroup, FlowGroupItem, FlowNodeHeader, FlowNodeContent, FlowNodeTitle, FlowNodeDescription, FlowNodeBadge, FlowControls, FlowMiniMap } from "@/components/panelui/flow"
+import { Flow, FlowBackground, FlowNode, FlowHandle, FlowEdge, FlowGroup, FlowGroupItem, FlowNodeHeader, FlowNodeContent, FlowNodeTitle, FlowNodeDescription, FlowNodeBadge, FlowNodeIcon, FlowNodeAction, FlowCaption, FlowControls, FlowMiniMap } from "@/components/panelui/flow"
 ```

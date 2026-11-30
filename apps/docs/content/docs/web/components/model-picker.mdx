@@ -96,7 +96,7 @@ Install the packages it uses:
 
 <Step>
 
-Add the component it is built on: [Tooltip](/docs/web/components/tooltip).
+Add the components it is built on: [Tooltip](/docs/web/components/tooltip), [Usage](/docs/web/components/usage).
 
 </Step>
 
@@ -142,14 +142,18 @@ const models = [
 ```tsx
 <ModelPicker>
   <ModelPicker.Trigger />
-  <ModelPicker.Effort />
-  <ModelPicker.Content />
+  <ModelPicker.Content>
+    <ModelPicker.Footer>
+      <ModelPicker.Effort />
+    </ModelPicker.Footer>
+  </ModelPicker.Content>
 </ModelPicker>
 ```
 
-- **`ModelPicker.Trigger`** — The button that opens the list, showing the chosen model's icon and name. `appearance` is `ghost`, with no box until hovered, for a composer, or `outline`, for a toolbar. With a `hotkey` on the root, its tooltip shows the keys.
+- **`ModelPicker.Trigger`** — The button that opens the list, showing the chosen model's icon and name. `appearance` is `ghost`, with no box until hovered, for a composer, or `outline`, for a toolbar. With a `hotkey` on the root, its tooltip shows the keys. `showEffort` names the chosen effort level after the model.
 - **`ModelPicker.Content`** — The list, laid out as the root's `variant` says. `side` and `align` place it against the trigger, and `placeholder` and `emptyText` change what the search field and an empty list say.
-- **`ModelPicker.Effort`** — How hard the chosen model works, beside the trigger. It shows a ring of one arc per level, lit up to the chosen one, and the level's name. Pressed, it opens a menu of the levels. It needs `efforts` on the root, and is disabled for a model with `supportsEffort: false`.
+- **`ModelPicker.Footer`** — A band across the foot of the list, in a colour of its own. Put a `ModelPicker.Effort` at its start and a [Usage](/docs/web/components/usage) at its end. Written as the child of `ModelPicker.Content`.
+- **`ModelPicker.Effort`** — How hard the chosen model works, in the footer. It shows a ring of one arc per level, lit up to the chosen one, and the level's name. Pressed, it opens a menu of the levels. It needs `efforts` on the root, and is disabled for a model with `supportsEffort: false`.
 
 ## Examples
 
@@ -186,6 +190,94 @@ export default function ModelPickerRail() {
   return (
     <ModelPicker items={MODELS} providers={PROVIDERS} defaultValue="gpt-5.5" defaultFavorites={['claude-sonnet-5.5', 'gpt-5.5']}>
       <ModelPicker.Trigger />
+      <ModelPicker.Content />
+    </ModelPicker>
+  );
+}
+```
+
+</ComponentPreview>
+
+### Rail with usage
+
+Give a model `usage` and its row in `rail` ends in a ring of how much is used, in place of its number. The ring takes the colour of its level. Press it, or press ⌥U on the highlighted row, to open that model's figures beside it. That does not choose the model.
+
+<ComponentPreview name="model-picker/rail-usage" height={200}>
+
+```tsx lineNumbers
+'use client';
+
+import { ClaudeMark, DeepSeekMark, GeminiMark, OpenAIMark } from '@/components/model-logos';
+import { ModelPicker, type ModelPickerItem, type ModelPickerProvider } from '@/components/panelui/model-picker';
+
+const PROVIDERS: ModelPickerProvider[] = [
+  { value: 'anthropic', label: 'Anthropic', icon: <ClaudeMark /> },
+  { value: 'openai', label: 'OpenAI', icon: <OpenAIMark /> },
+  { value: 'google', label: 'Google', icon: <GeminiMark /> },
+  { value: 'deepseek', label: 'DeepSeek', icon: <DeepSeekMark />, status: 'limited' },
+];
+
+/** What each model's share of the week has gone on. */
+const week = (limit: number, chat: number, agents: number, resets: string) => ({
+  limit,
+  label: 'This week',
+  unit: 'tokens',
+  note: `Resets ${resets}`,
+  segments: [
+    { label: 'Agents', value: agents },
+    { label: 'Chat', value: chat },
+  ],
+});
+
+const MODELS: ModelPickerItem[] = [
+  {
+    value: 'claude-opus-5.5',
+    label: 'Claude Opus 5.5',
+    provider: 'anthropic',
+    usage: week(4_000_000, 610_000, 2_420_000, 'Thursday at 09:00'),
+  },
+  {
+    value: 'claude-sonnet-5.5',
+    label: 'Claude Sonnet 5.5',
+    provider: 'anthropic',
+    usage: week(12_000_000, 1_900_000, 2_300_000, 'Thursday at 09:00'),
+  },
+  {
+    value: 'claude-haiku-5.5',
+    label: 'Claude Haiku 5.5',
+    provider: 'anthropic',
+    usage: { limit: 40_000_000, state: 'idle', label: 'This week', unit: 'tokens', note: 'Not used this week' },
+  },
+  {
+    value: 'gpt-5.5',
+    label: 'GPT-5.5',
+    provider: 'openai',
+    usage: week(5_000_000, 940_000, 3_720_000, 'Saturday at 12:00'),
+  },
+  {
+    value: 'gemini-3.1-pro',
+    label: 'Gemini 3.1 Pro',
+    provider: 'google',
+    usage: week(8_000_000, 320_000, 480_000, 'Monday at 08:00'),
+  },
+  {
+    value: 'deepseek-v4',
+    label: 'DeepSeek V4',
+    provider: 'deepseek',
+    disabled: true,
+    note: 'Rate-limited until 14:00',
+  },
+];
+
+export default function ModelPickerRailUsage() {
+  return (
+    <ModelPicker
+      items={MODELS}
+      providers={PROVIDERS}
+      defaultValue="claude-opus-5.5"
+      defaultFavorites={['claude-opus-5.5', 'claude-sonnet-5.5', 'gpt-5.5', 'gemini-3.1-pro']}
+    >
+      <ModelPicker.Trigger appearance="outline" />
       <ModelPicker.Content />
     </ModelPicker>
   );
@@ -409,11 +501,11 @@ export default function ModelPickerDetail() {
 
 </ComponentPreview>
 
-### Effort
+### Effort and usage
 
-Give the root `efforts`, lowest first, and put a `ModelPicker.Effort` beside the trigger. It reads like a usage indicator: a ring with one arc per level, lit up to the chosen one, and the level's name.
+Give the root `efforts`, lowest first, and put a `ModelPicker.Effort` in a `ModelPicker.Footer`. Pressing it opens a menu of the levels, each with what it trades, and the list stays open. `showEffort` on the trigger names the level while the list is closed.
 
-Press it for a menu of the levels, each with what it trades. Choosing one updates the ring. Here Gemini 3 Flash and Mistral Large 3 have `supportsEffort: false`: choose either and the control greys out and reads Fixed.
+At the other end of the footer is a [Usage](/docs/web/components/usage), and pressing it opens the same figures it opens anywhere else. Here Gemini 3 Flash and Mistral Large 3 have `supportsEffort: false`: choose either and the control greys out and reads Fixed.
 
 <ComponentPreview name="model-picker/effort" height={200}>
 
@@ -427,6 +519,7 @@ import {
   type ModelPickerItem,
   type ModelPickerProvider,
 } from '@/components/panelui/model-picker';
+import { Usage } from '@/components/panelui/usage';
 
 const PROVIDERS: ModelPickerProvider[] = [
   { value: 'openai', label: 'OpenAI', icon: <OpenAIMark /> },
@@ -463,6 +556,12 @@ const EFFORTS: ModelPickerEffortLevel[] = [
   { value: 'max', label: 'Max', description: 'Takes as long as it needs' },
 ];
 
+const CONTEXT = [
+  { label: 'System prompt', value: 9_400 },
+  { label: 'Files', value: 41_800 },
+  { label: 'Messages', value: 56_600 },
+];
+
 export default function ModelPickerEffort() {
   return (
     <ModelPicker
@@ -473,11 +572,19 @@ export default function ModelPickerEffort() {
       defaultEffort="high"
       defaultValue="claude-opus-5.5"
     >
-      <div className="flex items-center gap-1">
-        <ModelPicker.Trigger appearance="outline" />
-        <ModelPicker.Effort side="bottom" />
-      </div>
-      <ModelPicker.Content />
+      <ModelPicker.Trigger appearance="outline" showEffort />
+      <ModelPicker.Content>
+        <ModelPicker.Footer>
+          <ModelPicker.Effort />
+          <Usage limit={200_000} segments={CONTEXT}>
+            <Usage.Trigger variant="bar" className="ms-auto" />
+            <Usage.Content align="end">
+              <Usage.Summary label="Context window" unit="tokens" />
+              <Usage.Breakdown />
+            </Usage.Content>
+          </Usage>
+        </ModelPicker.Footer>
+      </ModelPicker.Content>
     </ModelPicker>
   );
 }
@@ -622,7 +729,8 @@ export default function ModelPickerPrompt() {
 | Prop | Type | Default | Description |
 | --- | --- | --- | --- |
 | `appearance` | `'ghost' \| 'outline'` | `ghost` | `ghost` has no box until hovered, for a composer's footer. `outline` has an edge, for a toolbar. Default `ghost`. |
-| `placeholder` | `ReactNode` | `'Search models…'` | What it says before a model is chosen. Default `Choose a model`. |
+| `placeholder` | `ReactNode` | `'Choose a model'` | What it says before a model is chosen. Default `Choose a model`. |
+| `showEffort` | `boolean` | `false` | Names the chosen effort level after the model, for a picker whose `ModelPicker.Effort` is in its footer. Default `false`. |
 | `className` | `string` | — |  |
 
 ### ModelPicker.Content
@@ -653,7 +761,7 @@ Every part also takes the props of the element it renders, and a `className`.
 
 ### Keyboard
 
-With the list open, the search field has focus. The arrow keys move the highlight, Enter chooses the highlighted model, and Escape closes the list. ⌥1 to ⌥9, or Alt+1 to Alt+9 on Windows and Linux, choose the row with that number, and ⌥S, or Alt+S, stars or unstars the highlighted model. Tab and Shift+Tab move between the search field and the provider filters.
+With the list open, the search field has focus. The arrow keys move the highlight, Enter chooses the highlighted model, and Escape closes the list. ⌥1 to ⌥9, or Alt+1 to Alt+9 on Windows and Linux, choose the row with that number, and ⌥S, or Alt+S, stars or unstars the highlighted model. ⌥U, or Alt+U, opens the highlighted model's usage. Tab and Shift+Tab move between the search field and the provider filters.
 
 ### Accessibility
 
@@ -678,5 +786,5 @@ The control is a menu button, and its levels are a radio group in the menu. Its 
 `ModelPicker` is a client component. In a file that starts with `"use client"`, write its parts with a dot, as on this page. A Server Component cannot read `ModelPicker.Trigger` off the import, so each part is also exported by name: `ModelPickerTrigger` is `ModelPicker.Trigger`, and so on for the others.
 
 ```tsx
-import { ModelPicker, ModelPickerTrigger, ModelPickerContent, ModelPickerEffort } from "@/components/panelui/model-picker"
+import { ModelPicker, ModelPickerTrigger, ModelPickerContent, ModelPickerFooter, ModelPickerEffort } from "@/components/panelui/model-picker"
 ```

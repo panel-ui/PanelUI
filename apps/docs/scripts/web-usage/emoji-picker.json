@@ -1,0 +1,53 @@
+{
+  "slug": "emoji-picker",
+  "demo": "overview",
+  "demoOptions": {
+    "height": 460
+  },
+  "intro": "Use it to add an emoji to a message, a reaction to a post or an icon to a page. All of them are on a sphere: drag it, wheel it or use the arrow keys to turn it, and press one to choose it. The picker stays open, so several can be added.\n\nTyping searches by name and by a few other words for each. The rest dim, the sphere turns to the first match, and the search says which match it is on.\n\nIt needs a square of about 340 pixels. Where there is less, use `EmojiPicker.Panel`, which is narrower, or `EmojiPicker.Reactions`.\n\nThe emoji are drawn by the reader's own system, so they look as that system draws them.",
+  "usage": "<EmojiPicker onSelect={({ emoji }) => setText(text + emoji)}>\n  <EmojiPicker.Field value={text} onChange={(event) => setText(event.target.value)} placeholder=\"Message\">\n    <EmojiPicker.Trigger />\n  </EmojiPicker.Field>\n  <EmojiPicker.Content>\n    <EmojiPicker.Sphere />\n  </EmojiPicker.Content>\n</EmojiPicker>",
+  "anatomy": "<EmojiPicker>\n  <EmojiPicker.Field>\n    <EmojiPicker.Trigger />\n  </EmojiPicker.Field>\n  <EmojiPicker.Content>\n    <EmojiPicker.Sphere />\n  </EmojiPicker.Content>\n</EmojiPicker>\n\n<EmojiPicker>\n  <EmojiPicker.Reactions>\n    <EmojiPicker.Trigger />\n  </EmojiPicker.Reactions>\n  <EmojiPicker.Content>\n    <EmojiPicker.Panel />\n  </EmojiPicker.Content>\n</EmojiPicker>",
+  "parts": {
+    "Field": "A line to write in, with the trigger at its end. It takes an input's props. A chosen emoji flies to the trigger.",
+    "Trigger": "The button that opens the picker: a face, or what it is given.",
+    "Content": "The layer the picker is in, which draws nothing of its own. `side` and `align` place it, and `over` puts it middle on middle over the trigger.",
+    "Sphere": "Every emoji on a sphere, with the search, the categories, the skin tones and the name of the one pointed at on circles round it. It can be put straight on a page, without a trigger.",
+    "Panel": "A grid under category headings, with a search, a row of categories, and the name of the one pointed at.",
+    "Reactions": "A row of the usual few, each growing as the pointer nears it. A `Trigger` as its child leads to the rest.",
+    "Dial": "A few emoji in a ring, chosen by the pointer's direction from the middle. Put it in a `Content` with `over`."
+  },
+  "extraImports": [],
+  "examples": [
+    {
+      "title": "On the page",
+      "description": "`EmojiPicker.Sphere` needs no trigger. `defaultRecents` puts the emoji used lately first, so they are what it opens on; `recents` with `onRecentsChange` keeps them in a user's settings.",
+      "demo": "inline",
+      "height": 440
+    },
+    {
+      "title": "Panel",
+      "description": "`EmojiPicker.Panel` is a grid for places that want a list: here, choosing a page's icon. The arrow keys move through it and Enter chooses.",
+      "demo": "panel",
+      "height": 200
+    },
+    {
+      "title": "Reactions",
+      "description": "`EmojiPicker.Reactions` shows the usual few. `value` draws the ones already given as pressed, and choosing one again can take it back. The plus opens the rest.",
+      "demo": "reactions",
+      "height": 200
+    },
+    {
+      "title": "Dial",
+      "description": "`EmojiPicker.Dial` opens over its button. Move the pointer towards one and press: the direction chooses, so nothing has to be aimed at. Use it for six to ten that stay the same.",
+      "demo": "dial",
+      "height": 320
+    },
+    {
+      "title": "Your own set",
+      "description": "`categories` replaces the emoji with your own, by category, each with a name and the words to find it by. A short list wraps round the sphere more than once.",
+      "demo": "custom",
+      "height": 440
+    }
+  ],
+  "notes": "### Keyboard\n\nThe search has focus when the picker opens. With nothing typed, the arrow keys move over the sphere and Enter chooses. With something typed, the up and down arrows step through the matches. The first Escape clears the search and the next closes the picker.\n\n### Accessibility\n\nThe search is a combobox for a listbox of emoji, and the one under the highlight is announced by its name. The categories are a toolbar and the skin tones a radio group.\n\n### What is drawn\n\nThe sphere draws the emoji facing the reader and no others, about a hundred however many there are. The panel holds every emoji in the page and leaves the ones out of view undrawn.\n\n### The emoji\n\nThe set is Unicode's, up to Emoji 15.0, one per person rather than one per gender. Skin tones apply to the emoji that take them, and to the ones used lately. The names and words are English; pass `categories` for another language.\n\n### Reduced motion\n\nWith reduced motion turned on, the sphere goes straight to where it is turned, and a chosen emoji does not fly."
+}

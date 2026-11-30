@@ -879,7 +879,7 @@
     "react emoji picker component reactions",
     {
       "addedIn": "0.20.0",
-      "category": "inputs",
+      "category": "forms",
       "title": "Emoji Picker"
     }
   ]

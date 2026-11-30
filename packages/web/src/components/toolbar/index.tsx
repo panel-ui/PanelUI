@@ -113,7 +113,7 @@ const toolbarVariants = tv({
     // A chosen tool sits on the marker; the hover fill would hide it.
     tool: [
       'data-pressed:bg-transparent data-pressed:text-primary-foreground data-pressed:hover:bg-transparent',
-      'group-data-[tone=info]/tools:data-pressed:text-white',
+      'group-data-[tone=info]/tools:data-pressed:text-white group-data-[tone=none]/tools:data-pressed:text-foreground',
     ],
     // A tab behind the strip's leading end: darker than the strip, peeking
     // out to its start, with the strip's rounded end laid over it. The strip
@@ -158,6 +158,8 @@ const toolbarVariants = tv({
       'starting:translate-y-1.5 starting:opacity-0',
       'data-leaving:pointer-events-none data-leaving:absolute data-leaving:inset-y-0 data-leaving:start-0 data-leaving:-translate-y-1.5 data-leaving:opacity-0',
     ],
+    // Something is happening and will go on until it is stopped: a dot that breathes.
+    live: 'relative me-1 ms-2 flex size-2.5 shrink-0 rounded-full bg-destructive before:absolute before:inset-0 before:rounded-full before:bg-destructive data-paused:bg-muted-foreground/60 data-paused:before:hidden before:animate-ping motion-reduce:before:animate-none',
     meter: 'pointer-events-none flex h-3.5 items-center gap-[2px]',
     meterBar: 'h-full w-[2.5px] origin-center rounded-full bg-current transition-transform duration-100 ease-out motion-reduce:transition-none',
     separator: [
@@ -344,8 +346,11 @@ export interface ToolbarGroupProps extends Omit<ComponentProps<'div'>, 'defaultV
   onValueChange?: (value: string) => void;
   /** Turns every tool in the group off. */
   disabled?: boolean;
-  /** The marker's fill: `primary`, or `info` for the theme's blue. Default `primary`. */
-  tone?: 'primary' | 'info';
+  /**
+   * The marker's fill: `primary`, `info` for the theme's blue, or `none` for tools that show they are
+   * chosen some other way, such as a pen that rises. Default `primary`.
+   */
+  tone?: 'primary' | 'info' | 'none';
 }
 
 /**
@@ -421,7 +426,7 @@ function ToolbarGroup({
           ref={marker}
           aria-hidden
           data-slot="toolbar-marker"
-          className={slots.marker({ className: tone === 'info' ? 'bg-info' : undefined })}
+          className={slots.marker({ className: tone === 'info' ? 'bg-info' : tone === 'none' ? 'hidden' : undefined })}
         />
         {children}
       </ToggleGroup>
@@ -684,6 +689,29 @@ function ToolbarMeter({ level, className, render, ...props }: ToolbarMeterProps 
 }
 ToolbarMeter.displayName = 'Toolbar.Meter';
 
+export interface ToolbarLiveProps extends ComponentProps<'span'> {
+  /** Holds still and turns grey. Default `false`. */
+  paused?: boolean;
+}
+
+/** A dot that breathes while something is being recorded or sent. */
+function ToolbarLive({ paused = false, className, render, ...props }: ToolbarLiveProps & RenderProp<'span'>) {
+  return useRender({
+    defaultTagName: 'span',
+    render,
+    props: mergeProps(
+      {
+        'aria-hidden': true,
+        'data-slot': 'toolbar-live',
+        'data-paused': paused ? '' : undefined,
+        className: toolbarVariants().live({ className }),
+      },
+      props
+    ),
+  });
+}
+ToolbarLive.displayName = 'Toolbar.Live';
+
 const ViewsContext = createContext<string | null>(null);
 
 export interface ToolbarViewsProps extends ComponentProps<'div'> {
@@ -932,6 +960,7 @@ export const Toolbar = Object.assign(ToolbarRoot, {
   Text: ToolbarText,
   Field: ToolbarField,
   Meter: ToolbarMeter,
+  Live: ToolbarLive,
   Views: ToolbarViews,
   View: ToolbarView,
   Caret: ToolbarCaret,
@@ -946,6 +975,7 @@ export {
   ToolbarText,
   ToolbarField,
   ToolbarMeter,
+  ToolbarLive,
   ToolbarViews,
   ToolbarView,
   ToolbarSeparator,

@@ -9,7 +9,7 @@
   "anatomy": "<Toolbar>\n  <Toolbar.Handle />\n  <Toolbar.Group>\n    <Toolbar.Tool>\n      <Toolbar.Caret />\n    </Toolbar.Tool>\n  </Toolbar.Group>\n  <Toolbar.Separator />\n  <Toolbar.Toggle />\n  <Toolbar.Button />\n  <Toolbar.Text />\n  <Toolbar.Views>\n    <Toolbar.View>\n      <Toolbar.Field />\n    </Toolbar.View>\n  </Toolbar.Views>\n</Toolbar>",
   "parts": {
     "Handle": "A darker tab behind the strip's leading end, with the strip's rounded end laid over it, that moves the whole toolbar. Drag it, or focus it and use the arrow keys, with Shift for bigger steps. `bounds` keeps the toolbar inside an element.",
-    "Group": "Tools of which exactly one is on. `value` and `onValueChange`, or `defaultValue`, hold which one, by its `value`. Choosing the tool that is already on leaves it on. A filled marker in the primary colour sits under the chosen tool and glides to the next one. `tone=\"info\"` fills the marker with the theme's blue instead of the primary colour.",
+    "Group": "Tools of which exactly one is on. `value` and `onValueChange`, or `defaultValue`, hold which one, by its `value`. Choosing the tool that is already on leaves it on. A filled marker in the primary colour sits under the chosen tool and glides to the next one. `tone=\"info\"` fills the marker with the theme's blue instead of the primary colour, and `tone=\"none\"` draws none, for tools that show they are chosen some other way.",
     "Tool": "One tool in a group. `label` is its tooltip and its name for a screen reader, and `shortcut` shows its key in the tooltip.",
     "Button": "An action: undo, zoom, export. `label` and `shortcut` work as on a tool. `render` makes another trigger the button, such as a `Menu.Trigger`, so a menu opens from the strip. `variant=\"inset\"` makes it a labelled pill set into the strip, for the one action that finishes the work. `tone=\"destructive\"` fills an inset button in the destructive role.",
     "Separator": "A short line between sets of controls that belong apart, such as the tools and the history buttons. `variant=\"dashed\"` is a lighter break.",
@@ -18,6 +18,7 @@
     "Text": "A reading on the strip: a count, a time, the name of what is selected.",
     "Field": "A field on the strip, for the one thing an action asks for, such as a link's address.",
     "Meter": "Three bars that rise with `level`, from 0 to 1, beside a microphone's icon.",
+    "Live": "A dot that breathes while something is being recorded or sent. `paused` holds it still and turns it grey.",
     "Views": "Several sets of controls, of which the `Toolbar.View` named by `value` is shown. The strip grows or shrinks to the new set.",
     "View": "One set of controls in `Toolbar.Views`."
   },
@@ -51,6 +52,30 @@
       "description": "The two toggles that cut something off use `tone=\"destructive\"`, so a muted microphone is red while a raised hand is blue. `Toolbar.Meter` shows the microphone is being heard, `Toolbar.Text` the time, and leaving is an inset button with `tone=\"destructive\"`.",
       "demo": "call",
       "height": 220
+    },
+    {
+      "title": "A recorder",
+      "description": "One strip for the whole job, as five `Toolbar.View`s: what to record, a countdown, the recording, and what to do with it. `Toolbar.Live` breathes while it runs and holds still while it is paused.\n\nDiscarding asks first, in the strip, with the recording paused underneath.",
+      "demo": "recorder",
+      "height": 220
+    },
+    {
+      "title": "Find and replace",
+      "description": "The count is one-based and reads `0 / 0` with nothing found. Enter goes to the next match and Shift+Enter to the one before. Match case and whole word are toggles, since they combine, and the replace controls take the strip's place instead of a second row.",
+      "demo": "find",
+      "height": 260
+    },
+    {
+      "title": "Playback",
+      "description": "The controls a player is expected to have, with a `line` [Slider](/docs/web/components/slider) for the position. J, K and L are shown as the keys for back, play and forward, as editors use them. Add `shortcuts` to answer them, where one player owns the page.",
+      "demo": "playback",
+      "height": 220
+    },
+    {
+      "title": "Pens",
+      "description": "A drawing palette. The pens are a `Toolbar.Group` with `tone=\"none\"`: the chosen one rises out of the strip, so it needs no marker, and all of them take the chosen colour. Sizes and colours are groups of their own. Draw in the box above it.",
+      "demo": "pens",
+      "height": 380
     },
     {
       "title": "Moving it",

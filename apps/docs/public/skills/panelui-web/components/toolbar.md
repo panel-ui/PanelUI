@@ -58,7 +58,7 @@ For a few views of one panel, use [Tabs](/docs/web/components/tabs). For buttons
 ```
 
 - `Toolbar.Handle` — A darker tab behind the strip's leading end, with the strip's rounded end laid over it, that moves the whole toolbar. Drag it, or focus it and use the arrow keys, with Shift for bigger steps. `bounds` keeps the toolbar inside an element.
-- `Toolbar.Group` — Tools of which exactly one is on. `value` and `onValueChange`, or `defaultValue`, hold which one, by its `value`. Choosing the tool that is already on leaves it on. A filled marker in the primary colour sits under the chosen tool and glides to the next one. `tone="info"` fills the marker with the theme's blue instead of the primary colour.
+- `Toolbar.Group` — Tools of which exactly one is on. `value` and `onValueChange`, or `defaultValue`, hold which one, by its `value`. Choosing the tool that is already on leaves it on. A filled marker in the primary colour sits under the chosen tool and glides to the next one. `tone="info"` fills the marker with the theme's blue instead of the primary colour, and `tone="none"` draws none, for tools that show they are chosen some other way.
 - `Toolbar.Tool` — One tool in a group. `label` is its tooltip and its name for a screen reader, and `shortcut` shows its key in the tooltip.
 - `Toolbar.Button` — An action: undo, zoom, export. `label` and `shortcut` work as on a tool. `render` makes another trigger the button, such as a `Menu.Trigger`, so a menu opens from the strip. `variant="inset"` makes it a labelled pill set into the strip, for the one action that finishes the work. `tone="destructive"` fills an inset button in the destructive role.
 - `Toolbar.Separator` — A short line between sets of controls that belong apart, such as the tools and the history buttons. `variant="dashed"` is a lighter break.
@@ -67,6 +67,7 @@ For a few views of one panel, use [Tabs](/docs/web/components/tabs). For buttons
 - `Toolbar.Text` — A reading on the strip: a count, a time, the name of what is selected.
 - `Toolbar.Field` — A field on the strip, for the one thing an action asks for, such as a link's address.
 - `Toolbar.Meter` — Three bars that rise with `level`, from 0 to 1, beside a microphone's icon.
+- `Toolbar.Live` — A dot that breathes while something is being recorded or sent. `paused` holds it still and turns it grey.
 - `Toolbar.Views` — Several sets of controls, of which the `Toolbar.View` named by `value` is shown. The strip grows or shrinks to the new set.
 - `Toolbar.View` — One set of controls in `Toolbar.Views`.
 
@@ -94,7 +95,7 @@ Every part also takes the props of the element it renders, and a `className`.
 | `defaultValue` | `string` | — | The tool chosen at first, when the caller does not hold it. |
 | `onValueChange` | `(value: string) => void` | — | Called with the `value` of the tool that was chosen. |
 | `disabled` | `boolean` | — | Turns every tool in the group off. |
-| `tone` | `'primary' \| 'info'` | `'primary'` | The marker's fill: `primary`, or `info` for the theme's blue. Default `primary`. |
+| `tone` | `'primary' \| 'info' \| 'none'` | `'primary'` | The marker's fill: `primary`, `info` for the theme's blue, or `none` for tools that show they are chosen some other way, such as a pen that rises. Default `primary`. |
 
 #### `ToolbarToolProps`
 
@@ -144,6 +145,12 @@ Every part also takes the props of the element it renders, and a `className`.
 | --- | --- | --- | --- |
 | `level` | `number` | **required** | How loud, from 0 to 1. |
 
+#### `ToolbarLiveProps`
+
+| Prop | Type | Default | What it does |
+| --- | --- | --- | --- |
+| `paused` | `boolean` | — | Holds still and turns grey. Default `false`. |
+
 #### `ToolbarViewsProps`
 
 | Prop | Type | Default | What it does |
@@ -181,7 +188,7 @@ Every part also takes the props of the element it renders, and a `className`.
 
 ## In a Server Component
 
-`Toolbar` is a client component. A Server Component cannot read `Toolbar.Group` off the import, so import each part by name: `ToolbarGroup`, `ToolbarTool`, `ToolbarButton`, `ToolbarSeparator`, `ToolbarToggle`, `ToolbarText`, `ToolbarField`, `ToolbarMeter`, `ToolbarViews`, `ToolbarView`, `ToolbarCaret`, `ToolbarHandle`.
+`Toolbar` is a client component. A Server Component cannot read `Toolbar.Group` off the import, so import each part by name: `ToolbarGroup`, `ToolbarTool`, `ToolbarButton`, `ToolbarSeparator`, `ToolbarToggle`, `ToolbarText`, `ToolbarField`, `ToolbarMeter`, `ToolbarLive`, `ToolbarViews`, `ToolbarView`, `ToolbarCaret`, `ToolbarHandle`.
 
 ## Notes
 

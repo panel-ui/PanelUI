@@ -195,6 +195,60 @@ export default function ThinkingOrbsFinishes() {
 
 </ComponentPreview>
 
+### Trails
+
+`finish="trails"` draws the way each point has come, fading behind it, so the shape is made of strokes. The faster a state moves, the longer they are. It uses fewer points than `dots`, since a trail fills more room.
+
+<ComponentPreview name="thinking-orbs/trails" height={260}>
+
+```tsx lineNumbers
+import { ThinkingOrbs, type ThinkingOrbsState } from '@/components/panelui/thinking-orbs';
+
+const STATES: ThinkingOrbsState[] = ['thinking', 'searching', 'writing', 'listening'];
+
+export default function ThinkingOrbsTrails() {
+  return (
+    <div className="grid grid-cols-2 gap-x-12 gap-y-8 sm:grid-cols-4">
+      {STATES.map((state) => (
+        <div key={state} className="flex flex-col items-center gap-3">
+          <ThinkingOrbs state={state} finish="trails" size={120} />
+          <span className="text-xs capitalize text-muted-foreground">{state}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+```
+
+</ComponentPreview>
+
+### Glyphs
+
+`finish="glyphs"` types the shape out, a character to a cell, with a heavier one where there is more of it. It suits a terminal or a code tool. Below about 40 pixels the characters are too small to tell apart; use `dots`.
+
+<ComponentPreview name="thinking-orbs/glyphs" height={260}>
+
+```tsx lineNumbers
+import { ThinkingOrbs, type ThinkingOrbsState } from '@/components/panelui/thinking-orbs';
+
+const STATES: ThinkingOrbsState[] = ['thinking', 'searching', 'solving', 'done'];
+
+export default function ThinkingOrbsGlyphs() {
+  return (
+    <div className="grid grid-cols-2 gap-x-12 gap-y-8 sm:grid-cols-4">
+      {STATES.map((state) => (
+        <div key={state} className="flex flex-col items-center gap-3">
+          <ThinkingOrbs state={state} finish="glyphs" size={120} />
+          <span className="text-xs capitalize text-muted-foreground">{state}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+```
+
+</ComponentPreview>
+
 ### Sizes
 
 `size` is in pixels, from 16 up. A small orb is made of fewer dots and a large one of more, so the shape holds at every size. `count` sets the number yourself.
@@ -405,7 +459,7 @@ export default function ThinkingOrbsMessage() {
 | --- | --- | --- | --- |
 | `state` | `ThinkingOrbsState` | `'thinking'` | What is being done, which is the shape the swarm takes. Default `thinking`. |
 | `size` | `number` | `40` | The orb's width and height in pixels, from 16 up. Default `40`. |
-| `finish` | `ThinkingOrbsFinish` | `'dots'` | `dots`, `links` between the near ones, or `halftone`, printed through a screen. Default `dots`. |
+| `finish` | `ThinkingOrbsFinish` | `'dots'` | `dots`, `links` between the near ones, `halftone`, printed through a screen, `trails`, which draw the way each has come, or `glyphs`, typed out in characters. Default `dots`. |
 | `tone` | `ThinkingOrbsTone` | `'auto'` | Its colour. `auto` is the text colour, with `done`, `error` and `waiting` in their own roles; `current` is the text colour throughout; the others are that role throughout. Default `auto`. |
 | `level` | `number \| { current: number }` | `0.5` | How loud, from 0 to 1, for `listening`. Pass a ref to change it on every frame without rendering. Default `0.5`. |
 | `speed` | `number` | `1` | How fast it moves: `2` is twice as fast. Default `1`. |
@@ -426,7 +480,7 @@ export default function ThinkingOrbsMessage() {
 | `agents` | `readonly ThinkingOrbsAgent[]` | — | The agents, in the order they stand. |
 | `value` | `string` | — | The `value` of the one that has the work. Change it and the work streams across. |
 | `size` | `number` | `64` | Each orb's width and height in pixels, or less where the row has no room for it. Default `64`. |
-| `finish` | `ThinkingOrbsFinish` | `'dots'` | How the orbs are drawn. Default `dots`. |
+| `finish` | `ThinkingOrbsFinish` | `'dots'` | How the orbs are drawn. `trails` is drawn as `dots` here. Default `dots`. |
 | `label` | `string` | `'Agents'` | What a screen reader calls the row. Default "Agents". |
 
 Every part also takes the props of the element it renders, and a `className`.

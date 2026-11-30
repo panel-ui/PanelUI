@@ -4,7 +4,7 @@ description: An answer with the sites it was taken from at its foot, as their ow
 status: new
 ---
 
-<ComponentPreview name="citations/overview" height={360}>
+<ComponentPreview name="citations/overview" height={320} align="start">
 
 ```tsx lineNumbers
 'use client';
@@ -56,42 +56,46 @@ const SOURCES: CitationSource[] = [
   },
 ];
 
-/** The orb's run before the answer is there: what it says, its shape, and how long it lasts. */
+/** What is done before there is an answer, and for how long. */
 const RUN: { state: ThinkingOrbsState; says: string; lasts: number }[] = [
-  { state: 'searching', says: 'Searching the web', lasts: 1900 },
-  { state: 'reading', says: 'Reading 3 pages', lasts: 1700 },
-  { state: 'done', says: 'Read 3 pages', lasts: 0 },
+  { state: 'searching', says: 'Searching the web', lasts: 1700 },
+  { state: 'reading', says: 'Reading 3 pages', lasts: 1600 },
 ];
 
+/** The step being done, and whether the answer has started. */
 function useRun() {
   const [at, setAt] = useState(0);
   useEffect(() => {
-    if (at >= RUN.length - 1) return;
+    if (at >= RUN.length) return;
     const timer = window.setTimeout(() => setAt(at + 1), RUN[at]!.lasts);
     return () => window.clearTimeout(timer);
   }, [at]);
-  return RUN[at]!;
+  return { step: RUN[Math.min(at, RUN.length - 1)]!, answering: at >= RUN.length };
 }
 
 export default function CitationsOverview() {
-  const step = useRun();
+  const { step, answering } = useRun();
   return (
     <Citations sources={SOURCES} className="max-w-lg">
-      <Citations.Status state={step.state}>{step.says}</Citations.Status>
-      <Citations.Bubble pending={step.state !== 'done'}>
-        <Citations.Content>
-          <p>
-            <Citations.Cite source="git">Rebase to keep a branch&apos;s history in one straight line.</Citations.Cite>{' '}
-            <Citations.Cite source="atlassian">
-              Merge when other people share the branch, because a merge changes nothing that is already there.
-            </Citations.Cite>{' '}
-            <Citations.Cite source={['github', 'git']}>
-              Once commits are pushed and somebody may have built on them, leave them as they are.
-            </Citations.Cite>
-          </p>
-        </Citations.Content>
-        <Citations.Tray>Taken from</Citations.Tray>
-      </Citations.Bubble>
+      <Citations.Status state={step.state} open={!answering}>
+        {step.says}
+      </Citations.Status>
+      {answering ? (
+        <Citations.Bubble>
+          <Citations.Content stream>
+            <p>
+              <Citations.Cite source="git">Rebase to keep a branch&apos;s history in one straight line.</Citations.Cite>{' '}
+              <Citations.Cite source="atlassian">
+                Merge when other people share the branch, because a merge changes nothing that is already there.
+              </Citations.Cite>{' '}
+              <Citations.Cite source={['github', 'git']}>
+                Once commits are pushed and somebody may have built on them, leave them as they are.
+              </Citations.Cite>
+            </p>
+          </Citations.Content>
+          <Citations.Tray>Taken from</Citations.Tray>
+        </Citations.Bubble>
+      ) : null}
     </Citations>
   );
 }
@@ -100,6 +104,8 @@ export default function CitationsOverview() {
 </ComponentPreview>
 
 Use it for an assistant's answer that was taken from somewhere, so a reader can see who is being quoted and go and check. The sites' own marks sit at the foot of the bubble, and open into the list of pages.
+
+`stream` on `Citations.Content` brings the answer in a word at a time. `Citations.Status` says what is being done until then, and folds away when it starts.
 
 Give each source an `id` and wrap the sentences taken from it in `Citations.Cite`. Pointing at a source lights its sentences, and the row counts how many it backs.
 
@@ -173,7 +179,7 @@ const sources = [
 
 <Citations sources={sources}>
   <Citations.Bubble>
-    <Citations.Content>
+    <Citations.Content stream>
       <p>
         <Citations.Cite source="git">A rebased branch reads as one line.</Citations.Cite>
       </p>
@@ -211,14 +217,14 @@ const sources = [
 </Citations>
 ```
 
-- **`Citations.Status`** — What is being done about the sources, as a [Thinking Orb](/docs/web/components/thinking-orbs) and a line. `state` is the orb's: `searching`, `reading`, `writing`, `done`.
-- **`Citations.Bubble`** — The surface the answer is on. It grows when the tray needs more room than the answer takes. With `pending` on, lines stand in for the answer at its size, and the marks wait until it is there.
-- **`Citations.Content`** — The answer, set as prose, so rendered Markdown can go straight in.
+- **`Citations.Status`** — What is being done before there is an answer, as a [Thinking Orb](/docs/web/components/thinking-orbs) and a line. `state` is the orb's: `searching`, `reading`. Turn `open` off when the answer starts, and it folds away.
+- **`Citations.Bubble`** — The surface the answer is on.
+- **`Citations.Content`** — The answer, set as prose, so rendered Markdown can go straight in. `stream` brings it in a word at a time, and the tray, dock, flip and notes wait for the last one.
 - **`Citations.Cite`** — A sentence taken from a source. `source` is the source's `id`, or several. It is lit while its source is pointed at.
 - **`Citations.Citation`** — A chip after a sentence, with the site's mark and domain. Pointing at it or focusing it opens a card with the passage, and the card pages when `source` names several.
-- **`Citations.Tray`** — A strip at the bubble's foot with the marks piled at its end. Pressed, it rises over the answer and each mark travels to its own row. Put it in the `Citations.Bubble`, after the content.
+- **`Citations.Tray`** — A strip at the bubble's foot with the marks piled at its end. Pressed, it rises to the height of the answer, each mark travels to its own row, and the rows scroll when there are more than fit. `early` shows it while the answer is still arriving.
 - **`Citations.Dock`** — The marks in a pill on the bubble's lower edge, after the `Citations.Bubble`. They fan out when the pointer or focus comes to them, and each opens the passage it backs.
-- **`Citations.Flip`** — A bubble with the answer on one side and the numbered sources on the other. It stands in for `Citations.Bubble`.
+- **`Citations.Flip`** — A bubble with the answer on one side and the sources on the other, which scrolls when there are more than fit. It stands in for `Citations.Bubble`.
 - **`Citations.Margin`** — The answer with a note beside each sentence that has a source, joined to it by a hairline. It stands in for `Citations.Bubble`, and needs 560 pixels; with less, the notes go under the answer.
 
 ## Examples
@@ -227,7 +233,7 @@ const sources = [
 
 Follow a sentence with a `Citations.Citation` naming its source. Point at a chip to light the sentence and read the passage. A chip with two sources pages between them.
 
-<ComponentPreview name="citations/inline" height={280}>
+<ComponentPreview name="citations/inline" height={280} align="start">
 
 ```tsx lineNumbers
 'use client';
@@ -267,40 +273,46 @@ const SOURCES: CitationSource[] = [
   },
 ];
 
-/** The orb's run before the answer is there: what it says, its shape, and how long it lasts. */
+/** What is done before there is an answer, and for how long. */
 const RUN: { state: ThinkingOrbsState; says: string; lasts: number }[] = [
-  { state: 'thinking', says: 'Working out the question', lasts: 1400 },
-  { state: 'searching', says: 'Searching the docs', lasts: 1700 },
-  { state: 'done', says: '2 sources', lasts: 0 },
+  { state: 'thinking', says: 'Working out the question', lasts: 1300 },
+  { state: 'searching', says: 'Searching the docs', lasts: 1600 },
 ];
 
+/** The step being done, and whether the answer has started. */
 function useRun() {
   const [at, setAt] = useState(0);
   useEffect(() => {
-    if (at >= RUN.length - 1) return;
+    if (at >= RUN.length) return;
     const timer = window.setTimeout(() => setAt(at + 1), RUN[at]!.lasts);
     return () => window.clearTimeout(timer);
   }, [at]);
-  return RUN[at]!;
+  return { step: RUN[Math.min(at, RUN.length - 1)]!, answering: at >= RUN.length };
 }
 
 export default function CitationsInline() {
-  const step = useRun();
+  const { step, answering } = useRun();
   return (
     <Citations sources={SOURCES} className="max-w-lg">
-      <Citations.Status state={step.state}>{step.says}</Citations.Status>
-      <Citations.Bubble pending={step.state !== 'done'}>
-        <Citations.Content>
-          <p>
-            <Citations.Cite source="mdn">
-              Call <code>document.startViewTransition()</code> with a function that changes the page
-            </Citations.Cite>
-            <Citations.Citation source="mdn" />, and the browser animates between the two states.{' '}
-            <Citations.Cite source="chrome">The motion is CSS, and it works in Chrome from version 111</Citations.Cite>
-            <Citations.Citation source={['chrome', 'mdn']} />.
-          </p>
-        </Citations.Content>
-      </Citations.Bubble>
+      <Citations.Status state={step.state} open={!answering}>
+        {step.says}
+      </Citations.Status>
+      {answering ? (
+        <Citations.Bubble>
+          <Citations.Content stream>
+            <p>
+              <Citations.Cite source="mdn">
+                Call <code>document.startViewTransition()</code> with a function that changes the page
+              </Citations.Cite>
+              <Citations.Citation source="mdn" />, and the browser animates between the two states.{' '}
+              <Citations.Cite source="chrome">
+                The motion is CSS, and it works in Chrome from version 111
+              </Citations.Cite>
+              <Citations.Citation source={['chrome', 'mdn']} />.
+            </p>
+          </Citations.Content>
+        </Citations.Bubble>
+      ) : null}
     </Citations>
   );
 }
@@ -312,7 +324,7 @@ export default function CitationsInline() {
 
 `Citations.Dock` hangs the marks on the bubble's edge, piled. Bring the pointer to it and they fan out; the one under the pointer lifts, its sentence lights and its passage opens above. On a touch screen the first press fans them out and the next opens one.
 
-<ComponentPreview name="citations/dock" height={320}>
+<ComponentPreview name="citations/dock" height={300} align="start">
 
 ```tsx lineNumbers
 'use client';
@@ -365,44 +377,50 @@ const SOURCES: CitationSource[] = [
   },
 ];
 
-/** The orb's run before the answer is there: what it says, its shape, and how long it lasts. */
+/** What is done before there is an answer, and for how long. */
 const RUN: { state: ThinkingOrbsState; says: string; lasts: number }[] = [
-  { state: 'searching', says: 'Looking for the paper', lasts: 1800 },
-  { state: 'reading', says: 'Reading the abstract', lasts: 1600 },
-  { state: 'done', says: 'Found 3 sources', lasts: 0 },
+  { state: 'searching', says: 'Looking for the paper', lasts: 1700 },
+  { state: 'reading', says: 'Reading the abstract', lasts: 1500 },
 ];
 
+/** The step being done, and whether the answer has started. */
 function useRun() {
   const [at, setAt] = useState(0);
   useEffect(() => {
-    if (at >= RUN.length - 1) return;
+    if (at >= RUN.length) return;
     const timer = window.setTimeout(() => setAt(at + 1), RUN[at]!.lasts);
     return () => window.clearTimeout(timer);
   }, [at]);
-  return RUN[at]!;
+  return { step: RUN[Math.min(at, RUN.length - 1)]!, answering: at >= RUN.length };
 }
 
 export default function CitationsDock() {
-  const step = useRun();
+  const { step, answering } = useRun();
   return (
     <Citations sources={SOURCES} className="max-w-lg">
-      <Citations.Status state={step.state}>{step.says}</Citations.Status>
-      <div>
-        <Citations.Bubble pending={step.state !== 'done'}>
-          <Citations.Content className="pb-8">
-            <p>
-              <Citations.Cite source="arxiv">The 2017 paper dropped recurrence and kept only attention.</Citations.Cite>{' '}
-              <Citations.Cite source="wikipedia">
-                That is what lets training run across a whole sequence at once.
-              </Citations.Cite>{' '}
-              <Citations.Cite source="github">
-                Its first library is still online, but is deprecated in favour of Trax.
-              </Citations.Cite>
-            </p>
-          </Citations.Content>
-        </Citations.Bubble>
-        <Citations.Dock />
-      </div>
+      <Citations.Status state={step.state} open={!answering}>
+        {step.says}
+      </Citations.Status>
+      {answering ? (
+        <div>
+          <Citations.Bubble>
+            <Citations.Content stream className="pb-8">
+              <p>
+                <Citations.Cite source="arxiv">
+                  The 2017 paper dropped recurrence and kept only attention.
+                </Citations.Cite>{' '}
+                <Citations.Cite source="wikipedia">
+                  That is what lets training run across a whole sequence at once.
+                </Citations.Cite>{' '}
+                <Citations.Cite source="github">
+                  Its first library is still online, but is deprecated in favour of Trax.
+                </Citations.Cite>
+              </p>
+            </Citations.Content>
+          </Citations.Bubble>
+          <Citations.Dock />
+        </div>
+      ) : null}
     </Citations>
   );
 }
@@ -414,80 +432,7 @@ export default function CitationsDock() {
 
 `Citations.Flip` keeps the answer on one side and the list on the other. Use it where the answer is short and the sources are worth a look of their own. Escape turns it back.
 
-<ComponentPreview name="citations/flip" height={340}>
-
-```tsx lineNumbers
-'use client';
-
-import { useEffect, useState } from 'react';
-import { NasaLogo, WikipediaLogo } from '@/components/site-logos';
-import { Citations, type CitationSource } from '@/components/panelui/citations';
-import type { ThinkingOrbsState } from '@/components/panelui/thinking-orbs';
-
-const SOURCES: CitationSource[] = [
-  {
-    id: 'nasa',
-    site: 'NASA Space Place',
-    title: 'What is an aurora?',
-    url: 'https://spaceplace.nasa.gov/aurora/en/',
-    icon: <NasaLogo />,
-  },
-  {
-    id: 'wikipedia',
-    site: 'Wikipedia',
-    title: 'Aurora',
-    url: 'https://en.wikipedia.org/wiki/Aurora',
-    icon: <WikipediaLogo />,
-  },
-];
-
-/** The orb's run before the answer is there: what it says, its shape, and how long it lasts. */
-const RUN: { state: ThinkingOrbsState; says: string; lasts: number }[] = [
-  { state: 'thinking', says: 'Thinking', lasts: 1300 },
-  { state: 'searching', says: 'Checking two sources', lasts: 1900 },
-  { state: 'done', says: 'Both agree', lasts: 0 },
-];
-
-function useRun() {
-  const [at, setAt] = useState(0);
-  useEffect(() => {
-    if (at >= RUN.length - 1) return;
-    const timer = window.setTimeout(() => setAt(at + 1), RUN[at]!.lasts);
-    return () => window.clearTimeout(timer);
-  }, [at]);
-  return RUN[at]!;
-}
-
-export default function CitationsFlip() {
-  const step = useRun();
-  return (
-    <Citations sources={SOURCES} className="max-w-md">
-      <Citations.Status state={step.state}>{step.says}</Citations.Status>
-      <Citations.Flip>
-        <Citations.Content>
-          <p>
-            <Citations.Cite source="nasa">
-              Oxygen glows green and red, and nitrogen blue and purple, when particles from the Sun reach the air above
-              the poles.
-            </Citations.Cite>{' '}
-            <Citations.Cite source="wikipedia">
-              Green is the one seen most often: lower down it outshines the red, and eyes are most sensitive to it.
-            </Citations.Cite>
-          </p>
-        </Citations.Content>
-      </Citations.Flip>
-    </Citations>
-  );
-}
-```
-
-</ComponentPreview>
-
-### Notes in the margin
-
-`Citations.Margin` sets each source's `quote` beside the sentence it backs. Point at either and both light. Use it where the answer will be checked line by line. With less than 560 pixels the notes go under it.
-
-<ComponentPreview name="citations/margin" height={320}>
+<ComponentPreview name="citations/flip" height={320} align="start">
 
 ```tsx lineNumbers
 'use client';
@@ -504,63 +449,159 @@ const SOURCES: CitationSource[] = [
     title: 'Modules: TypeScript',
     url: 'https://nodejs.org/api/typescript.html',
     icon: <NodeLogo />,
-    quote: (
-      <>
-        TypeScript syntax is <mark>replaced with whitespace</mark>, and no type checking is done.
-      </>
-    ),
   },
   {
     id: 'typescript',
     site: 'TypeScript',
-    title: 'TypeScript 5.8',
+    title: 'TypeScript 5.8 release notes',
     url: 'https://www.typescriptlang.org/docs/handbook/release-notes/typescript-5-8.html',
     icon: <TypeScriptLogo />,
+  },
+];
+
+/** What is done before there is an answer, and for how long. */
+const RUN: { state: ThinkingOrbsState; says: string; lasts: number }[] = [
+  { state: 'thinking', says: 'Thinking', lasts: 1200 },
+  { state: 'reading', says: 'Reading the release notes', lasts: 1700 },
+];
+
+/** The step being done, and whether the answer has started. */
+function useRun() {
+  const [at, setAt] = useState(0);
+  useEffect(() => {
+    if (at >= RUN.length) return;
+    const timer = window.setTimeout(() => setAt(at + 1), RUN[at]!.lasts);
+    return () => window.clearTimeout(timer);
+  }, [at]);
+  return { step: RUN[Math.min(at, RUN.length - 1)]!, answering: at >= RUN.length };
+}
+
+export default function CitationsFlip() {
+  const { step, answering } = useRun();
+  return (
+    <Citations sources={SOURCES} className="max-w-md">
+      <Citations.Status state={step.state} open={!answering}>
+        {step.says}
+      </Citations.Status>
+      {answering ? (
+        <Citations.Flip>
+          <Citations.Content stream>
+            <p>
+              <Citations.Cite source="node">
+                Node runs a TypeScript file by putting spaces where its types were. It does not check them.
+              </Citations.Cite>{' '}
+              <Citations.Cite source="typescript">
+                Turn on erasableSyntaxOnly and the compiler reports what Node cannot run, such as enums.
+              </Citations.Cite>
+            </p>
+          </Citations.Content>
+        </Citations.Flip>
+      ) : null}
+    </Citations>
+  );
+}
+```
+
+</ComponentPreview>
+
+### Notes in the margin
+
+`Citations.Margin` sets each source's `quote` beside the sentence it backs. Point at either and both light. Use it where the answer will be checked line by line. With less than 560 pixels the notes go under it.
+
+<ComponentPreview name="citations/margin" height={380} align="start">
+
+```tsx lineNumbers
+'use client';
+
+import { useEffect, useState } from 'react';
+import { MdnLogo, ReactLogo } from '@/components/site-logos';
+import { Citations, type CitationSource } from '@/components/panelui/citations';
+import type { ThinkingOrbsState } from '@/components/panelui/thinking-orbs';
+
+const SOURCES: CitationSource[] = [
+  {
+    id: 'need',
+    site: 'React',
+    title: 'You Might Not Need an Effect',
+    url: 'https://react.dev/learn/you-might-not-need-an-effect',
+    icon: <ReactLogo />,
     quote: (
       <>
-        <mark>erasableSyntaxOnly</mark> reports constructs that have behaviour at run time.
+        What can be worked out from props or state is <mark>calculated during rendering</mark>.
+      </>
+    ),
+  },
+  {
+    id: 'effect',
+    site: 'React reference',
+    title: 'useEffect',
+    url: 'https://react.dev/reference/react/useEffect',
+    icon: <ReactLogo />,
+    quote: (
+      <>
+        After a change, React runs <mark>the cleanup with the old values</mark> first.
+      </>
+    ),
+  },
+  {
+    id: 'abort',
+    site: 'MDN',
+    title: 'AbortController',
+    url: 'https://developer.mozilla.org/en-US/docs/Web/API/AbortController',
+    icon: <MdnLogo />,
+    quote: (
+      <>
+        <mark>abort()</mark> stops a fetch before it has finished.
       </>
     ),
   },
 ];
 
-/** The orb's run before the answer is there: what it says, its shape, and how long it lasts. */
+/** What is done before there is an answer, and for how long. */
 const RUN: { state: ThinkingOrbsState; says: string; lasts: number }[] = [
-  { state: 'reading', says: 'Reading the release notes', lasts: 2000 },
-  { state: 'writing', says: 'Writing it up', lasts: 1500 },
-  { state: 'done', says: '2 sources', lasts: 0 },
+  { state: 'searching', says: 'Looking through the docs', lasts: 1600 },
+  { state: 'reading', says: 'Reading 3 pages', lasts: 1500 },
 ];
 
+/** The step being done, and whether the answer has started. */
 function useRun() {
   const [at, setAt] = useState(0);
   useEffect(() => {
-    if (at >= RUN.length - 1) return;
+    if (at >= RUN.length) return;
     const timer = window.setTimeout(() => setAt(at + 1), RUN[at]!.lasts);
     return () => window.clearTimeout(timer);
   }, [at]);
-  return RUN[at]!;
+  return { step: RUN[Math.min(at, RUN.length - 1)]!, answering: at >= RUN.length };
 }
 
 export default function CitationsMargin() {
-  const step = useRun();
+  const { step, answering } = useRun();
   return (
     <Citations sources={SOURCES} className="max-w-2xl">
-      <Citations.Status state={step.state}>{step.says}</Citations.Status>
-      <Citations.Margin>
-        <Citations.Content>
-          <p>
-            <Citations.Cite source="node">
-              Node runs a .ts file by blanking out its types, without checking them.
-            </Citations.Cite>{' '}
-            So keep the type check as a step of its own.
-          </p>
-          <p>
-            <Citations.Cite source="typescript">
-              Turn on erasableSyntaxOnly to be told about enums and the like before Node is.
-            </Citations.Cite>
-          </p>
-        </Citations.Content>
-      </Citations.Margin>
+      <Citations.Status state={step.state} open={!answering}>
+        {step.says}
+      </Citations.Status>
+      {answering ? (
+        <Citations.Margin>
+          <Citations.Content stream>
+            <p>
+              <Citations.Cite source="need">
+                A value that follows from props needs no effect. Work it out as you render.
+              </Citations.Cite>
+            </p>
+            <p>
+              <Citations.Cite source="effect">
+                When you do need one, return a cleanup: React runs it before the next.
+              </Citations.Cite>
+            </p>
+            <p>
+              <Citations.Cite source="abort">
+                For a fetch, let that cleanup abort the request it started.
+              </Citations.Cite>
+            </p>
+          </Citations.Content>
+        </Citations.Margin>
+      ) : null}
     </Citations>
   );
 }
@@ -570,9 +611,9 @@ export default function CitationsMargin() {
 
 ### As sources are found
 
-Add to `sources` as they arrive and each mark drops onto the pile. The tray can be opened at any point. Past four marks, the rest are a count.
+Add to `sources` as they arrive and each mark drops onto the pile. `early` on the tray shows it before there is an answer. Past four marks, the rest are a count, and opened over a short answer the rows scroll.
 
-<ComponentPreview name="citations/streaming" height={340}>
+<ComponentPreview name="citations/streaming" height={340} align="start">
 
 ```tsx lineNumbers
 'use client';
@@ -619,38 +660,33 @@ const FOUND: CitationSource[] = [
   },
 ];
 
-const ANSWER =
-  'Three things to read this week: when an effect can be left out, when a rebase is safe, and how the browser can animate between two states of a page.';
-
 export default function CitationsStreaming() {
-  // How many sources have been found, then how much of the answer has been written.
+  // How many sources have been found. The answer starts when they all have.
   const [found, setFound] = useState(0);
-  const [written, setWritten] = useState(0);
   const searching = found < FOUND.length;
-  const writing = !searching && written < ANSWER.length;
 
   useEffect(() => {
     if (!searching) return;
     const timer = window.setTimeout(() => setFound(found + 1), found === 0 ? 1300 : 750);
     return () => window.clearTimeout(timer);
   }, [searching, found]);
-  useEffect(() => {
-    if (!writing) return;
-    const timer = window.setTimeout(() => setWritten(written + 3), 26);
-    return () => window.clearTimeout(timer);
-  }, [writing, written]);
 
   return (
     <Citations sources={FOUND.slice(0, found)} className="max-w-lg">
-      <Citations.Status state={searching ? 'searching' : writing ? 'writing' : 'done'}>
-        {searching ? (found === 0 ? 'Searching' : `Found ${found} of 5`) : writing ? 'Writing' : 'Done'}
-      </Citations.Status>
+      <Citations.Status open={searching}>{found === 0 ? 'Searching' : `Found ${found} of 5`}</Citations.Status>
       <Citations.Bubble>
-        {/* Room for the whole answer from the start, so the tray does not move as it arrives. */}
-        <Citations.Content className="min-h-32">
-          <p>{ANSWER.slice(0, written)}</p>
-        </Citations.Content>
-        <Citations.Tray>{searching ? 'Finding sources' : 'Found'}</Citations.Tray>
+        {searching ? null : (
+          <Citations.Content stream>
+            <p>
+              Three things to read this week:{' '}
+              <Citations.Cite source="effect">when an effect can be left out</Citations.Cite>,{' '}
+              <Citations.Cite source={['git', 'github', 'atlassian']}>when a rebase is safe</Citations.Cite>, and{' '}
+              <Citations.Cite source="mdn">how the browser can animate between two states of a page</Citations.Cite>.
+            </p>
+            <p>The first is the shortest, and the one most likely to change what you write tomorrow.</p>
+          </Citations.Content>
+        )}
+        <Citations.Tray early>{searching ? 'Finding sources' : 'Taken from'}</Citations.Tray>
       </Citations.Bubble>
     </Citations>
   );
@@ -677,23 +713,24 @@ export default function CitationsStreaming() {
 
 | Prop | Type | Default | Description |
 | --- | --- | --- | --- |
-| `state` | `ThinkingOrbsState` | — | What is being done, as the orb's shape. Default `searching`. |
-| `size` | `number` | — | The orb's size in pixels. Default `26`. |
+| `state` | `ThinkingOrbsState` | `'searching'` | What is being done, as the orb's shape. Default `searching`. |
+| `size` | `number` | `26` | The orb's size in pixels. Default `26`. |
+| `open` | `boolean` | `true` | Whether it is there. Turn it off when the answer starts, and it folds away. Default `true`. |
 
 ### Citations.Bubble
 
 | Prop | Type | Default | Description |
 | --- | --- | --- | --- |
-| `pending` | `boolean` | — | The answer is on its way: lines stand in for it, at its size, and the marks wait. Default `false`. |
+| `setTray` | `(tray: { foot: number; open: boolean; least: number } \| null) => void` | — | The tray's, while there is one: the room it keeps at the bubble's foot, and the least the bubble can be. |
+| `covered` | `boolean` | — |  |
 
 ### Citations.Content
 
 | Prop | Type | Default | Description |
 | --- | --- | --- | --- |
-| `defaultTagName` | `'div',` | — |  |
-| `props` | `mergeProps(` | — |  |
-| `inert` | `covered \|\| pending,` | — |  |
-| `className` | `citationsVariants().content({ className: [(covered \|\| pending) && 'opacity-0', className] }),` | — |  |
+| `stream` | `boolean` | `false` | Brings the answer in a word at a time. The tray, dock, flip and notes wait for it. Default `false`. |
+| `wordDelay` | `number` | `55` | About how long each word takes, in ms. Default `55`. |
+| `onStreamEnd` | `() => void` | — | Called when the last word is in. |
 
 ### Citations.Cite
 
@@ -707,7 +744,7 @@ export default function CitationsStreaming() {
 | --- | --- | --- | --- |
 | `source` | `string \| readonly string[]` | — | The id, or ids, of the sources for the sentence before it. |
 | `sources` | `readonly CitationSource[]` | — | The sources themselves, where there is no `Citations` round it to find them by id. |
-| `delay` | `number` | — | How long the pointer rests on the chip before the card opens, in ms. Default `350`. |
+| `delay` | `number` | — | How long the pointer rests on the chip before the card opens, in ms. Default `120`. |
 
 ### Citations.Tray
 
@@ -716,6 +753,7 @@ export default function CitationsStreaming() {
 | `open` | `boolean` | — | Whether it has risen, when the caller holds it. |
 | `defaultOpen` | `boolean` | `false` | Whether it starts risen, when the caller does not hold it. Default `false`. |
 | `onOpenChange` | `(open: boolean) => void` | — | Called when it is pressed, or Escape puts it down. |
+| `early` | `boolean` | `false` | Shows it while the answer is still arriving, for marks that land as they are found. Default `false`. |
 
 ### Citations.Dock
 
@@ -757,7 +795,13 @@ A chip is a link named "Source:" and the titles. Its card opens on focus as well
 
 ### Reduced motion
 
-With reduced motion turned on, the tray, the marks and the flip change at once.
+With reduced motion turned on, the tray, the marks and the flip change at once, and a streamed answer arrives whole.
+
+### Streaming
+
+`stream` plays back an answer that is already whole. For one still coming from a model, leave it off and render the text as it arrives; the content grows with it.
+
+The content is marked busy until the last word, so a screen reader reads it once.
 
 ### Quoting
 

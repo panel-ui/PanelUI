@@ -49,7 +49,7 @@ Every part also takes the props of the element it renders, and a `className`.
 | --- | --- | --- | --- |
 | `state` | `ThinkingOrbsState` | `'thinking'` | What is being done, which is the shape the swarm takes. Default `thinking`. |
 | `size` | `number` | `40` | The orb's width and height in pixels, from 16 up. Default `40`. |
-| `finish` | `ThinkingOrbsFinish` | `'dots'` | `dots`, `links` between the near ones, or `halftone`, printed through a screen. Default `dots`. |
+| `finish` | `ThinkingOrbsFinish` | `'dots'` | `dots`, `links` between the near ones, `halftone`, printed through a screen, `trails`, which draw the way each has come, or `glyphs`, typed out in characters. Default `dots`. |
 | `tone` | `ThinkingOrbsTone` | `'auto'` | Its colour. `auto` is the text colour, with `done`, `error` and `waiting` in their own roles; `current` is the text colour throughout; the others are that role throughout. Default `auto`. |
 | `level` | `number \| { current: number }` | `0.5` | How loud, from 0 to 1, for `listening`. Pass a ref to change it on every frame without rendering. Default `0.5`. |
 | `speed` | `number` | `1` | How fast it moves: `2` is twice as fast. Default `1`. |
@@ -70,7 +70,7 @@ Every part also takes the props of the element it renders, and a `className`.
 | `agents` | `readonly ThinkingOrbsAgent[]` | **required** | The agents, in the order they stand. |
 | `value` | `string` | **required** | The `value` of the one that has the work. Change it and the work streams across. |
 | `size` | `number` | `64` | Each orb's width and height in pixels, or less where the row has no room for it. Default `64`. |
-| `finish` | `ThinkingOrbsFinish` | `'dots'` | How the orbs are drawn. Default `dots`. |
+| `finish` | `ThinkingOrbsFinish` | `'dots'` | How the orbs are drawn. `trails` is drawn as `dots` here. Default `dots`. |
 | `label` | `string` | `'Agents'` | What a screen reader calls the row. Default "Agents". |
 
 ## In a Server Component

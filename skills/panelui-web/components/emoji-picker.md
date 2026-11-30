@@ -14,7 +14,7 @@ Use it to add an emoji to a message, a reaction to a post or an icon to a page. 
 
 Typing searches by name and by a few other words for each. The rest dim, the sphere turns to the first match, and the search says which match it is on.
 
-It needs a square of about 340 pixels. Where there is less, use `EmojiPicker.Panel`, which is narrower, or `EmojiPicker.Reactions`.
+It needs a square of about 340 pixels. Where there is less height, use `EmojiPicker.Fan`; where there is less of both, `EmojiPicker.Reactions`.
 
 The emoji are drawn by the reader's own system, so they look as that system draws them.
 
@@ -57,6 +57,7 @@ The emoji are drawn by the reader's own system, so they look as that system draw
 - `EmojiPicker.Trigger` — The button that opens the picker: a face, or what it is given.
 - `EmojiPicker.Content` — The layer the picker is in, which draws nothing of its own. `side` and `align` place it, and `over` puts it middle on middle over the trigger.
 - `EmojiPicker.Sphere` — Every emoji on a sphere, with the search, the categories, the skin tones and the name of the one pointed at on circles round it. It can be put straight on a page, without a trigger.
+- `EmojiPicker.Fan` — Every emoji on half a wheel of three rings, rising out of a search bar. It is a little over half as tall as it is wide.
 - `EmojiPicker.Panel` — A grid under category headings, with a search, a row of categories, and the name of the one pointed at.
 - `EmojiPicker.Reactions` — A row of the usual few, each growing as the pointer nears it. A `Trigger` as its child leads to the rest.
 - `EmojiPicker.Dial` — A few emoji in a ring, chosen by the pointer's direction from the middle. Put it in a `Content` with `over`.
@@ -104,6 +105,13 @@ Every part also takes the props of the element it renders, and a `className`.
 | `showCategories` | `boolean` | `true` | Whether the categories are round its trailing side. Default `true`. |
 | `showTones` | `boolean` | `true` | Whether the skin tones are round its lower corner. Default `true`. |
 
+#### `EmojiPickerFanProps`
+
+| Prop | Type | Default | What it does |
+| --- | --- | --- | --- |
+| `size` | `number` | `232` | How wide it is, in pixels. It is a little over half as tall. Default `344`. |
+| `placeholder` | `string` | `'Search'` | What the search says while empty. Default "Search". |
+
 #### `EmojiPickerPanelProps`
 
 | Prop | Type | Default | What it does |
@@ -128,7 +136,7 @@ Every part also takes the props of the element it renders, and a `className`.
 
 ## In a Server Component
 
-`EmojiPicker` is a client component. A Server Component cannot read `EmojiPicker.Field` off the import, so import each part by name: `EmojiPickerField`, `EmojiPickerTrigger`, `EmojiPickerContent`, `EmojiPickerSphere`, `EmojiPickerPanel`, `EmojiPickerReactions`, `EmojiPickerDial`.
+`EmojiPicker` is a client component. A Server Component cannot read `EmojiPicker.Field` off the import, so import each part by name: `EmojiPickerField`, `EmojiPickerTrigger`, `EmojiPickerContent`, `EmojiPickerSphere`, `EmojiPickerFan`, `EmojiPickerPanel`, `EmojiPickerReactions`, `EmojiPickerDial`.
 
 ## Notes
 

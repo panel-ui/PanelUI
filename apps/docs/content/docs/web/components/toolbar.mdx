@@ -166,7 +166,7 @@ import { Toolbar } from "@/components/panelui/toolbar"
 ```
 
 - **`Toolbar.Handle`** — A darker tab behind the strip's leading end, with the strip's rounded end laid over it, that moves the whole toolbar. Drag it, or focus it and use the arrow keys, with Shift for bigger steps. `bounds` keeps the toolbar inside an element.
-- **`Toolbar.Group`** — Tools of which exactly one is on. `value` and `onValueChange`, or `defaultValue`, hold which one, by its `value`. Choosing the tool that is already on leaves it on. A filled marker in the primary colour sits under the chosen tool and glides to the next one. `tone="info"` fills the marker with the theme's blue instead of the primary colour.
+- **`Toolbar.Group`** — Tools of which exactly one is on. `value` and `onValueChange`, or `defaultValue`, hold which one, by its `value`. Choosing the tool that is already on leaves it on. A filled marker in the primary colour sits under the chosen tool and glides to the next one. `tone="info"` fills the marker with the theme's blue instead of the primary colour, and `tone="none"` draws none, for tools that show they are chosen some other way.
 - **`Toolbar.Tool`** — One tool in a group. `label` is its tooltip and its name for a screen reader, and `shortcut` shows its key in the tooltip.
 - **`Toolbar.Button`** — An action: undo, zoom, export. `label` and `shortcut` work as on a tool. `render` makes another trigger the button, such as a `Menu.Trigger`, so a menu opens from the strip. `variant="inset"` makes it a labelled pill set into the strip, for the one action that finishes the work. `tone="destructive"` fills an inset button in the destructive role.
 - **`Toolbar.Separator`** — A short line between sets of controls that belong apart, such as the tools and the history buttons. `variant="dashed"` is a lighter break.
@@ -175,6 +175,7 @@ import { Toolbar } from "@/components/panelui/toolbar"
 - **`Toolbar.Text`** — A reading on the strip: a count, a time, the name of what is selected.
 - **`Toolbar.Field`** — A field on the strip, for the one thing an action asks for, such as a link's address.
 - **`Toolbar.Meter`** — Three bars that rise with `level`, from 0 to 1, beside a microphone's icon.
+- **`Toolbar.Live`** — A dot that breathes while something is being recorded or sent. `paused` holds it still and turns it grey.
 - **`Toolbar.Views`** — Several sets of controls, of which the `Toolbar.View` named by `value` is shown. The strip grows or shrinks to the new set.
 - **`Toolbar.View`** — One set of controls in `Toolbar.Views`.
 
@@ -706,6 +707,644 @@ export default function ToolbarCall() {
 
 </ComponentPreview>
 
+### A recorder
+
+One strip for the whole job, as five `Toolbar.View`s: what to record, a countdown, the recording, and what to do with it. `Toolbar.Live` breathes while it runs and holds still while it is paused.
+
+Discarding asks first, in the strip, with the recording paused underneath.
+
+<ComponentPreview name="toolbar/recorder" height={220}>
+
+```tsx lineNumbers
+'use client';
+
+import {
+  BrowserIcon,
+  ComputerIcon,
+  CropIcon,
+  Delete02Icon,
+  Link01Icon,
+  Mic01Icon,
+  MicOff01Icon,
+  PauseIcon,
+  PencilEdit02Icon,
+  PlayIcon,
+  Video01Icon,
+} from '@hugeicons/core-free-icons';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { useEffect, useState } from 'react';
+import { Toolbar } from '@/components/panelui/toolbar';
+
+type Stage = 'ready' | 'counting' | 'live' | 'sure' | 'done';
+
+const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+
+export default function ToolbarRecorder() {
+  const [stage, setStage] = useState<Stage>('ready');
+  const [source, setSource] = useState('screen');
+  const [muted, setMuted] = useState(false);
+  const [camera, setCamera] = useState(true);
+  const [paused, setPaused] = useState(false);
+  const [drawing, setDrawing] = useState(false);
+  const [count, setCount] = useState(3);
+  const [seconds, setSeconds] = useState(0);
+  const [level, setLevel] = useState(0.2);
+  const running = stage === 'live' && !paused;
+
+  useEffect(() => {
+    if (stage !== 'counting') return;
+    const timer = window.setTimeout(() => {
+      if (count > 1) setCount(count - 1);
+      else setStage('live');
+    }, 800);
+    return () => window.clearTimeout(timer);
+  }, [stage, count]);
+
+  useEffect(() => {
+    if (!running) return;
+    const second = window.setInterval(() => setSeconds((value) => value + 1), 1000);
+    // Stands in for a microphone.
+    const voice = window.setInterval(() => {
+      const now = performance.now() / 1000;
+      setLevel(0.15 + 0.8 * Math.abs(Math.sin(now * 6.3) * Math.cos(now * 2.7)));
+    }, 90);
+    return () => {
+      window.clearInterval(second);
+      window.clearInterval(voice);
+    };
+  }, [running]);
+
+  const start = () => {
+    setCount(3);
+    setSeconds(0);
+    setPaused(false);
+    setDrawing(false);
+    setStage('counting');
+  };
+
+  return (
+    <Toolbar shape="pill" aria-label="Screen recorder" tooltipSide="top">
+      <Toolbar.Handle />
+      <Toolbar.Views value={stage}>
+        <Toolbar.View value="ready">
+          <Toolbar.Group tone="info" value={source} onValueChange={setSource} aria-label="What to record">
+            <Toolbar.Tool value="screen" label="Whole screen">
+              <HugeiconsIcon icon={ComputerIcon} />
+            </Toolbar.Tool>
+            <Toolbar.Tool value="window" label="One window">
+              <HugeiconsIcon icon={BrowserIcon} />
+            </Toolbar.Tool>
+            <Toolbar.Tool value="area" label="An area">
+              <HugeiconsIcon icon={CropIcon} />
+            </Toolbar.Tool>
+          </Toolbar.Group>
+          <Toolbar.Separator variant="dashed" />
+          <Toolbar.Toggle label="Camera" className="max-sm:hidden" pressed={camera} onPressedChange={setCamera}>
+            <HugeiconsIcon icon={Video01Icon} />
+          </Toolbar.Toggle>
+          <Toolbar.Toggle
+            label={muted ? 'Unmute' : 'Mute'}
+            tone="destructive"
+            pressed={muted}
+            onPressedChange={setMuted}
+          >
+            <HugeiconsIcon icon={muted ? MicOff01Icon : Mic01Icon} />
+          </Toolbar.Toggle>
+          <Toolbar.Separator variant="dashed" />
+          <Toolbar.Button variant="inset" tone="destructive" onClick={start}>
+            Record
+          </Toolbar.Button>
+        </Toolbar.View>
+        <Toolbar.View value="counting">
+          <Toolbar.Text className="text-foreground">Recording in {count}</Toolbar.Text>
+          <Toolbar.Button variant="inset" onClick={() => setStage('ready')}>
+            Cancel
+          </Toolbar.Button>
+        </Toolbar.View>
+        <Toolbar.View value="live">
+          <Toolbar.Live paused={paused} />
+          <Toolbar.Text className="min-w-14 text-foreground">{clock(seconds)}</Toolbar.Text>
+          <Toolbar.Meter level={muted || paused ? 0 : level} className="me-1 text-muted-foreground" />
+          <Toolbar.Separator variant="dashed" />
+          <Toolbar.Button label={paused ? 'Resume' : 'Pause'} onClick={() => setPaused(!paused)}>
+            <HugeiconsIcon icon={paused ? PlayIcon : PauseIcon} />
+          </Toolbar.Button>
+          <Toolbar.Toggle label="Draw on screen" pressed={drawing} onPressedChange={setDrawing}>
+            <HugeiconsIcon icon={PencilEdit02Icon} />
+          </Toolbar.Toggle>
+          <Toolbar.Button
+            label="Discard"
+            onClick={() => {
+              setPaused(true);
+              setStage('sure');
+            }}
+          >
+            <HugeiconsIcon icon={Delete02Icon} />
+          </Toolbar.Button>
+          <Toolbar.Separator variant="dashed" />
+          <Toolbar.Button variant="inset" onClick={() => setStage('done')}>
+            Stop
+          </Toolbar.Button>
+        </Toolbar.View>
+        <Toolbar.View value="sure">
+          <Toolbar.Text className="text-foreground">Discard {clock(seconds)}?</Toolbar.Text>
+          <Toolbar.Button
+            variant="inset"
+            onClick={() => {
+              setPaused(false);
+              setStage('live');
+            }}
+          >
+            Keep recording
+          </Toolbar.Button>
+          <Toolbar.Button variant="inset" tone="destructive" onClick={() => setStage('ready')}>
+            Discard
+          </Toolbar.Button>
+        </Toolbar.View>
+        <Toolbar.View value="done">
+          <Toolbar.Text className="text-foreground">Saved · {clock(seconds)}</Toolbar.Text>
+          <Toolbar.Separator variant="dashed" />
+          <Toolbar.Button label="Copy link">
+            <HugeiconsIcon icon={Link01Icon} />
+          </Toolbar.Button>
+          <Toolbar.Button variant="inset" onClick={() => setStage('ready')}>
+            Record again
+          </Toolbar.Button>
+        </Toolbar.View>
+      </Toolbar.Views>
+    </Toolbar>
+  );
+}
+```
+
+</ComponentPreview>
+
+### Find and replace
+
+The count is one-based and reads `0 / 0` with nothing found. Enter goes to the next match and Shift+Enter to the one before. Match case and whole word are toggles, since they combine, and the replace controls take the strip's place instead of a second row.
+
+<ComponentPreview name="toolbar/find" height={260}>
+
+```tsx lineNumbers
+'use client';
+
+import { ArrowDown01Icon, ArrowUp01Icon, Exchange01Icon, Search01Icon } from '@hugeicons/core-free-icons';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { useMemo, useState } from 'react';
+import { Toolbar } from '@/components/panelui/toolbar';
+
+const START =
+  'The tide turns at noon. Low Tide is the best hour for the caves, and the tidepools by the pier fill again as the tide comes in.';
+
+export default function ToolbarFind() {
+  const [text, setText] = useState(START);
+  const [query, setQuery] = useState('tide');
+  const [replacement, setReplacement] = useState('water');
+  const [exact, setExact] = useState(false);
+  const [whole, setWhole] = useState(false);
+  const [replacing, setReplacing] = useState(false);
+  const [at, setAt] = useState(0);
+
+  const pattern = useMemo(() => {
+    if (!query) return null;
+    const plain = query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    return new RegExp(whole ? `\\b${plain}\\b` : plain, exact ? 'g' : 'gi');
+  }, [query, exact, whole]);
+  const found = useMemo(() => (pattern ? [...text.matchAll(pattern)] : []), [pattern, text]);
+  const current = found.length ? Math.min(at, found.length - 1) : -1;
+  const step = (by: number) => setAt((current + by + found.length) % Math.max(1, found.length));
+
+  let end = 0;
+  return (
+    <div className="flex w-full flex-col items-center gap-6">
+      <Toolbar shape="pill" aria-label="Find">
+        <Toolbar.Handle />
+        <Toolbar.Views value={replacing ? 'replace' : 'find'}>
+          <Toolbar.View value="find">
+            <HugeiconsIcon icon={Search01Icon} className="ms-2 size-4 shrink-0 text-muted-foreground" />
+            <Toolbar.Field
+              aria-label="Find"
+              placeholder="Find"
+              className="w-32 ps-2"
+              value={query}
+              onChange={(event) => {
+                setQuery(event.target.value);
+                setAt(0);
+              }}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter') step(event.shiftKey ? -1 : 1);
+              }}
+            />
+            <Toolbar.Text aria-live="polite" className="min-w-14 justify-end">
+              {current + 1} / {found.length}
+            </Toolbar.Text>
+            <Toolbar.Button label="Previous" shortcut="⇧↵" disabled={found.length === 0} onClick={() => step(-1)}>
+              <HugeiconsIcon icon={ArrowUp01Icon} />
+            </Toolbar.Button>
+            <Toolbar.Button label="Next" shortcut="↵" disabled={found.length === 0} onClick={() => step(1)}>
+              <HugeiconsIcon icon={ArrowDown01Icon} />
+            </Toolbar.Button>
+            <Toolbar.Separator variant="dashed" />
+            <Toolbar.Toggle
+              label="Match case"
+              pressed={exact}
+              onPressedChange={setExact}
+              className="text-sm font-medium"
+            >
+              Aa
+            </Toolbar.Toggle>
+            <Toolbar.Toggle
+              label="Whole word"
+              pressed={whole}
+              onPressedChange={setWhole}
+              className="text-sm font-medium"
+            >
+              <span className="underline decoration-2 underline-offset-4">ab</span>
+            </Toolbar.Toggle>
+            <Toolbar.Separator variant="dashed" />
+            <Toolbar.Button label="Replace" onClick={() => setReplacing(true)}>
+              <HugeiconsIcon icon={Exchange01Icon} />
+            </Toolbar.Button>
+          </Toolbar.View>
+          <Toolbar.View value="replace">
+            <Toolbar.Button label="Back to find" className="px-3 text-sm" onClick={() => setReplacing(false)}>
+              {query || 'Find'}
+            </Toolbar.Button>
+            <Toolbar.Text className="px-0">to</Toolbar.Text>
+            <Toolbar.Field
+              aria-label="Replace with"
+              placeholder="Replace with"
+              className="w-32 ps-2"
+              value={replacement}
+              onChange={(event) => setReplacement(event.target.value)}
+            />
+            <Toolbar.Text aria-live="polite" className="min-w-14 justify-end">
+              {current + 1} / {found.length}
+            </Toolbar.Text>
+            <Toolbar.Button
+              variant="inset"
+              disabled={current < 0}
+              onClick={() => {
+                const match = found[current]!;
+                setText(text.slice(0, match.index) + replacement + text.slice(match.index + match[0].length));
+              }}
+            >
+              Replace
+            </Toolbar.Button>
+            <Toolbar.Button
+              variant="inset"
+              disabled={current < 0}
+              onClick={() => pattern && setText(text.replace(pattern, replacement))}
+            >
+              All
+            </Toolbar.Button>
+          </Toolbar.View>
+        </Toolbar.Views>
+      </Toolbar>
+      <p className="max-w-md text-sm leading-6 text-muted-foreground">
+        {found.map((match, index) => {
+          const before = text.slice(end, match.index);
+          end = match.index + match[0].length;
+          return (
+            <span key={match.index}>
+              {before}
+              <mark
+                className={`rounded-[3px] ${index === current ? 'bg-info text-white' : 'bg-info/20 text-foreground'}`}
+              >
+                {match[0]}
+              </mark>
+            </span>
+          );
+        })}
+        {text.slice(end)}
+      </p>
+    </div>
+  );
+}
+```
+
+</ComponentPreview>
+
+### Playback
+
+The controls a player is expected to have, with a `line` [Slider](/docs/web/components/slider) for the position. J, K and L are shown as the keys for back, play and forward, as editors use them. Add `shortcuts` to answer them, where one player owns the page.
+
+<ComponentPreview name="toolbar/playback" height={220}>
+
+```tsx lineNumbers
+'use client';
+
+import {
+  ClosedCaptionIcon,
+  GoBackward10SecIcon,
+  GoForward10SecIcon,
+  PauseIcon,
+  PlayIcon,
+  RepeatIcon,
+  VolumeHighIcon,
+  VolumeMute02Icon,
+} from '@hugeicons/core-free-icons';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { useEffect, useState } from 'react';
+import { Menu } from '@/components/panelui/menu';
+import { Slider } from '@/components/panelui/slider';
+import { Toolbar } from '@/components/panelui/toolbar';
+
+const LENGTH = 214;
+const SPEEDS = ['0.75', '1', '1.25', '1.5', '2'];
+
+const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
+
+export default function ToolbarPlayback() {
+  const [playing, setPlaying] = useState(false);
+  const [at, setAt] = useState(47);
+  const [speed, setSpeed] = useState('1');
+  const [captions, setCaptions] = useState(true);
+  const [loop, setLoop] = useState(false);
+  const [muted, setMuted] = useState(false);
+
+  useEffect(() => {
+    if (!playing) return;
+    const timer = window.setInterval(() => {
+      setAt((value) => {
+        const next = value + 0.25 * Number(speed);
+        if (next < LENGTH) return next;
+        if (!loop) setPlaying(false);
+        return loop ? 0 : LENGTH;
+      });
+    }, 250);
+    return () => window.clearInterval(timer);
+  }, [playing, speed, loop]);
+
+  const seek = (by: number) => setAt((value) => Math.min(LENGTH, Math.max(0, value + by)));
+
+  return (
+    <Toolbar shape="pill" aria-label="Playback" tooltipSide="top">
+      <Toolbar.Button label="Back 10 seconds" shortcut="J" onClick={() => seek(-10)}>
+        <HugeiconsIcon icon={GoBackward10SecIcon} />
+      </Toolbar.Button>
+      <Toolbar.Button label={playing ? 'Pause' : 'Play'} shortcut="K" onClick={() => setPlaying(!playing)}>
+        <HugeiconsIcon icon={playing ? PauseIcon : PlayIcon} />
+      </Toolbar.Button>
+      <Toolbar.Button label="Forward 10 seconds" shortcut="L" onClick={() => seek(10)}>
+        <HugeiconsIcon icon={GoForward10SecIcon} />
+      </Toolbar.Button>
+      <Toolbar.Separator variant="dashed" />
+      <Toolbar.Text className="min-w-12 justify-end text-foreground">{clock(at)}</Toolbar.Text>
+      <div className="flex w-20 items-center px-1 sm:w-48">
+        <Slider
+          variant="line"
+          label="Seek"
+          min={0}
+          max={LENGTH}
+          step={1}
+          value={Math.round(at)}
+          onValueChange={(value) => setAt(value as number)}
+        />
+      </div>
+      <Toolbar.Text className="min-w-12 max-sm:hidden">{clock(LENGTH)}</Toolbar.Text>
+      <Toolbar.Separator variant="dashed" />
+      <Menu>
+        <Toolbar.Button label="Speed" render={<Menu.Trigger />} className="px-2 text-sm tabular-nums max-sm:hidden">
+          <span>{speed}×</span>
+        </Toolbar.Button>
+        <Menu.Content side="top" align="center">
+          <Menu.RadioGroup value={speed} onValueChange={(next) => setSpeed(String(next))}>
+            {SPEEDS.map((each) => (
+              <Menu.RadioItem key={each} value={each}>
+                {each === '1' ? 'Normal' : `${each}×`}
+              </Menu.RadioItem>
+            ))}
+          </Menu.RadioGroup>
+        </Menu.Content>
+      </Menu>
+      <Toolbar.Toggle
+        label="Captions"
+        shortcut="C"
+        className="max-sm:hidden"
+        pressed={captions}
+        onPressedChange={setCaptions}
+      >
+        <HugeiconsIcon icon={ClosedCaptionIcon} />
+      </Toolbar.Toggle>
+      <Toolbar.Toggle label="Loop" className="max-sm:hidden" pressed={loop} onPressedChange={setLoop}>
+        <HugeiconsIcon icon={RepeatIcon} />
+      </Toolbar.Toggle>
+      <Toolbar.Toggle label={muted ? 'Unmute' : 'Mute'} tone="destructive" pressed={muted} onPressedChange={setMuted}>
+        <HugeiconsIcon icon={muted ? VolumeMute02Icon : VolumeHighIcon} />
+      </Toolbar.Toggle>
+    </Toolbar>
+  );
+}
+```
+
+</ComponentPreview>
+
+### Pens
+
+A drawing palette. The pens are a `Toolbar.Group` with `tone="none"`: the chosen one rises out of the strip, so it needs no marker, and all of them take the chosen colour. Sizes and colours are groups of their own. Draw in the box above it.
+
+<ComponentPreview name="toolbar/pens" height={380}>
+
+```tsx lineNumbers
+'use client';
+
+import { Redo02Icon, Undo02Icon } from '@hugeicons/core-free-icons';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { useRef, useState, type PointerEvent } from 'react';
+import { Toolbar } from '@/components/panelui/toolbar';
+
+const PENS = [
+  { value: 'pen', label: 'Pen', shortcut: 'P', wide: 1, opacity: 1 },
+  { value: 'marker', label: 'Marker', shortcut: 'M', wide: 3.2, opacity: 0.4 },
+  { value: 'pencil', label: 'Pencil', shortcut: 'N', wide: 0.6, opacity: 0.75 },
+];
+
+const COLOURS = [
+  { value: 'var(--foreground)', label: 'Ink' },
+  { value: 'var(--info)', label: 'Blue' },
+  { value: 'var(--success)', label: 'Green' },
+  { value: 'var(--destructive)', label: 'Red' },
+];
+
+const SIZES = [3, 5, 8];
+
+interface Stroke {
+  d: string;
+  colour: string;
+  width: number;
+  opacity: number;
+}
+
+/** A pen standing in the strip, its tip up and in the colour it draws. */
+function Pen({ kind, colour }: { kind: string; colour: string }) {
+  return (
+    <svg viewBox="0 0 24 52" className="size-full" aria-hidden="true">
+      <g fill="var(--muted)" stroke="color-mix(in oklab, var(--foreground) 28%, transparent)" strokeWidth="1">
+        {kind === 'marker' ? (
+          <path d="M6 22h12v30H6zM8 14h8l2 8H6z" />
+        ) : kind === 'pencil' ? (
+          <path d="M7 20h10v32H7zM12 5l5 15H7z" />
+        ) : (
+          <path d="M7 22c0-4 2-7 3.5-11h3C15 15 17 18 17 22v30H7z" />
+        )}
+      </g>
+      {kind === 'marker' ? (
+        <path d="M9 14V8l6-3v9z" style={{ fill: colour }} />
+      ) : kind === 'pencil' ? (
+        <path d="m12 5 1.9 5.6h-3.8z" style={{ fill: colour }} />
+      ) : (
+        <path d="M12 4l1.6 7h-3.2z" style={{ fill: colour }} />
+      )}
+      <path d={kind === 'marker' ? 'M6 28h12v4H6z' : 'M7 28h10v4H7z'} style={{ fill: colour }} />
+    </svg>
+  );
+}
+
+export default function ToolbarPens() {
+  const [pen, setPen] = useState('pen');
+  const [colour, setColour] = useState(COLOURS[1]!.value);
+  const [size, setSize] = useState(SIZES[1]!);
+  const [strokes, setStrokes] = useState<Stroke[]>([]);
+  const [undone, setUndone] = useState<Stroke[]>([]);
+  const drawing = useRef(false);
+  const kind = PENS.find((each) => each.value === pen)!;
+
+  const point = (event: PointerEvent<SVGSVGElement>) => {
+    const box = event.currentTarget.getBoundingClientRect();
+    return `${(event.clientX - box.left).toFixed(1)} ${(event.clientY - box.top).toFixed(1)}`;
+  };
+
+  return (
+    <div className="flex w-full max-w-xl flex-col items-center gap-10">
+      <svg
+        className="h-36 w-full cursor-crosshair touch-none rounded-2xl border border-dashed"
+        role="img"
+        aria-label="Somewhere to draw"
+        onPointerDown={(event) => {
+          event.currentTarget.setPointerCapture(event.pointerId);
+          drawing.current = true;
+          setUndone([]);
+          setStrokes([
+            ...strokes,
+            { d: `M${point(event)}l0 0`, colour, width: size * kind.wide, opacity: kind.opacity },
+          ]);
+        }}
+        onPointerMove={(event) => {
+          if (!drawing.current) return;
+          const to = point(event);
+          setStrokes((list) => [
+            ...list.slice(0, -1),
+            { ...list[list.length - 1]!, d: `${list[list.length - 1]!.d}L${to}` },
+          ]);
+        }}
+        onPointerUp={() => {
+          drawing.current = false;
+        }}
+      >
+        {strokes.map((stroke, index) => (
+          <path
+            key={index}
+            d={stroke.d}
+            fill="none"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            style={{ stroke: stroke.colour, strokeWidth: stroke.width, opacity: stroke.opacity }}
+          />
+        ))}
+      </svg>
+
+      <Toolbar shape="pill" aria-label="Pens" tooltipSide="top">
+        <Toolbar.Handle />
+        <Toolbar.Group tone="none" value={pen} onValueChange={setPen} aria-label="Pen">
+          {PENS.map(({ value, label, shortcut }) => (
+            <Toolbar.Tool
+              key={value}
+              value={value}
+              label={label}
+              shortcut={shortcut}
+              // Each stands in the strip with its foot out of sight, and the chosen one rises out of it.
+              className="items-start overflow-visible px-0 hover:bg-transparent active:scale-100"
+            >
+              <span className="relative block h-full w-9 overflow-visible [clip-path:inset(-3rem_-1rem_-0.3rem_-1rem)]">
+                <span
+                  className={`absolute inset-x-0 top-0 flex justify-center transition-transform duration-300 ease-[cubic-bezier(0.3,1.5,0.5,1)] motion-reduce:transition-none ${
+                    pen === value ? '-translate-y-3.5' : 'translate-y-1'
+                  }`}
+                >
+                  <span className="block h-14 w-7">
+                    <Pen kind={value} colour={colour} />
+                  </span>
+                </span>
+              </span>
+            </Toolbar.Tool>
+          ))}
+        </Toolbar.Group>
+        <Toolbar.Separator variant="dashed" />
+        <Toolbar.Group
+          tone="none"
+          value={String(size)}
+          onValueChange={(next) => setSize(Number(next))}
+          aria-label="Size"
+          className="max-sm:hidden"
+        >
+          {SIZES.map((each, index) => (
+            <Toolbar.Tool
+              key={each}
+              value={String(each)}
+              label={['Thin', 'Medium', 'Thick'][index]}
+              className="min-w-8 px-0 data-pressed:bg-foreground/[0.08] data-pressed:hover:bg-foreground/[0.08]"
+            >
+              <span className="rounded-full bg-current" style={{ width: each * 1.6, height: each * 1.6 }} />
+            </Toolbar.Tool>
+          ))}
+        </Toolbar.Group>
+        <Toolbar.Separator variant="dashed" className="max-sm:hidden" />
+        <Toolbar.Group tone="none" value={colour} onValueChange={setColour} aria-label="Colour">
+          {COLOURS.map(({ value, label }) => (
+            <Toolbar.Tool key={value} value={value} label={label} className="min-w-8 px-0 hover:bg-transparent">
+              <span
+                className={`size-5 rounded-full transition-[box-shadow] ${
+                  colour === value ? 'ring-2 ring-foreground/60 ring-offset-2 ring-offset-popover' : ''
+                }`}
+                style={{ background: value }}
+              />
+            </Toolbar.Tool>
+          ))}
+        </Toolbar.Group>
+        <Toolbar.Separator variant="dashed" className="max-sm:hidden" />
+        <Toolbar.Button
+          label="Undo"
+          className="max-sm:hidden"
+          shortcut="⌘Z"
+          disabled={strokes.length === 0}
+          onClick={() => {
+            setUndone([...undone, strokes[strokes.length - 1]!]);
+            setStrokes(strokes.slice(0, -1));
+          }}
+        >
+          <HugeiconsIcon icon={Undo02Icon} />
+        </Toolbar.Button>
+        <Toolbar.Button
+          label="Redo"
+          className="max-sm:hidden"
+          shortcut="⇧⌘Z"
+          disabled={undone.length === 0}
+          onClick={() => {
+            setStrokes([...strokes, undone[undone.length - 1]!]);
+            setUndone(undone.slice(0, -1));
+          }}
+        >
+          <HugeiconsIcon icon={Redo02Icon} />
+        </Toolbar.Button>
+      </Toolbar>
+    </div>
+  );
+}
+```
+
+</ComponentPreview>
+
 ### Moving it
 
 Drag the handle to move the toolbar, or focus the handle and use the arrow keys. `bounds` keeps the whole toolbar inside an element; without it, the toolbar stays inside its offset parent. `onMove` reports the offset after each move, so a position can be saved.
@@ -1036,7 +1675,7 @@ export default function ToolbarSizes() {
 | `defaultValue` | `string` | — | The tool chosen at first, when the caller does not hold it. |
 | `onValueChange` | `(value: string) => void` | — | Called with the `value` of the tool that was chosen. |
 | `disabled` | `boolean` | — | Turns every tool in the group off. |
-| `tone` | `'primary' \| 'info'` | `'primary'` | The marker's fill: `primary`, or `info` for the theme's blue. Default `primary`. |
+| `tone` | `'primary' \| 'info' \| 'none'` | `'primary'` | The marker's fill: `primary`, `info` for the theme's blue, or `none` for tools that show they are chosen some other way, such as a pen that rises. Default `primary`. |
 
 ### Toolbar.Tool
 
@@ -1085,6 +1724,12 @@ export default function ToolbarSizes() {
 | Prop | Type | Default | Description |
 | --- | --- | --- | --- |
 | `level` | `number` | — | How loud, from 0 to 1. |
+
+### Toolbar.Live
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `paused` | `boolean` | — | Holds still and turns grey. Default `false`. |
 
 ### Toolbar.Views
 
@@ -1146,5 +1791,5 @@ The handle moves the toolbar with the CSS `translate` property, measured from wh
 `Toolbar` is a client component. In a file that starts with `"use client"`, write its parts with a dot, as on this page. A Server Component cannot read `Toolbar.Group` off the import, so each part is also exported by name: `ToolbarGroup` is `Toolbar.Group`, and so on for the others.
 
 ```tsx
-import { Toolbar, ToolbarGroup, ToolbarTool, ToolbarButton, ToolbarSeparator, ToolbarToggle, ToolbarText, ToolbarField, ToolbarMeter, ToolbarViews, ToolbarView, ToolbarCaret, ToolbarHandle } from "@/components/panelui/toolbar"
+import { Toolbar, ToolbarGroup, ToolbarTool, ToolbarButton, ToolbarSeparator, ToolbarToggle, ToolbarText, ToolbarField, ToolbarMeter, ToolbarLive, ToolbarViews, ToolbarView, ToolbarCaret, ToolbarHandle } from "@/components/panelui/toolbar"
 ```

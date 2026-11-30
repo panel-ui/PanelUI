@@ -733,6 +733,7 @@ export {
   ToolbarText,
   ToolbarField,
   ToolbarMeter,
+  ToolbarLive,
   ToolbarViews,
   ToolbarView,
   toolbarVariants,
@@ -749,6 +750,7 @@ export {
   type ToolbarTextProps,
   type ToolbarFieldProps,
   type ToolbarMeterProps,
+  type ToolbarLiveProps,
   type ToolbarViewsProps,
   type ToolbarViewProps,
 } from './components/toolbar';

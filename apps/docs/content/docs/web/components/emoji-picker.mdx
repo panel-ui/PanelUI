@@ -36,7 +36,7 @@ Use it to add an emoji to a message, a reaction to a post or an icon to a page. 
 
 Typing searches by name and by a few other words for each. The rest dim, the sphere turns to the first match, and the search says which match it is on.
 
-It needs a square of about 340 pixels. Where there is less, use `EmojiPicker.Panel`, which is narrower, or `EmojiPicker.Reactions`.
+It needs a square of about 340 pixels. Where there is less height, use `EmojiPicker.Fan`; where there is less of both, `EmojiPicker.Reactions`.
 
 The emoji are drawn by the reader's own system, so they look as that system draws them.
 
@@ -129,6 +129,7 @@ import { EmojiPicker } from "@/components/panelui/emoji-picker"
 - **`EmojiPicker.Trigger`** — The button that opens the picker: a face, or what it is given.
 - **`EmojiPicker.Content`** — The layer the picker is in, which draws nothing of its own. `side` and `align` place it, and `over` puts it middle on middle over the trigger.
 - **`EmojiPicker.Sphere`** — Every emoji on a sphere, with the search, the categories, the skin tones and the name of the one pointed at on circles round it. It can be put straight on a page, without a trigger.
+- **`EmojiPicker.Fan`** — Every emoji on half a wheel of three rings, rising out of a search bar. It is a little over half as tall as it is wide.
 - **`EmojiPicker.Panel`** — A grid under category headings, with a search, a row of categories, and the name of the one pointed at.
 - **`EmojiPicker.Reactions`** — A row of the usual few, each growing as the pointer nears it. A `Trigger` as its child leads to the rest.
 - **`EmojiPicker.Dial`** — A few emoji in a ring, chosen by the pointer's direction from the middle. Put it in a `Content` with `over`.
@@ -163,6 +164,40 @@ export default function EmojiPickerInField() {
         <EmojiPicker.Content>
           <EmojiPicker.Sphere />
         </EmojiPicker.Content>
+      </EmojiPicker>
+    </div>
+  );
+}
+```
+
+</ComponentPreview>
+
+### Fan
+
+`EmojiPicker.Fan` is the same emoji on half a wheel, for where there is less height: above a keyboard, or at the foot of a panel. Drag it round like a dial, or wheel it. The categories are round its hub, and the emoji pointed at shows in the middle.
+
+Typing leaves only the matches on the wheel. The hand at the end of the bar steps through the skin tones.
+
+<ComponentPreview name="emoji-picker/fan" height={360}>
+
+```tsx lineNumbers
+'use client';
+
+import { useState } from 'react';
+import { EmojiPicker } from '@/components/panelui/emoji-picker';
+
+export default function EmojiPickerFan() {
+  const [text, setText] = useState('');
+  return (
+    <div className="flex w-full max-w-sm flex-col items-center gap-4">
+      <EmojiPicker onSelect={({ emoji }) => setText((value) => value + emoji)}>
+        <EmojiPicker.Field
+          aria-label="Message"
+          placeholder="Message"
+          value={text}
+          onChange={(event) => setText(event.target.value)}
+        />
+        <EmojiPicker.Fan size={320} />
       </EmojiPicker>
     </div>
   );
@@ -446,6 +481,13 @@ export default function EmojiPickerCustom() {
 | `showCategories` | `boolean` | `true` | Whether the categories are round its trailing side. Default `true`. |
 | `showTones` | `boolean` | `true` | Whether the skin tones are round its lower corner. Default `true`. |
 
+### EmojiPicker.Fan
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `size` | `number` | `232` | How wide it is, in pixels. It is a little over half as tall. Default `344`. |
+| `placeholder` | `string` | `'Search'` | What the search says while empty. Default "Search". |
+
 ### EmojiPicker.Panel
 
 | Prop | Type | Default | Description |
@@ -497,5 +539,5 @@ With reduced motion turned on, the sphere goes straight to where it is turned, a
 `EmojiPicker` is a client component. In a file that starts with `"use client"`, write its parts with a dot, as on this page. A Server Component cannot read `EmojiPicker.Field` off the import, so each part is also exported by name: `EmojiPickerField` is `EmojiPicker.Field`, and so on for the others.
 
 ```tsx
-import { EmojiPicker, EmojiPickerField, EmojiPickerTrigger, EmojiPickerContent, EmojiPickerSphere, EmojiPickerPanel, EmojiPickerReactions, EmojiPickerDial } from "@/components/panelui/emoji-picker"
+import { EmojiPicker, EmojiPickerField, EmojiPickerTrigger, EmojiPickerContent, EmojiPickerSphere, EmojiPickerFan, EmojiPickerPanel, EmojiPickerReactions, EmojiPickerDial } from "@/components/panelui/emoji-picker"
 ```

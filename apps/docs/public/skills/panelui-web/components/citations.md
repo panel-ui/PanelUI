@@ -12,6 +12,8 @@ From npm the path is `panelui-web/citations`. Install with `npx shadcn@latest ad
 
 Use it for an assistant's answer that was taken from somewhere, so a reader can see who is being quoted and go and check. The sites' own marks sit at the foot of the bubble, and open into the list of pages.
 
+`stream` on `Citations.Content` brings the answer in a word at a time. `Citations.Status` says what is being done until then, and folds away when it starts.
+
 Give each source an `id` and wrap the sentences taken from it in `Citations.Cite`. Pointing at a source lights its sentences, and the row counts how many it backs.
 
 For an answer with no sources, use [Message](/docs/web/components/message). `Message.Cite`, `Message.Citation` and `Message.Sources` are still there for a conversation that already uses them.
@@ -28,7 +30,7 @@ const sources = [
 
 <Citations sources={sources}>
   <Citations.Bubble>
-    <Citations.Content>
+    <Citations.Content stream>
       <p>
         <Citations.Cite source="git">A rebased branch reads as one line.</Citations.Cite>
       </p>
@@ -66,14 +68,14 @@ const sources = [
 </Citations>
 ```
 
-- `Citations.Status` — What is being done about the sources, as a [Thinking Orb](/docs/web/components/thinking-orbs) and a line. `state` is the orb's: `searching`, `reading`, `writing`, `done`.
-- `Citations.Bubble` — The surface the answer is on. It grows when the tray needs more room than the answer takes. With `pending` on, lines stand in for the answer at its size, and the marks wait until it is there.
-- `Citations.Content` — The answer, set as prose, so rendered Markdown can go straight in.
+- `Citations.Status` — What is being done before there is an answer, as a [Thinking Orb](/docs/web/components/thinking-orbs) and a line. `state` is the orb's: `searching`, `reading`. Turn `open` off when the answer starts, and it folds away.
+- `Citations.Bubble` — The surface the answer is on.
+- `Citations.Content` — The answer, set as prose, so rendered Markdown can go straight in. `stream` brings it in a word at a time, and the tray, dock, flip and notes wait for the last one.
 - `Citations.Cite` — A sentence taken from a source. `source` is the source's `id`, or several. It is lit while its source is pointed at.
 - `Citations.Citation` — A chip after a sentence, with the site's mark and domain. Pointing at it or focusing it opens a card with the passage, and the card pages when `source` names several.
-- `Citations.Tray` — A strip at the bubble's foot with the marks piled at its end. Pressed, it rises over the answer and each mark travels to its own row. Put it in the `Citations.Bubble`, after the content.
+- `Citations.Tray` — A strip at the bubble's foot with the marks piled at its end. Pressed, it rises to the height of the answer, each mark travels to its own row, and the rows scroll when there are more than fit. `early` shows it while the answer is still arriving.
 - `Citations.Dock` — The marks in a pill on the bubble's lower edge, after the `Citations.Bubble`. They fan out when the pointer or focus comes to them, and each opens the passage it backs.
-- `Citations.Flip` — A bubble with the answer on one side and the numbered sources on the other. It stands in for `Citations.Bubble`.
+- `Citations.Flip` — A bubble with the answer on one side and the sources on the other, which scrolls when there are more than fit. It stands in for `Citations.Bubble`.
 - `Citations.Margin` — The answer with a note beside each sentence that has a source, joined to it by a hairline. It stands in for `Citations.Bubble`, and needs 560 pixels; with less, the notes go under the answer.
 
 ## Props
@@ -96,23 +98,24 @@ Every part also takes the props of the element it renders, and a `className`.
 
 | Prop | Type | Default | What it does |
 | --- | --- | --- | --- |
-| `state` | `ThinkingOrbsState` | — | What is being done, as the orb's shape. Default `searching`. |
-| `size` | `number` | — | The orb's size in pixels. Default `26`. |
+| `state` | `ThinkingOrbsState` | `'searching'` | What is being done, as the orb's shape. Default `searching`. |
+| `size` | `number` | `26` | The orb's size in pixels. Default `26`. |
+| `open` | `boolean` | `true` | Whether it is there. Turn it off when the answer starts, and it folds away. Default `true`. |
 
 #### `CitationsBubbleProps`
 
 | Prop | Type | Default | What it does |
 | --- | --- | --- | --- |
-| `pending` | `boolean` | — | The answer is on its way: lines stand in for it, at its size, and the marks wait. Default `false`. |
+| `setTray` | `(tray: { foot: number; open: boolean; least: number } \| null) => void` | **required** | The tray's, while there is one: the room it keeps at the bubble's foot, and the least the bubble can be. |
+| `covered` | `boolean` | **required** | — |
 
 #### `CitationsContentProps`
 
 | Prop | Type | Default | What it does |
 | --- | --- | --- | --- |
-| `defaultTagName` | `'div',` | **required** | — |
-| `props` | `mergeProps(` | **required** | — |
-| `inert` | `covered \|\| pending,` | **required** | — |
-| `className` | `citationsVariants().content({ className: [(covered \|\| pending) && 'opacity-0', className] }),` | **required** | — |
+| `stream` | `boolean` | `false` | Brings the answer in a word at a time. The tray, dock, flip and notes wait for it. Default `false`. |
+| `wordDelay` | `number` | `55` | About how long each word takes, in ms. Default `55`. |
+| `onStreamEnd` | `() => void` | — | Called when the last word is in. |
 
 #### `CitationsCiteProps`
 
@@ -126,7 +129,7 @@ Every part also takes the props of the element it renders, and a `className`.
 | --- | --- | --- | --- |
 | `source` | `string \| readonly string[]` | — | The id, or ids, of the sources for the sentence before it. |
 | `sources` | `readonly CitationSource[]` | — | The sources themselves, where there is no `Citations` round it to find them by id. |
-| `delay` | `number` | — | How long the pointer rests on the chip before the card opens, in ms. Default `350`. |
+| `delay` | `number` | — | How long the pointer rests on the chip before the card opens, in ms. Default `120`. |
 
 #### `CitationsTrayProps`
 
@@ -135,6 +138,7 @@ Every part also takes the props of the element it renders, and a `className`.
 | `open` | `boolean` | — | Whether it has risen, when the caller holds it. |
 | `defaultOpen` | `boolean` | `false` | Whether it starts risen, when the caller does not hold it. Default `false`. |
 | `onOpenChange` | `(open: boolean) => void` | — | Called when it is pressed, or Escape puts it down. |
+| `early` | `boolean` | `false` | Shows it while the answer is still arriving, for marks that land as they are found. Default `false`. |
 
 #### `CitationsDockProps`
 
@@ -178,7 +182,13 @@ A chip is a link named "Source:" and the titles. Its card opens on focus as well
 
 #### Reduced motion
 
-With reduced motion turned on, the tray, the marks and the flip change at once.
+With reduced motion turned on, the tray, the marks and the flip change at once, and a streamed answer arrives whole.
+
+#### Streaming
+
+`stream` plays back an answer that is already whole. For one still coming from a model, leave it off and render the text as it arrives; the content grows with it.
+
+The content is marked busy until the last word, so a screen reader reads it once.
 
 #### Quoting
 
@@ -240,42 +250,46 @@ const SOURCES: CitationSource[] = [
   },
 ];
 
-/** The orb's run before the answer is there: what it says, its shape, and how long it lasts. */
+/** What is done before there is an answer, and for how long. */
 const RUN: { state: ThinkingOrbsState; says: string; lasts: number }[] = [
-  { state: 'searching', says: 'Searching the web', lasts: 1900 },
-  { state: 'reading', says: 'Reading 3 pages', lasts: 1700 },
-  { state: 'done', says: 'Read 3 pages', lasts: 0 },
+  { state: 'searching', says: 'Searching the web', lasts: 1700 },
+  { state: 'reading', says: 'Reading 3 pages', lasts: 1600 },
 ];
 
+/** The step being done, and whether the answer has started. */
 function useRun() {
   const [at, setAt] = useState(0);
   useEffect(() => {
-    if (at >= RUN.length - 1) return;
+    if (at >= RUN.length) return;
     const timer = window.setTimeout(() => setAt(at + 1), RUN[at]!.lasts);
     return () => window.clearTimeout(timer);
   }, [at]);
-  return RUN[at]!;
+  return { step: RUN[Math.min(at, RUN.length - 1)]!, answering: at >= RUN.length };
 }
 
 export default function CitationsOverview() {
-  const step = useRun();
+  const { step, answering } = useRun();
   return (
     <Citations sources={SOURCES} className="max-w-lg">
-      <Citations.Status state={step.state}>{step.says}</Citations.Status>
-      <Citations.Bubble pending={step.state !== 'done'}>
-        <Citations.Content>
-          <p>
-            <Citations.Cite source="git">Rebase to keep a branch&apos;s history in one straight line.</Citations.Cite>{' '}
-            <Citations.Cite source="atlassian">
-              Merge when other people share the branch, because a merge changes nothing that is already there.
-            </Citations.Cite>{' '}
-            <Citations.Cite source={['github', 'git']}>
-              Once commits are pushed and somebody may have built on them, leave them as they are.
-            </Citations.Cite>
-          </p>
-        </Citations.Content>
-        <Citations.Tray>Taken from</Citations.Tray>
-      </Citations.Bubble>
+      <Citations.Status state={step.state} open={!answering}>
+        {step.says}
+      </Citations.Status>
+      {answering ? (
+        <Citations.Bubble>
+          <Citations.Content stream>
+            <p>
+              <Citations.Cite source="git">Rebase to keep a branch&apos;s history in one straight line.</Citations.Cite>{' '}
+              <Citations.Cite source="atlassian">
+                Merge when other people share the branch, because a merge changes nothing that is already there.
+              </Citations.Cite>{' '}
+              <Citations.Cite source={['github', 'git']}>
+                Once commits are pushed and somebody may have built on them, leave them as they are.
+              </Citations.Cite>
+            </p>
+          </Citations.Content>
+          <Citations.Tray>Taken from</Citations.Tray>
+        </Citations.Bubble>
+      ) : null}
     </Citations>
   );
 }

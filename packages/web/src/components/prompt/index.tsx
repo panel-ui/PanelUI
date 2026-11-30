@@ -1487,7 +1487,7 @@ export interface PromptTasksProps extends Omit<ComponentProps<'div'>, 'title'> {
   defaultExpanded?: boolean;
   /** Called when the title is pressed to open or close the list. */
   onExpandedChange?: (expanded: boolean) => void;
-  /** How tall the list grows before it scrolls, as a CSS length. Default `10rem`, or `20rem` for `timeline`. */
+  /** How tall the list grows before it scrolls, as a CSS length. Default `10rem`, or `26rem` for `timeline`. */
   maxHeight?: string;
   /**
    * `compact` is a list of lines. `timeline` joins the tasks with a rail, gives
@@ -1601,7 +1601,7 @@ function PromptTasks({
             aria-label="Tasks"
             data-variant={variant}
             className={slots.tasksList({ className: variant === 'timeline' ? 'gap-0 px-2.5 pb-2' : undefined })}
-            style={{ maxHeight: maxHeight ?? (variant === 'timeline' ? '20rem' : '10rem') }}
+            style={{ maxHeight: maxHeight ?? (variant === 'timeline' ? '26rem' : '10rem') }}
           >
             <TasksVariantContext.Provider value={variant}>{children}</TasksVariantContext.Provider>
           </ol>
@@ -1794,43 +1794,60 @@ function TaskMark({ status }: { status: PromptTaskStatus }) {
     );
   return (
     <span className={slots.tlMark()}>
-      <span className="size-[18px] rounded-full border-[1.5px] border-border" />
+      <span className="size-[18px] rounded-full border-[1.5px] border-foreground/20" />
     </span>
   );
 }
 
+/** Where the rail runs, where the steps' dots sit, and how far the bends reach, in pixels from the row's start. */
+const RAIL_X = 17;
+const DOT_X = 27.5;
+/** How far the branch starts above its box, under the mark, and ends below it, at the top of the next one. */
+const BRANCH_OVERHANG = 9;
+const BRANCH_BEND = 18;
+
 /**
  * The rail where a task's steps are open: it leaves the mark, bends out to
- * the steps' dots, runs down past them and bends back into the next mark,
- * so the run still reads as one line.
+ * the steps' dots, runs down past them and bends back into the next mark.
+ * One path measured off the steps, so its pieces cannot come apart while
+ * they fold or a step arrives.
  */
-function Branch({ last }: { last: boolean }) {
+function Branch({ last, steps, done }: { last: boolean; steps: boolean; done: boolean }) {
+  const box = useRef<HTMLSpanElement>(null);
+  const [height, setHeight] = useState(0);
+  useEffect(() => {
+    const node = box.current;
+    if (!node) return;
+    const read = () => setHeight(node.clientHeight);
+    read();
+    const observer = new ResizeObserver(read);
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+
+  const top = -BRANCH_OVERHANG;
+  const bottom = height + BRANCH_OVERHANG;
+  const bend = Math.min(BRANCH_BEND, (bottom - top) / 2);
+  // Open with nothing but a question, there are no dots to bend out to.
+  if (!steps && last) return null;
+  const out = `M${RAIL_X} ${top}C${RAIL_X} ${top + bend * 0.6} ${DOT_X} ${top + bend * 0.4} ${DOT_X} ${top + bend}`;
+  const back = last
+    ? `V${Math.max(top + bend, height - 18)}`
+    : `V${bottom - bend}C${DOT_X} ${bottom - bend * 0.4} ${RAIL_X} ${bottom - bend * 0.6} ${RAIL_X} ${bottom}`;
+  const path = steps ? out + back : `M${RAIL_X} ${top}V${bottom}`;
   return (
-    <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 start-0 w-8">
-      <svg viewBox="0 0 32 14" width="32" height="14" className="absolute -top-[8px] start-0 overflow-visible">
-        <path
-          d="M16.5 0 C16.5 8, 27.5 6, 27.5 14"
-          fill="none"
-          stroke="color-mix(in oklab, var(--foreground) 20%, transparent)"
-          strokeWidth="1.5"
-        />
-      </svg>
-      <span
+    <span ref={box} aria-hidden="true" className="pointer-events-none absolute inset-y-0 start-0 w-8 rtl:-scale-x-100">
+      {/* Sized by hand: the band sizes any svg that does not say its own. */}
+      <svg
         className={[
-          'absolute start-[26.75px] top-[6px] w-[1.5px] bg-foreground/20',
-          last ? 'bottom-3' : 'bottom-[6px]',
+          'absolute inset-0 size-full overflow-visible transition-colors duration-500',
+          done ? 'text-info' : 'text-foreground/20',
         ].join(' ')}
-      />
-      {last ? null : (
-        <svg viewBox="0 0 32 14" width="32" height="14" className="absolute -bottom-[8px] start-0 overflow-visible">
-          <path
-            d="M27.5 0 C27.5 8, 16.5 6, 16.5 14"
-            fill="none"
-            stroke="color-mix(in oklab, var(--foreground) 20%, transparent)"
-            strokeWidth="1.5"
-          />
-        </svg>
-      )}
+      >
+        {height > 0 ? (
+          <path d={path} fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+        ) : null}
+      </svg>
     </span>
   );
 }
@@ -1965,7 +1982,7 @@ function TimelineTask({
                 id={stepsId}
                 className={slots.tlStepsFold({ className: open ? 'grid-rows-[1fr]' : 'grid-rows-[0fr] opacity-0' })}
               >
-                {open && steps.length > 0 ? <Branch last={last} /> : null}
+                {open ? <Branch last={last} steps={steps.length > 0} done={status === 'done'} /> : null}
                 <div className="min-h-0 overflow-hidden" inert={!open}>
                   {steps.length > 0 ? <ul className={slots.tlSteps()}>{steps}</ul> : null}
                   {approval != null ? <div className="ps-[36px] pe-2 pb-1">{approval}</div> : null}

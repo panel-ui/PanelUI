@@ -1,0 +1,59 @@
+{
+  "slug": "thinking-orbs",
+  "demo": "overview",
+  "demoOptions": {
+    "height": 340
+  },
+  "intro": "Use it beside an assistant's answer, in a composer or on a voice screen, to say what the assistant is doing while there is nothing to read yet. Each state is a shape: a globe with a beam going round it for a search, lines on a drum for reading, two strands for writing, a cube turning its slices for working something out.\n\nThe dots are the same ones in every state. Change `state` and they pour from one shape into the next.\n\nIt says what kind of work is being done and not how far along it is. Where the share done is known, show that too. For a button or a field that is busy, [Spinner](/docs/web/components/spinner) is smaller and plainer.",
+  "usage": "<ThinkingOrbs state=\"searching\" />\n\n<ThinkingOrbs state=\"reading\" size={24}>\n  <ThinkingOrbs.Label>Reading 6 release notes</ThinkingOrbs.Label>\n</ThinkingOrbs>",
+  "anatomy": "<ThinkingOrbs>\n  <ThinkingOrbs.Label />\n</ThinkingOrbs>\n\n<ThinkingOrbs.Relay />",
+  "parts": {
+    "Label": "What is being done, in words, beside the orb. New words roll in as the old ones roll out, and a highlight sweeps along them while there is work going on. Without text it is the state's own name.",
+    "Relay": "Several agents' orbs in a row, one of them at work. When `value` changes, dots leave the first orb, cross in an arc and join the next."
+  },
+  "examples": [
+    {
+      "title": "Changing state",
+      "description": "Change `state` and the swarm moves to its new shape, starting from wherever its dots are. `ThinkingOrbs.Label` rolls to its new words at the same time.",
+      "demo": "morph",
+      "height": 340
+    },
+    {
+      "title": "Finishes",
+      "description": "`finish` is how the shape is drawn. `dots` draws each point. `links` joins the points that are near each other. `halftone` prints the shape through a fixed screen, so the screen's own dots swell and shrink as the shape moves behind them.",
+      "demo": "finishes",
+      "height": 300
+    },
+    {
+      "title": "Sizes",
+      "description": "`size` is in pixels, from 16 up. A small orb is made of fewer dots and a large one of more, so the shape holds at every size. `count` sets the number yourself.",
+      "demo": "sizes",
+      "height": 220
+    },
+    {
+      "title": "Colours",
+      "description": "It draws in the text colour. With `tone=\"auto\"`, the default, `done`, `error` and `waiting` take the success, destructive and warning roles. Any other `tone` is one colour throughout.",
+      "demo": "tones",
+      "height": 220
+    },
+    {
+      "title": "Listening",
+      "description": "`level` is how loud, from 0 to 1, and widens the rings of `listening`. Pass a ref to move it on every frame without rendering. Here it is the microphone, which is asked for when the button is pressed.",
+      "demo": "listening",
+      "height": 340
+    },
+    {
+      "title": "Handing over",
+      "description": "`ThinkingOrbs.Relay` stands several agents in a row. `value` is the one with the work; its orb is full size and takes its `state`, and the rest wait in `rest`. Change it and the work streams across.",
+      "demo": "relay",
+      "height": 300
+    },
+    {
+      "title": "In a conversation",
+      "description": "At 28 pixels it sits on a line of text, under the question it is working on.",
+      "demo": "message",
+      "height": 240
+    }
+  ],
+  "notes": "### Accessibility\n\nThe orb is a `role=\"status\"`, so a screen reader announces each change. It says the `ThinkingOrbs.Label` when there is one, and otherwise `label`, or the state's own name. The canvas is hidden from it.\n\n### Reduced motion\n\nWith reduced motion turned on, an orb holds a still of its state and changes to the next at once, and a label changes without rolling.\n\n### Cost\n\nEvery orb on the page is drawn from one animation frame, and an orb that is scrolled out of view is not drawn. `links` compares each point with the others, so it is capped at 190 points.\n\n### The pointer\n\nFrom 40 pixels up, the dots lean away from the pointer. `interactive={false}` turns that off."
+}

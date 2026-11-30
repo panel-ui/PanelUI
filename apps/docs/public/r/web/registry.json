@@ -2066,6 +2066,39 @@
       ]
     },
     {
+      "name": "thinking-orbs",
+      "type": "registry:component",
+      "title": "Thinking Orbs",
+      "description": "A swarm of dots that takes a different shape for each thing an agent is doing.",
+      "dependencies": [
+        "@base-ui/react",
+        "tailwind-variants"
+      ],
+      "registryDependencies": [],
+      "cssVars": {
+        "light": {
+          "success": "oklch(0.696 0.17 162.48)",
+          "warning": "oklch(0.769 0.188 70.08)"
+        },
+        "dark": {
+          "success": "oklch(0.696 0.17 162.48)",
+          "warning": "oklch(0.769 0.188 70.08)"
+        }
+      },
+      "files": [
+        {
+          "path": "components/panelui/thinking-orbs/index.tsx",
+          "type": "registry:component",
+          "target": "@components/panelui/thinking-orbs/index.tsx"
+        },
+        {
+          "path": "components/panelui/thinking-orbs/orbs.ts",
+          "type": "registry:component",
+          "target": "@components/panelui/thinking-orbs/orbs.ts"
+        }
+      ]
+    },
+    {
       "name": "tilt-card",
       "type": "registry:component",
       "title": "Tilt Card",

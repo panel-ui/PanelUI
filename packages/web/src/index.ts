@@ -1779,3 +1779,15 @@ export {
   type MicroInputProps,
   type MicroPulseProps,
 } from './components/micro';
+export {
+  ThinkingOrbs,
+  ThinkingOrbsLabel,
+  ThinkingOrbsRelay,
+  type ThinkingOrbsProps,
+  type ThinkingOrbsLabelProps,
+  type ThinkingOrbsRelayProps,
+  type ThinkingOrbsAgent,
+  type ThinkingOrbsState,
+  type ThinkingOrbsFinish,
+  type ThinkingOrbsTone,
+} from './components/thinking-orbs';

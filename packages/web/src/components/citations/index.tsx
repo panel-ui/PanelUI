@@ -35,6 +35,12 @@
  * matched by `id`, so one source can back several sentences and one sentence
  * several sources.
  *
+ * ## Written as it arrives
+ *
+ * `stream` on the content brings the answer in a word at a time, the way a
+ * model writes it. What shows the sources waits for the last word: nothing is
+ * offered to be checked before it has been said.
+ *
  * ## Five ways to show them
  *
  * `Tray` rises over the answer. `Dock` hangs a row of marks on the bubble's
@@ -44,7 +50,10 @@
  */
 import { PreviewCard } from '@base-ui/react/preview-card';
 import {
+  Children,
+  cloneElement,
   createContext,
+  isValidElement,
   useCallback,
   useContext,
   useEffect,
@@ -56,6 +65,7 @@ import {
   type ComponentProps,
   type CSSProperties,
   type KeyboardEvent,
+  type ReactElement,
   type ReactNode,
 } from 'react';
 import { tv } from 'tailwind-variants';
@@ -71,26 +81,31 @@ const useIsomorphicLayoutEffect = typeof window === 'undefined' ? useEffect : us
 
 const citationsVariants = tv({
   slots: {
-    root: 'group/citations relative flex w-full min-w-0 flex-col gap-2.5 text-foreground',
-    status: 'ms-1',
+    root: 'group/citations relative flex w-full min-w-0 flex-col text-foreground',
+    // Folds away when it is done with, so what is under it closes up instead of jumping.
+    statusFold:
+      'grid grid-rows-[1fr] transition-[grid-template-rows,opacity] duration-300 ease-[cubic-bezier(0.2,0,0,1)] data-closed:grid-rows-[0fr] data-closed:opacity-0 motion-reduce:transition-none',
+    status: 'mb-2.5 ms-1',
     // The bubble. In dark it is set into the page, so the tray on it reads as raised.
     bubble: [
       'relative isolate min-w-0 rounded-[1.75rem] bg-muted p-2 dark:bg-[color-mix(in_oklab,var(--background),black_42%)]',
       'ring-1 ring-foreground/[0.04] dark:ring-foreground/[0.06]',
+      'transition-[min-height,padding,opacity,translate] duration-300 ease-[cubic-bezier(0.25,0.9,0.25,1)] starting:translate-y-1.5 starting:opacity-0 motion-reduce:transition-none',
     ],
+    contentBox:
+      'min-w-0 overflow-hidden transition-[height,opacity] duration-200 ease-out motion-reduce:transition-none',
+    word: 'transition-opacity duration-200 starting:opacity-0 motion-reduce:transition-none',
     content: [
-      'min-w-0 px-4 pt-3.5 pb-4 text-[0.9375rem] leading-7 [overflow-wrap:anywhere] transition-opacity duration-300 motion-reduce:transition-none',
+      'min-w-0 px-4 pt-3.5 pb-4 text-[0.9375rem] leading-7 [overflow-wrap:anywhere]',
       '[&_p]:my-3 [&_p:first-child]:mt-0 [&_p:last-child]:mb-0 [&_strong]:font-semibold',
       '[&_ul]:my-3 [&_ul]:list-disc [&_ul]:ps-5 [&_ol]:my-3 [&_ol]:list-decimal [&_ol]:ps-5 [&_li]:my-1 [&_li::marker]:text-muted-foreground',
       '[&_a:not([data-slot])]:underline [&_a:not([data-slot])]:underline-offset-4',
       '[&_:not(pre)>code]:rounded-md [&_:not(pre)>code]:bg-foreground/[0.07] [&_:not(pre)>code]:px-1.5 [&_:not(pre)>code]:py-0.5 [&_:not(pre)>code]:font-mono [&_:not(pre)>code]:text-[0.8125rem]',
     ],
-    pending: 'absolute inset-x-6 top-7 flex flex-col gap-3.5',
-    pendingLine: 'h-2.5 animate-pulse rounded-full bg-foreground/[0.08] motion-reduce:animate-none',
-    // The lit sentence: a wash and a hairline under it, carried across lines.
+    // The lit sentence: a wash, carried across lines.
     cite: [
-      'rounded-[3px] [box-decoration-break:clone] transition-[background-color,box-shadow,color] duration-200 motion-reduce:transition-none',
-      'data-lit:bg-info/12 data-lit:shadow-[inset_0_-1.5px_0_color-mix(in_oklab,var(--info)_70%,transparent)] data-lit:text-foreground',
+      'rounded-[4px] [box-decoration-break:clone] transition-[background-color,color] duration-100 motion-reduce:transition-none',
+      'data-lit:bg-info/14 data-lit:text-foreground',
     ],
     citation: [
       'relative -top-px mx-0.5 inline-flex h-5 max-w-40 cursor-pointer items-center gap-1 rounded-full bg-foreground/[0.07] ps-0.5 pe-1.5 align-middle',
@@ -100,8 +115,8 @@ const citationsVariants = tv({
     ],
     citationMore: 'shrink-0 whitespace-nowrap text-muted-foreground/70 tabular-nums',
     mark: [
-      'inline-flex size-4 shrink-0 items-center justify-center overflow-hidden rounded-full bg-foreground text-[0.5625rem] font-semibold uppercase leading-none text-background',
-      '[&>img]:size-full [&>img]:object-cover [&>svg]:size-full',
+      'inline-flex size-4 shrink-0 items-center justify-center rounded-full text-[0.5625rem] font-semibold uppercase leading-none',
+      '[&>img]:size-full [&>img]:rounded-full [&>img]:object-cover [&>svg]:size-full [&>svg]:rounded-full',
     ],
     card: [
       'z-50 w-80 max-w-[calc(100vw-1rem)] origin-(--transform-origin) rounded-[1.25rem] border bg-popover p-1 text-popover-foreground shadow-lg outline-none',
@@ -126,23 +141,28 @@ const citationsVariants = tv({
     tray: [
       'absolute inset-x-2 bottom-2 z-10 overflow-hidden rounded-[1.375rem] bg-background dark:bg-[color-mix(in_oklab,var(--background),white_5%)]',
       'shadow-[0_1px_2px_rgb(0_0_0/0.05)] ring-1 ring-foreground/[0.05] dark:shadow-none dark:ring-foreground/[0.04]',
-      'transition-[height] duration-[480ms] ease-[cubic-bezier(0.25,0.9,0.25,1)] motion-reduce:transition-none',
+      'transition-[height,opacity] duration-[420ms] ease-[cubic-bezier(0.25,0.9,0.25,1)] motion-reduce:transition-none',
     ],
     trayHead: [
       'absolute inset-x-0 top-0 z-10 flex h-12 w-full cursor-pointer items-center gap-2 ps-4 pe-2.5 text-start text-sm text-foreground outline-none',
-      'rounded-[inherit] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset disabled:cursor-default',
+      'rounded-[inherit] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',
     ],
     trayLabel: 'min-w-0 flex-1 truncate',
     trayMore:
       'absolute top-0 flex h-12 items-center text-xs tabular-nums text-muted-foreground transition-opacity duration-200 motion-reduce:transition-none',
     trayChevron: [
-      'ms-auto flex size-7 shrink-0 items-center justify-center rounded-full border border-foreground/15 text-muted-foreground transition-[color,border-color] duration-150',
+      'ms-auto flex size-7 shrink-0 items-center justify-center rounded-full border border-foreground/15 text-muted-foreground transition-[color,border-color] duration-75',
       'group-hover/tray:border-foreground/30 group-hover/tray:text-foreground [&_svg]:size-3.5 [&_svg]:transition-transform [&_svg]:duration-[420ms] [&_svg]:ease-[cubic-bezier(0.32,1.16,0.4,1)] motion-reduce:[&_svg]:transition-none',
     ],
-    trayList: 'absolute inset-x-2 top-12 flex flex-col pb-2',
+    trayScroll:
+      'absolute inset-x-0 bottom-0 top-12 overflow-x-hidden overflow-y-auto overscroll-contain px-2 pb-2 [scrollbar-color:color-mix(in_oklab,var(--foreground)_22%,transparent)_transparent] [scrollbar-width:thin]',
+    trayList: 'flex flex-col',
+    // Comes in with its mark. Kept apart from the row, whose hover must not wait for it.
+    rowIn: 'transition-[opacity,translate] duration-200 motion-reduce:transition-none',
+    flyLayer: 'pointer-events-none absolute inset-0 z-20',
     row: [
       'flex h-11 min-w-0 items-center gap-2 rounded-2xl ps-12 pe-3 text-sm text-foreground no-underline outline-none',
-      'transition-[background-color,opacity,translate] duration-200 hover:bg-foreground/[0.05] focus-visible:bg-foreground/[0.05] focus-visible:ring-2 focus-visible:ring-ring/60 motion-reduce:transition-none',
+      'transition-colors duration-75 hover:bg-foreground/[0.05] focus-visible:bg-foreground/[0.05] focus-visible:ring-2 focus-visible:ring-ring/60',
     ],
     rowSite: 'shrink-0',
     rowTitle: 'min-w-0 truncate text-muted-foreground',
@@ -151,9 +171,9 @@ const citationsVariants = tv({
     flyY: 'pointer-events-none absolute start-0 top-0 z-20 motion-reduce:transition-none',
     flyX: 'block motion-reduce:transition-none',
     flyMark:
-      'relative flex size-7 items-center justify-center overflow-hidden rounded-full bg-foreground text-xs font-semibold uppercase text-background after:absolute after:inset-0 after:rounded-[inherit] after:shadow-[inset_0_0_0_1px_rgb(128_128_128/0.25)] transition-[opacity,scale,box-shadow] duration-300 starting:scale-0 starting:opacity-0 motion-reduce:transition-none [&>img]:size-full [&>svg]:size-full',
+      'flex size-7 items-center justify-center rounded-full text-xs font-semibold uppercase transition-[opacity,scale,box-shadow] duration-300 starting:scale-0 starting:opacity-0 motion-reduce:transition-none [&>img]:size-full [&>img]:rounded-full [&>img]:object-cover [&>svg]:size-full [&>svg]:rounded-full',
 
-    dock: 'relative z-10 -mt-6 flex justify-center',
+    dock: 'relative z-10 -mt-6 flex justify-center transition-[opacity,translate] duration-300 ease-out data-waiting:translate-y-1.5 data-waiting:opacity-0 motion-reduce:transition-none',
     dockBar: [
       'flex h-11 items-center rounded-full bg-background px-1.5 shadow-[0_6px_20px_-8px_rgb(0_0_0/0.25)] ring-1 ring-foreground/[0.07]',
       'dark:bg-[color-mix(in_oklab,var(--background),white_7%)] dark:ring-foreground/10',
@@ -161,8 +181,8 @@ const citationsVariants = tv({
     dockItem:
       'group/dock relative flex h-full origin-bottom cursor-pointer items-center rounded-full no-underline outline-none transition-[margin] duration-[420ms] ease-[cubic-bezier(0.32,1.2,0.4,1)] motion-reduce:transition-none',
     dockMark: [
-      'relative flex size-7 items-center justify-center overflow-hidden rounded-full bg-foreground text-xs font-semibold uppercase text-background after:absolute after:inset-0 after:rounded-[inherit] after:shadow-[inset_0_0_0_1px_rgb(128_128_128/0.25)] ring-2 ring-background dark:ring-[color-mix(in_oklab,var(--background),white_7%)]',
-      'origin-bottom transition-[scale,translate] duration-200 ease-out group-focus-visible/dock:ring-ring motion-reduce:transition-none [&>img]:size-full [&>svg]:size-full',
+      'flex size-7 items-center justify-center rounded-full text-xs font-semibold uppercase ring-[1.5px] ring-background dark:ring-[color-mix(in_oklab,var(--background),white_7%)]',
+      'transition-[width,height,translate] duration-150 ease-out group-focus-visible/dock:ring-ring motion-reduce:transition-none [&>img]:size-full [&>img]:rounded-full [&>img]:object-cover [&>svg]:size-full [&>svg]:rounded-full',
     ],
     dockCount: 'px-2 text-xs font-medium tabular-nums text-muted-foreground',
 
@@ -170,24 +190,30 @@ const citationsVariants = tv({
     flipCard:
       'relative grid transition-transform duration-[700ms] ease-[cubic-bezier(0.3,1.08,0.4,1)] [transform-style:preserve-3d] motion-reduce:transition-none',
     flipFace: 'col-start-1 row-start-1 flex flex-col [backface-visibility:hidden]',
-    flipBack: 'rotate-y-180',
+    // As tall as the front, whatever it holds, which scrolls.
+    flipBack: 'absolute inset-0 rotate-y-180',
+    flipFold:
+      'grid grid-rows-[1fr] transition-[grid-template-rows,opacity] duration-300 ease-[cubic-bezier(0.25,0.9,0.25,1)] data-waiting:grid-rows-[0fr] data-waiting:opacity-0 motion-reduce:transition-none',
     flipFoot: [
-      'mt-auto flex h-12 w-full cursor-pointer items-center gap-3 rounded-[1.375rem] bg-background ps-4 pe-3 text-start text-sm outline-none transition-colors hover:bg-background/70 focus-visible:ring-2 focus-visible:ring-ring',
+      'flex h-12 w-full shrink-0 cursor-pointer items-center gap-3 rounded-[1.375rem] bg-background ps-4 pe-3 text-start text-sm outline-none transition-colors duration-75 hover:bg-background/70 focus-visible:ring-2 focus-visible:ring-ring',
       'ring-1 ring-foreground/[0.05] dark:bg-[color-mix(in_oklab,var(--background),white_5%)] dark:hover:bg-[color-mix(in_oklab,var(--background),white_8%)] [&>svg]:size-4 [&>svg]:text-muted-foreground',
     ],
-    flipMarks: 'ms-auto flex -space-x-2',
+    flipMarks: 'ms-auto flex -space-x-1',
     flipMark:
-      'relative flex size-7 items-center justify-center overflow-hidden rounded-full bg-foreground text-xs font-semibold uppercase text-background after:absolute after:inset-0 after:rounded-[inherit] after:shadow-[inset_0_0_0_1px_rgb(128_128_128/0.25)] ring-2 ring-background dark:ring-[color-mix(in_oklab,var(--background),white_5%)] [&>img]:size-full [&>svg]:size-full',
-    flipList: 'flex flex-col gap-0.5 px-1 pt-1 pb-3',
+      'flex size-7 items-center justify-center rounded-full text-xs font-semibold uppercase ring-[1.5px] ring-background dark:ring-[color-mix(in_oklab,var(--background),white_5%)] [&>img]:size-full [&>img]:rounded-full [&>img]:object-cover [&>svg]:size-full [&>svg]:rounded-full',
+    flipList:
+      'flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto overscroll-contain px-1 pt-1 pb-2 [scrollbar-color:color-mix(in_oklab,var(--foreground)_22%,transparent)_transparent] [scrollbar-width:thin]',
     flipRow: [
       'grid min-h-14 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 rounded-[1.25rem] px-3 py-2 text-sm text-foreground no-underline outline-none',
-      'transition-colors hover:bg-foreground/[0.05] focus-visible:ring-2 focus-visible:ring-ring/60 [&>svg]:size-3.5 [&>svg]:text-muted-foreground',
+      'transition-colors duration-75 hover:bg-foreground/[0.05] focus-visible:ring-2 focus-visible:ring-ring/60 [&>svg]:size-3.5 [&>svg]:text-muted-foreground',
     ],
 
     margin: 'relative',
+    noteIn:
+      'transition-opacity duration-300 data-waiting:pointer-events-none data-waiting:opacity-0 motion-reduce:transition-none',
     note: [
       'flex w-full flex-col gap-1 rounded-2xl px-3 py-2 text-xs text-muted-foreground no-underline outline-none',
-      'transition-[background-color,color,top] duration-200 hover:bg-foreground/[0.05] focus-visible:ring-2 focus-visible:ring-ring/60 data-lit:bg-foreground/[0.05] motion-reduce:transition-none',
+      'transition-colors duration-75 hover:bg-foreground/[0.05] focus-visible:ring-2 focus-visible:ring-ring/60 data-lit:bg-foreground/[0.05] motion-reduce:transition-none',
     ],
     noteHead: 'flex items-center gap-2 text-[0.8125rem] font-medium text-foreground',
     noteText: 'line-clamp-3 leading-relaxed [&_mark]:bg-transparent [&_mark]:text-foreground',
@@ -232,7 +258,13 @@ export function citationDomain(source: CitationSource) {
 }
 
 const siteOf = (source: CitationSource) => source.site ?? (citationDomain(source) || source.title);
-const glyphOf = (source: CitationSource) => source.icon ?? siteOf(source).charAt(0);
+/** The site's mark, or its first letter on a disc of the text's colour. */
+const glyphOf = (source: CitationSource) =>
+  source.icon ?? (
+    <span className="flex size-full items-center justify-center rounded-full bg-foreground text-background">
+      {siteOf(source).charAt(0)}
+    </span>
+  );
 const linkOf = (source: CitationSource) =>
   source.url ? { href: source.url, target: '_blank', rel: 'noreferrer' } : {};
 
@@ -244,6 +276,9 @@ interface CitationsContextValue {
   /** How many sentences each source backs. */
   counts: Readonly<Record<string, number>>;
   register: (ids: readonly string[]) => () => void;
+  /** Whether the answer is still arriving. */
+  writing: boolean;
+  setWriting: (writing: boolean) => void;
 }
 
 const NOTHING: CitationsContextValue = {
@@ -252,6 +287,8 @@ const NOTHING: CitationsContextValue = {
   setLit: () => {},
   counts: {},
   register: () => () => {},
+  writing: false,
+  setWriting: () => {},
 };
 
 const CitationsContext = createContext<CitationsContextValue>(NOTHING);
@@ -269,7 +306,14 @@ export interface CitationsProviderProps {
 
 /** The lighting on its own, for an answer drawn by something else. `Citations` and `Message` are each one. */
 export function CitationsProvider({ sources = NOTHING.sources, children }: CitationsProviderProps) {
-  const [lit, setLit] = useState<readonly string[]>([]);
+  const [lit, setLitState] = useState<readonly string[]>([]);
+  const [writing, setWriting] = useState(false);
+  // Leaving a sentence when nothing is lit changes nothing, and renders nothing.
+  const setLit = useCallback(
+    (ids: readonly string[]) =>
+      setLitState((was) => (was.length === ids.length && was.every((id, index) => id === ids[index]) ? was : ids)),
+    []
+  );
   const [counts, setCounts] = useState<Record<string, number>>({});
   const register = useCallback((ids: readonly string[]) => {
     const change = (by: number) =>
@@ -281,7 +325,10 @@ export function CitationsProvider({ sources = NOTHING.sources, children }: Citat
     change(1);
     return () => change(-1);
   }, []);
-  const value = useMemo(() => ({ sources, lit, setLit, counts, register }), [sources, lit, counts, register]);
+  const value = useMemo(
+    () => ({ sources, lit, setLit, counts, register, writing, setWriting }),
+    [sources, lit, setLit, counts, register, writing]
+  );
   return <CitationsContext.Provider value={value}>{children}</CitationsContext.Provider>;
 }
 
@@ -319,69 +366,76 @@ export interface CitationsStatusProps extends Omit<ComponentProps<'span'>, 'chil
   state?: ThinkingOrbsState;
   /** The orb's size in pixels. Default `26`. */
   size?: number;
+  /** Whether it is there. Turn it off when the answer starts, and it folds away. Default `true`. */
+  open?: boolean;
   /** What is being done, in words. */
   children?: string;
 }
 
-/** What is being done about the sources, as a thinking orb and a line: searching, reading, done. */
-function CitationsStatus({ state = 'searching', size = 26, className, children, ...props }: CitationsStatusProps) {
+/** What is being done about the answer, as a thinking orb and a line, until there is one. */
+function CitationsStatus({
+  state = 'searching',
+  size = 26,
+  open = true,
+  className,
+  children,
+  ...props
+}: CitationsStatusProps) {
+  const slots = citationsVariants();
+  const [present, setPresent] = useState(open);
+  useEffect(() => {
+    if (open) {
+      setPresent(true);
+      return;
+    }
+    const timer = setTimeout(() => setPresent(false), 320);
+    return () => clearTimeout(timer);
+  }, [open]);
+  if (!open && !present) return null;
   return (
-    <ThinkingOrbs
-      data-slot="citations-status"
-      state={state}
-      size={size}
-      className={citationsVariants().status({ className })}
-      {...props}
-    >
-      <ThinkingOrbs.Label>{children}</ThinkingOrbs.Label>
-    </ThinkingOrbs>
+    <div data-closed={open ? undefined : ''} className={slots.statusFold()}>
+      <div className="min-h-0 overflow-hidden">
+        <ThinkingOrbs
+          data-slot="citations-status"
+          state={state}
+          size={size}
+          className={slots.status({ className })}
+          {...props}
+        >
+          <ThinkingOrbs.Label>{children}</ThinkingOrbs.Label>
+        </ThinkingOrbs>
+      </div>
+    </div>
   );
 }
 CitationsStatus.displayName = 'Citations.Status';
 
-export interface CitationsBubbleProps extends ComponentProps<'div'> {
-  /** The answer is on its way: lines stand in for it, at its size, and the marks wait. Default `false`. */
-  pending?: boolean;
-}
+export interface CitationsBubbleProps extends ComponentProps<'div'> {}
 
 interface BubbleContextValue {
-  /** The tray's, while there is one: the room it keeps at the bubble's foot, and how tall the bubble must be. */
-  setTray: (tray: { foot: number; open: boolean; height: number } | null) => void;
+  /** The tray's, while there is one: the room it keeps at the bubble's foot, and the least the bubble can be. */
+  setTray: (tray: { foot: number; open: boolean; least: number } | null) => void;
   covered: boolean;
-  pending: boolean;
 }
 
-const BubbleContext = createContext<BubbleContextValue>({ setTray: () => {}, covered: false, pending: false });
+const BubbleContext = createContext<BubbleContextValue>({ setTray: () => {}, covered: false });
 
 /** The surface the answer is on. `Citations.Tray` goes in it, after the content. */
-function CitationsBubble({ pending = false, className, style, children, ...props }: CitationsBubbleProps) {
+function CitationsBubble({ className, style, children, ...props }: CitationsBubbleProps) {
   const slots = citationsVariants();
-  const [tray, setTray] = useState<{ foot: number; open: boolean; height: number } | null>(null);
-  const value = useMemo(() => ({ setTray, covered: tray?.open ?? false, pending }), [tray?.open, pending]);
+  const [tray, setTray] = useState<{ foot: number; open: boolean; least: number } | null>(null);
+  const value = useMemo(() => ({ setTray, covered: tray?.open ?? false }), [tray?.open]);
   return (
     <BubbleContext.Provider value={value}>
       <div
         data-slot="citations-bubble"
-        aria-busy={pending || undefined}
-        className={slots.bubble({
-          className: [
-            'transition-[min-height] duration-[480ms] ease-[cubic-bezier(0.25,0.9,0.25,1)] motion-reduce:transition-none',
-            className,
-          ],
-        })}
+        className={slots.bubble({ className })}
         style={{
-          ...(tray ? { paddingBottom: tray.foot + 8, minHeight: tray.open ? tray.height + 16 : tray.foot + 16 } : {}),
+          ...(tray ? { paddingBottom: tray.foot + 8, minHeight: tray.open ? tray.least + 16 : undefined } : {}),
           ...style,
         }}
         {...props}
       >
-        {pending ? (
-          <span aria-hidden="true" className={slots.pending()}>
-            {['w-11/12', 'w-full', 'w-3/5'].map((width) => (
-              <span key={width} className={slots.pendingLine({ className: width })} />
-            ))}
-          </span>
-        ) : null}
         {children}
       </div>
     </BubbleContext.Provider>
@@ -389,23 +443,124 @@ function CitationsBubble({ pending = false, className, style, children, ...props
 }
 CitationsBubble.displayName = 'Citations.Bubble';
 
-export interface CitationsContentProps extends ComponentProps<'div'> {}
+/* Words. An answer is React children, so it is walked rather than split as text. */
+
+const WORDS = /\S+\s*|\s+/g;
+
+/** Shows the first `upTo` words of some children, each in a span that fades in. `seen` counts them as it goes. */
+function reveal(node: ReactNode, upTo: number, seen: { words: number }, word: string): ReactNode {
+  return Children.map(node, (child): ReactNode => {
+    if (typeof child === 'string' || typeof child === 'number') {
+      return (String(child).match(WORDS) ?? []).map((text, index) => {
+        if (text.trim() === '') return seen.words <= upTo ? text : null;
+        seen.words += 1;
+        return seen.words <= upTo ? (
+          <span key={index} className={word}>
+            {text}
+          </span>
+        ) : null;
+      });
+    }
+    if (!isValidElement(child)) return child;
+    const element = child as ReactElement<{ children?: ReactNode }>;
+    const before = seen.words;
+    if (element.props.children === undefined) return before <= upTo ? element : null;
+    const inside = reveal(element.props.children, upTo, seen, word);
+    // Nothing in it has been said yet, so neither has it: no empty paragraph, no bullet with no words.
+    const said = seen.words === before ? before <= upTo : before < upTo;
+    return said ? cloneElement(element, undefined, inside) : null;
+  });
+}
+
+const countWords = (node: ReactNode) => {
+  const seen = { words: 0 };
+  reveal(node, 0, seen, '');
+  return seen.words;
+};
+
+export interface CitationsContentProps extends ComponentProps<'div'> {
+  /** Brings the answer in a word at a time. The tray, dock, flip and notes wait for it. Default `false`. */
+  stream?: boolean;
+  /** About how long each word takes, in ms. Default `55`. */
+  wordDelay?: number;
+  /** Called when the last word is in. */
+  onStreamEnd?: () => void;
+}
 
 /** The answer, set as prose, so rendered Markdown can go straight in. */
-function CitationsContent({ className, render, ...props }: CitationsContentProps & RenderProp<'div'>) {
-  const { covered, pending } = useContext(BubbleContext);
-  return useRender({
+function CitationsContent({
+  stream = false,
+  wordDelay = 55,
+  onStreamEnd,
+  className,
+  children,
+  render,
+  ...props
+}: CitationsContentProps & RenderProp<'div'>) {
+  const { covered } = useContext(BubbleContext);
+  const { setWriting } = useCitations();
+  const slots = citationsVariants();
+  const [shown, setShown] = useState(0);
+  const total = useMemo(() => (stream ? countWords(children) : 0), [stream, children]);
+  const writing = stream && shown < total;
+  const ended = useRef(onStreamEnd);
+  ended.current = onStreamEnd;
+
+  useEffect(() => {
+    if (!writing) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setShown(total);
+      return;
+    }
+    // Uneven, as words come from a model: some in a run, some after a breath.
+    const beat = wordDelay * (0.45 + (Math.abs(Math.sin(shown * 12.9898) * 43758.5453) % 1.1));
+    const timer = setTimeout(() => setShown((count) => count + 1), shown === 0 ? 160 : beat);
+    return () => clearTimeout(timer);
+  }, [writing, shown, total, wordDelay]);
+  useEffect(() => {
+    if (stream && total > 0 && shown >= total) ended.current?.();
+  }, [stream, shown, total]);
+  useIsomorphicLayoutEffect(() => {
+    setWriting(writing);
+    return () => setWriting(false);
+  }, [writing, setWriting]);
+
+  // While it is arriving it is as tall as what has arrived, and grows a line at a time.
+  const text = useRef<HTMLDivElement>(null);
+  const [height, setHeight] = useState<number | undefined>(undefined);
+  useIsomorphicLayoutEffect(() => {
+    const node = text.current;
+    if (!node || !writing) return;
+    const read = () => setHeight(node.offsetHeight);
+    read();
+    const observer = new ResizeObserver(read);
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [writing]);
+
+  const body = useRender({
     defaultTagName: 'div',
     render,
+    ref: text,
     props: mergeProps(
       {
-        'data-slot': 'citations-content',
-        inert: covered || pending,
-        className: citationsVariants().content({ className: [(covered || pending) && 'opacity-0', className] }),
+        className: slots.content({ className }),
+        children: <>{writing ? reveal(children, shown, { words: 0 }, slots.word()) : children}</>,
       },
       props
     ),
   });
+  return (
+    <div
+      data-slot="citations-content"
+      aria-busy={writing || undefined}
+      inert={covered}
+      className={slots.contentBox({ className: covered ? 'opacity-0' : undefined })}
+      style={{ height: writing ? height : undefined }}
+    >
+      {body}
+    </div>
+  );
 }
 CitationsContent.displayName = 'Citations.Content';
 
@@ -534,7 +689,7 @@ export interface CitationsCitationProps extends Omit<ComponentProps<'a'>, 'child
   source?: string | readonly string[];
   /** The sources themselves, where there is no `Citations` round it to find them by id. */
   sources?: readonly CitationSource[];
-  /** How long the pointer rests on the chip before the card opens, in ms. Default `350`. */
+  /** How long the pointer rests on the chip before the card opens, in ms. Default `120`. */
   delay?: number;
 }
 
@@ -543,7 +698,7 @@ export interface CitationsCitationProps extends Omit<ComponentProps<'a'>, 'child
  * the sentence and opens a card with the passage; with several sources the
  * card pages through them.
  */
-function CitationsCitation({ source, sources: given, delay = 350, className, ...props }: CitationsCitationProps) {
+function CitationsCitation({ source, sources: given, delay = 120, className, ...props }: CitationsCitationProps) {
   const slots = citationsVariants();
   const citations = useCitations();
   const wanted = source === undefined ? [] : idsOf(source);
@@ -561,7 +716,7 @@ function CitationsCitation({ source, sources: given, delay = 350, className, ...
     <PreviewCard.Root onOpenChange={(open) => citations.setLit(open ? ids : [])}>
       <PreviewCard.Trigger
         delay={delay}
-        closeDelay={150}
+        closeDelay={80}
         {...linkOf(first)}
         data-slot="citations-citation"
         className={slots.citation({ className })}
@@ -594,7 +749,7 @@ const HEAD = 48;
 const ROW = 44;
 const MARK = 28;
 /** How much of each mark in the pile shows past the one over it. */
-const PILE = 17;
+const PILE = 23;
 const SHOWN = 4;
 
 /** The eased travel of a mark between the pile and its row. Down leads, across follows, so it swings. */
@@ -614,6 +769,8 @@ export interface CitationsTrayProps extends Omit<ComponentProps<'div'>, 'childre
   defaultOpen?: boolean;
   /** Called when it is pressed, or Escape puts it down. */
   onOpenChange?: (open: boolean) => void;
+  /** Shows it while the answer is still arriving, for marks that land as they are found. Default `false`. */
+  early?: boolean;
 }
 
 /**
@@ -626,17 +783,19 @@ function CitationsTray({
   open: openProp,
   defaultOpen = false,
   onOpenChange,
+  early = false,
   className,
   style,
   ...props
 }: CitationsTrayProps) {
   const slots = citationsVariants();
-  const { sources, counts, setLit } = useCitations();
-  const { setTray, pending } = useContext(BubbleContext);
+  const { sources, counts, setLit, writing } = useCitations();
+  const { setTray } = useContext(BubbleContext);
+  const waiting = writing && !early;
   const tray = useRef<HTMLDivElement>(null);
   const head = useRef<HTMLButtonElement>(null);
   const [inner, setInner] = useState(defaultOpen);
-  const open = (openProp ?? inner) && !pending;
+  const open = (openProp ?? inner) && !waiting;
   const [box, setBox] = useState({ width: 0, room: 0 });
   // No travel until the first measure, so nothing slides in from a corner on load.
   const [ready, setReady] = useState(false);
@@ -648,9 +807,27 @@ function CitationsTray({
     if (!next) setLit([]);
   };
 
-  // As tall as the rows need, or as tall as the answer it covers, whichever is more.
-  const needed = HEAD + sources.length * ROW + 8;
-  const height = open ? Math.max(needed, box.room) : HEAD;
+  // Risen, it is as tall as the answer it covers, and its rows scroll. Over a very short one it takes a row and a half.
+  const least = HEAD + ROW * 1.5;
+  const height = waiting ? 0 : open ? Math.max(least, box.room) : HEAD;
+  const scroller = useRef<HTMLDivElement>(null);
+  const layer = useRef<HTMLDivElement>(null);
+  const marks = useRef<HTMLDivElement>(null);
+  // The marks lie over the rows and not in them, so they are moved with the scroll by hand.
+  const onScroll = () => {
+    const by = scroller.current?.scrollTop ?? 0;
+    if (!marks.current || !layer.current) return;
+    marks.current.style.transition = 'none';
+    marks.current.style.transform = `translateY(${-by}px)`;
+    layer.current.style.clipPath = by > 0 ? `inset(${HEAD}px 0 0 0)` : '';
+  };
+  useEffect(() => {
+    if (open || !marks.current || !layer.current || !scroller.current) return;
+    marks.current.style.transition = 'transform 300ms ease';
+    marks.current.style.transform = '';
+    layer.current.style.clipPath = '';
+    scroller.current.scrollTop = 0;
+  }, [open]);
 
   useIsomorphicLayoutEffect(() => {
     const node = tray.current;
@@ -673,9 +850,9 @@ function CitationsTray({
   }, []);
 
   useIsomorphicLayoutEffect(() => {
-    setTray({ foot: HEAD, open, height: needed });
+    setTray({ foot: waiting ? 0 : HEAD, open, least });
     return () => setTray(null);
-  }, [open, needed, setTray]);
+  }, [open, waiting, least, setTray]);
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.key !== 'Escape' || !open) return;
@@ -694,7 +871,8 @@ function CitationsTray({
       ref={tray}
       data-slot="citations-tray"
       data-open={open ? '' : undefined}
-      className={slots.tray({ className: ['group/tray', className] })}
+      inert={waiting}
+      className={slots.tray({ className: ['group/tray', waiting && 'opacity-0', className] })}
       style={{ height, ...style }}
       onKeyDown={onKeyDown}
       {...props}
@@ -702,7 +880,6 @@ function CitationsTray({
       <button
         ref={head}
         type="button"
-        disabled={pending}
         aria-expanded={open}
         aria-controls={listId}
         onClick={() => setOpen(!open)}
@@ -719,7 +896,7 @@ function CitationsTray({
           </svg>
         </span>
       </button>
-      {more > 0 && !pending ? (
+      {more > 0 ? (
         <span
           aria-hidden="true"
           className={slots.trayMore({ className: open ? 'opacity-0' : undefined })}
@@ -729,71 +906,74 @@ function CitationsTray({
         </span>
       ) : null}
 
-      {box.width > 0
-        ? sources.map((source, index) => {
-            const piled = Math.min(index, shown - 1);
-            const x = open ? 18 : pileEnd - MARK - (shown - 1 - piled) * PILE;
-            const y = open ? HEAD + index * ROW + (ROW - MARK) / 2 : (HEAD - MARK) / 2;
-            const hidden = pending || (!open && index >= shown);
-            return (
-              <span
-                key={source.id}
-                aria-hidden="true"
-                className={slots.flyY()}
-                style={{
-                  transform: `translateY(${y}px)`,
-                  zIndex: 20 + index,
-                  ...(ready ? travel(index, open, 'y') : {}),
-                }}
-              >
-                <span
-                  className={slots.flyX({ className: 'rtl:[--flip:-1]' })}
-                  style={{
-                    transform: `translateX(calc(${x}px * var(--flip, 1)))`,
-                    ...(ready ? travel(index, open, 'x') : {}),
-                  }}
-                >
+      <div ref={layer} aria-hidden="true" className={slots.flyLayer()}>
+        <div ref={marks} className="absolute inset-0">
+          {box.width > 0
+            ? sources.map((source, index) => {
+                const piled = Math.min(index, shown - 1);
+                const x = open ? 18 : pileEnd - MARK - (shown - 1 - piled) * PILE;
+                const y = open ? HEAD + index * ROW + (ROW - MARK) / 2 : (HEAD - MARK) / 2;
+                const hidden = !open && index >= shown;
+                return (
                   <span
-                    className={slots.flyMark({
-                      className: [
-                        hidden && 'scale-50 opacity-0',
-                        !open &&
-                          !hidden &&
-                          'shadow-[0_0_0_2px_var(--background)] dark:shadow-[0_0_0_2px_color-mix(in_oklab,var(--background),white_5%)]',
-                      ],
-                    })}
+                    key={source.id}
+                    aria-hidden="true"
+                    className={slots.flyY()}
+                    style={{
+                      transform: `translateY(${y}px)`,
+                      zIndex: 20 + index,
+                      ...(ready ? travel(index, open, 'y') : {}),
+                    }}
                   >
-                    {glyphOf(source)}
+                    <span
+                      className={slots.flyX({ className: 'rtl:[--flip:-1]' })}
+                      style={{
+                        transform: `translateX(calc(${x}px * var(--flip, 1)))`,
+                        ...(ready ? travel(index, open, 'x') : {}),
+                      }}
+                    >
+                      <span
+                        className={slots.flyMark({
+                          className: [
+                            hidden && 'scale-50 opacity-0',
+                            !open &&
+                              !hidden &&
+                              'shadow-[0_0_0_1.5px_var(--background)] dark:shadow-[0_0_0_1.5px_color-mix(in_oklab,var(--background),white_5%)]',
+                          ],
+                        })}
+                      >
+                        {glyphOf(source)}
+                      </span>
+                    </span>
                   </span>
-                </span>
-              </span>
-            );
-          })
-        : null}
+                );
+              })
+            : null}
+        </div>
+      </div>
 
-      <ul id={listId} className={slots.trayList()} inert={!open} onMouseLeave={() => setLit([])}>
-        {sources.map((source, index) => (
-          <li key={source.id}>
-            <a
-              {...linkOf(source)}
-              tabIndex={source.url ? undefined : 0}
-              className={slots.row({ className: open ? undefined : '-translate-x-3 opacity-0 rtl:translate-x-3' })}
-              style={{
-                transitionDelay: open ? `${300 + index * 35}ms, ${300 + index * 35}ms, ${300 + index * 35}ms` : '0ms',
-              }}
+      <div ref={scroller} className={slots.trayScroll()} inert={!open} onScroll={onScroll}>
+        <ul id={listId} className={slots.trayList()} onMouseLeave={() => setLit([])}>
+          {sources.map((source, index) => (
+            <li
+              key={source.id}
+              className={slots.rowIn({ className: open ? undefined : '-translate-x-3 opacity-0 rtl:translate-x-3' })}
+              style={{ transitionDelay: open ? `${240 + index * 30}ms` : '0ms' }}
             >
-              <span className={slots.rowSite()}>{siteOf(source)}</span>
-              <span className={slots.rowTitle()}>{source.title}</span>
-              {counts[source.id] ? (
-                <span className={slots.rowEnd()}>
-                  {counts[source.id]}
-                  <span className="sr-only"> {counts[source.id] === 1 ? 'sentence' : 'sentences'}</span>
-                </span>
-              ) : null}
-            </a>
-          </li>
-        ))}
-      </ul>
+              <a {...linkOf(source)} tabIndex={source.url ? undefined : 0} className={slots.row()}>
+                <span className={slots.rowSite()}>{siteOf(source)}</span>
+                <span className={slots.rowTitle()}>{source.title}</span>
+                {counts[source.id] ? (
+                  <span className={slots.rowEnd()}>
+                    {counts[source.id]}
+                    <span className="sr-only"> {counts[source.id] === 1 ? 'sentence' : 'sentences'}</span>
+                  </span>
+                ) : null}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
     </div>
   );
 }
@@ -815,7 +995,7 @@ export interface CitationsDockProps extends Omit<ComponentProps<'div'>, 'childre
  */
 function CitationsDock({ label = 'Sources', className, ...props }: CitationsDockProps) {
   const slots = citationsVariants();
-  const { sources, setLit } = useCitations();
+  const { sources, setLit, writing } = useCitations();
   const [fanned, setFanned] = useState(false);
   const [at, setAt] = useState<number | null>(null);
   const leaving = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -836,7 +1016,13 @@ function CitationsDock({ label = 'Sources', className, ...props }: CitationsDock
   };
 
   return (
-    <div data-slot="citations-dock" className={slots.dock({ className })} {...props}>
+    <div
+      data-slot="citations-dock"
+      data-waiting={writing ? '' : undefined}
+      inert={writing}
+      className={slots.dock({ className })}
+      {...props}
+    >
       <ul
         aria-label={label}
         className={slots.dockBar()}
@@ -857,7 +1043,7 @@ function CitationsDock({ label = 'Sources', className, ...props }: CitationsDock
       >
         {sources.map((source, index) => {
           const away = at === null ? 9 : Math.abs(at - index);
-          const lift = away === 0 ? 1.34 : away === 1 ? 1.12 : 1;
+          const wide = away === 0 ? 38 : away === 1 ? 32 : MARK;
           return (
             <li key={source.id} className="h-full">
               <PreviewCard.Root
@@ -867,12 +1053,12 @@ function CitationsDock({ label = 'Sources', className, ...props }: CitationsDock
                 }}
               >
                 <PreviewCard.Trigger
-                  delay={180}
-                  closeDelay={120}
+                  delay={60}
+                  closeDelay={60}
                   {...linkOf(source)}
                   aria-label={`${siteOf(source)}: ${source.title}`}
                   className={slots.dockItem()}
-                  style={{ marginInlineStart: index === 0 ? 0 : fanned ? 8 : -10, zIndex: index }}
+                  style={{ marginInlineStart: index === 0 ? 0 : fanned ? 8 : -4, zIndex: index }}
                   onPointerEnter={(event) => {
                     if (event.pointerType !== 'mouse') return;
                     setAt(index);
@@ -893,7 +1079,7 @@ function CitationsDock({ label = 'Sources', className, ...props }: CitationsDock
                 >
                   <span
                     className={slots.dockMark()}
-                    style={{ scale: String(lift), translate: `0 ${away === 0 ? -3 : away === 1 ? -1 : 0}px` }}
+                    style={{ width: wide, height: wide, translate: `0 ${away === 0 ? -6 : away === 1 ? -2 : 0}px` }}
                   >
                     {glyphOf(source)}
                   </span>
@@ -947,7 +1133,7 @@ function CitationsFlip({
   ...props
 }: CitationsFlipProps) {
   const slots = citationsVariants();
-  const { sources, setLit } = useCitations();
+  const { sources, setLit, writing } = useCitations();
   const [inner, setInner] = useState(defaultFlipped);
   const flipped = flippedProp ?? inner;
   const front = useRef<HTMLButtonElement>(null);
@@ -972,24 +1158,28 @@ function CitationsFlip({
       <div className={slots.flipCard()} style={{ transform: `rotateY(${flipped ? -180 : 0}deg)` }}>
         <div inert={flipped} className={slots.bubble({ className: slots.flipFace() })}>
           {children}
-          <button ref={front} type="button" className={slots.flipFoot()} onClick={() => turn(true)}>
-            <span className="min-w-0 truncate">{label}</span>
-            <span aria-hidden="true" className={slots.flipMarks()}>
-              {sources.slice(0, SHOWN).map((source) => (
-                <span key={source.id} className={slots.flipMark()}>
-                  {glyphOf(source)}
+          <div data-waiting={writing ? '' : undefined} inert={writing} className={slots.flipFold()}>
+            <div className="-m-px min-h-0 overflow-hidden p-px">
+              <button ref={front} type="button" className={slots.flipFoot()} onClick={() => turn(true)}>
+                <span className="min-w-0 truncate">{label}</span>
+                <span aria-hidden="true" className={slots.flipMarks()}>
+                  {sources.slice(0, SHOWN).map((source) => (
+                    <span key={source.id} className={slots.flipMark()}>
+                      {glyphOf(source)}
+                    </span>
+                  ))}
                 </span>
-              ))}
-            </span>
-            <TurnGlyph />
-          </button>
+                <TurnGlyph />
+              </button>
+            </div>
+          </div>
         </div>
         <div inert={!flipped} className={slots.bubble({ className: [slots.flipFace(), slots.flipBack()] })}>
           <ol className={slots.flipList()}>
             {sources.map((source) => (
               <li key={source.id}>
                 <a {...linkOf(source)} tabIndex={source.url ? undefined : 0} className={slots.flipRow()}>
-                  <span aria-hidden="true" className={slots.flipMark({ className: 'ring-0 size-8 dark:ring-0' })}>
+                  <span aria-hidden="true" className={slots.flipMark({ className: 'size-8 ring-0 dark:ring-0' })}>
                     {glyphOf(source)}
                   </span>
                   <span className="flex min-w-0 flex-col">
@@ -1037,7 +1227,7 @@ export interface CitationsMarginProps extends ComponentProps<'div'> {}
  */
 function CitationsMargin({ className, children, ...props }: CitationsMarginProps) {
   const slots = citationsVariants();
-  const { sources, lit, setLit } = useCitations();
+  const { sources, lit, setLit, counts } = useCitations();
   const root = useRef<HTMLDivElement>(null);
   const bubble = useRef<HTMLDivElement>(null);
   const notes = useRef(new Map<string, HTMLElement>());
@@ -1049,6 +1239,11 @@ function CitationsMargin({ className, children, ...props }: CitationsMarginProps
   }>({ beside: false, width: 0, height: 0, places: {} });
 
   const key = sources.map((source) => source.id).join(' ');
+  // Which sentences are there to be noted yet.
+  const said = sources
+    .filter((source) => counts[source.id])
+    .map((source) => source.id)
+    .join(' ');
   useIsomorphicLayoutEffect(() => {
     const node = root.current;
     const text = bubble.current;
@@ -1089,7 +1284,7 @@ function CitationsMargin({ className, children, ...props }: CitationsMarginProps
     if (content) observer.observe(content);
     for (const note of notes.current.values()) observer.observe(note);
     return () => observer.disconnect();
-  }, [key, layout.beside]);
+  }, [key, said, layout.beside]);
 
   const { beside } = layout;
   return (
@@ -1138,7 +1333,8 @@ function CitationsMargin({ className, children, ...props }: CitationsMarginProps
               if (node) notes.current.set(source.id, node);
               else notes.current.delete(source.id);
             }}
-            className={beside ? 'absolute end-0' : undefined}
+            data-waiting={counts[source.id] ? undefined : ''}
+            className={slots.noteIn({ className: beside ? 'absolute end-0' : undefined })}
             style={
               beside
                 ? {

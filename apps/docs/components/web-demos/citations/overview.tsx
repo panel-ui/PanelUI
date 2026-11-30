@@ -47,42 +47,46 @@ const SOURCES: CitationSource[] = [
   },
 ];
 
-/** The orb's run before the answer is there: what it says, its shape, and how long it lasts. */
+/** What is done before there is an answer, and for how long. */
 const RUN: { state: ThinkingOrbsState; says: string; lasts: number }[] = [
-  { state: 'searching', says: 'Searching the web', lasts: 1900 },
-  { state: 'reading', says: 'Reading 3 pages', lasts: 1700 },
-  { state: 'done', says: 'Read 3 pages', lasts: 0 },
+  { state: 'searching', says: 'Searching the web', lasts: 1700 },
+  { state: 'reading', says: 'Reading 3 pages', lasts: 1600 },
 ];
 
+/** The step being done, and whether the answer has started. */
 function useRun() {
   const [at, setAt] = useState(0);
   useEffect(() => {
-    if (at >= RUN.length - 1) return;
+    if (at >= RUN.length) return;
     const timer = window.setTimeout(() => setAt(at + 1), RUN[at]!.lasts);
     return () => window.clearTimeout(timer);
   }, [at]);
-  return RUN[at]!;
+  return { step: RUN[Math.min(at, RUN.length - 1)]!, answering: at >= RUN.length };
 }
 
 export default function CitationsOverview() {
-  const step = useRun();
+  const { step, answering } = useRun();
   return (
     <Citations sources={SOURCES} className="max-w-lg">
-      <Citations.Status state={step.state}>{step.says}</Citations.Status>
-      <Citations.Bubble pending={step.state !== 'done'}>
-        <Citations.Content>
-          <p>
-            <Citations.Cite source="git">Rebase to keep a branch&apos;s history in one straight line.</Citations.Cite>{' '}
-            <Citations.Cite source="atlassian">
-              Merge when other people share the branch, because a merge changes nothing that is already there.
-            </Citations.Cite>{' '}
-            <Citations.Cite source={['github', 'git']}>
-              Once commits are pushed and somebody may have built on them, leave them as they are.
-            </Citations.Cite>
-          </p>
-        </Citations.Content>
-        <Citations.Tray>Taken from</Citations.Tray>
-      </Citations.Bubble>
+      <Citations.Status state={step.state} open={!answering}>
+        {step.says}
+      </Citations.Status>
+      {answering ? (
+        <Citations.Bubble>
+          <Citations.Content stream>
+            <p>
+              <Citations.Cite source="git">Rebase to keep a branch&apos;s history in one straight line.</Citations.Cite>{' '}
+              <Citations.Cite source="atlassian">
+                Merge when other people share the branch, because a merge changes nothing that is already there.
+              </Citations.Cite>{' '}
+              <Citations.Cite source={['github', 'git']}>
+                Once commits are pushed and somebody may have built on them, leave them as they are.
+              </Citations.Cite>
+            </p>
+          </Citations.Content>
+          <Citations.Tray>Taken from</Citations.Tray>
+        </Citations.Bubble>
+      ) : null}
     </Citations>
   );
 }

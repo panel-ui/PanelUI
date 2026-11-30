@@ -2,20 +2,21 @@
   "slug": "citations",
   "demo": "overview",
   "demoOptions": {
-    "height": 360
+    "height": 320,
+    "align": "start"
   },
-  "intro": "Use it for an assistant's answer that was taken from somewhere, so a reader can see who is being quoted and go and check. The sites' own marks sit at the foot of the bubble, and open into the list of pages.\n\nGive each source an `id` and wrap the sentences taken from it in `Citations.Cite`. Pointing at a source lights its sentences, and the row counts how many it backs.\n\nFor an answer with no sources, use [Message](/docs/web/components/message). `Message.Cite`, `Message.Citation` and `Message.Sources` are still there for a conversation that already uses them.\n\nThe component draws no logos. Give each source an `icon`, an `<img>` or an `<svg>` that fills a circle; without one it shows the site's first letter. The marks on this page are the sites' own, and an app needs the right to show them.",
-  "usage": "const sources = [\n  { id: 'git', site: 'Git', title: 'Pro Git: Rebasing', url: 'https://git-scm.com/book/en/v2/Git-Branching-Rebasing', icon: <GitLogo /> },\n  { id: 'mdn', site: 'MDN', title: 'View Transition API', url: 'https://developer.mozilla.org/en-US/docs/Web/API/View_Transition_API', icon: <MdnLogo /> },\n]\n\n<Citations sources={sources}>\n  <Citations.Bubble>\n    <Citations.Content>\n      <p>\n        <Citations.Cite source=\"git\">A rebased branch reads as one line.</Citations.Cite>\n      </p>\n    </Citations.Content>\n    <Citations.Tray>Taken from</Citations.Tray>\n  </Citations.Bubble>\n</Citations>",
+  "intro": "Use it for an assistant's answer that was taken from somewhere, so a reader can see who is being quoted and go and check. The sites' own marks sit at the foot of the bubble, and open into the list of pages.\n\n`stream` on `Citations.Content` brings the answer in a word at a time. `Citations.Status` says what is being done until then, and folds away when it starts.\n\nGive each source an `id` and wrap the sentences taken from it in `Citations.Cite`. Pointing at a source lights its sentences, and the row counts how many it backs.\n\nFor an answer with no sources, use [Message](/docs/web/components/message). `Message.Cite`, `Message.Citation` and `Message.Sources` are still there for a conversation that already uses them.\n\nThe component draws no logos. Give each source an `icon`, an `<img>` or an `<svg>` that fills a circle; without one it shows the site's first letter. The marks on this page are the sites' own, and an app needs the right to show them.",
+  "usage": "const sources = [\n  { id: 'git', site: 'Git', title: 'Pro Git: Rebasing', url: 'https://git-scm.com/book/en/v2/Git-Branching-Rebasing', icon: <GitLogo /> },\n  { id: 'mdn', site: 'MDN', title: 'View Transition API', url: 'https://developer.mozilla.org/en-US/docs/Web/API/View_Transition_API', icon: <MdnLogo /> },\n]\n\n<Citations sources={sources}>\n  <Citations.Bubble>\n    <Citations.Content stream>\n      <p>\n        <Citations.Cite source=\"git\">A rebased branch reads as one line.</Citations.Cite>\n      </p>\n    </Citations.Content>\n    <Citations.Tray>Taken from</Citations.Tray>\n  </Citations.Bubble>\n</Citations>",
   "anatomy": "<Citations>\n  <Citations.Status />\n  <Citations.Bubble>\n    <Citations.Content>\n      <Citations.Cite />\n      <Citations.Citation />\n    </Citations.Content>\n    <Citations.Tray />\n  </Citations.Bubble>\n  <Citations.Dock />\n</Citations>\n\n<Citations>\n  <Citations.Flip>\n    <Citations.Content />\n  </Citations.Flip>\n</Citations>\n\n<Citations>\n  <Citations.Margin>\n    <Citations.Content />\n  </Citations.Margin>\n</Citations>",
   "parts": {
-    "Status": "What is being done about the sources, as a [Thinking Orb](/docs/web/components/thinking-orbs) and a line. `state` is the orb's: `searching`, `reading`, `writing`, `done`.",
-    "Bubble": "The surface the answer is on. It grows when the tray needs more room than the answer takes. With `pending` on, lines stand in for the answer at its size, and the marks wait until it is there.",
-    "Content": "The answer, set as prose, so rendered Markdown can go straight in.",
+    "Status": "What is being done before there is an answer, as a [Thinking Orb](/docs/web/components/thinking-orbs) and a line. `state` is the orb's: `searching`, `reading`. Turn `open` off when the answer starts, and it folds away.",
+    "Bubble": "The surface the answer is on.",
+    "Content": "The answer, set as prose, so rendered Markdown can go straight in. `stream` brings it in a word at a time, and the tray, dock, flip and notes wait for the last one.",
     "Cite": "A sentence taken from a source. `source` is the source's `id`, or several. It is lit while its source is pointed at.",
     "Citation": "A chip after a sentence, with the site's mark and domain. Pointing at it or focusing it opens a card with the passage, and the card pages when `source` names several.",
-    "Tray": "A strip at the bubble's foot with the marks piled at its end. Pressed, it rises over the answer and each mark travels to its own row. Put it in the `Citations.Bubble`, after the content.",
+    "Tray": "A strip at the bubble's foot with the marks piled at its end. Pressed, it rises to the height of the answer, each mark travels to its own row, and the rows scroll when there are more than fit. `early` shows it while the answer is still arriving.",
     "Dock": "The marks in a pill on the bubble's lower edge, after the `Citations.Bubble`. They fan out when the pointer or focus comes to them, and each opens the passage it backs.",
-    "Flip": "A bubble with the answer on one side and the numbered sources on the other. It stands in for `Citations.Bubble`.",
+    "Flip": "A bubble with the answer on one side and the sources on the other, which scrolls when there are more than fit. It stands in for `Citations.Bubble`.",
     "Margin": "The answer with a note beside each sentence that has a source, joined to it by a hairline. It stands in for `Citations.Bubble`, and needs 560 pixels; with less, the notes go under the answer."
   },
   "extraImports": [],
@@ -24,32 +25,37 @@
       "title": "Chips in the text",
       "description": "Follow a sentence with a `Citations.Citation` naming its source. Point at a chip to light the sentence and read the passage. A chip with two sources pages between them.",
       "demo": "inline",
-      "height": 280
+      "height": 280,
+      "align": "start"
     },
     {
       "title": "A dock of marks",
       "description": "`Citations.Dock` hangs the marks on the bubble's edge, piled. Bring the pointer to it and they fan out; the one under the pointer lifts, its sentence lights and its passage opens above. On a touch screen the first press fans them out and the next opens one.",
       "demo": "dock",
-      "height": 320
+      "height": 300,
+      "align": "start"
     },
     {
       "title": "Turning it over",
       "description": "`Citations.Flip` keeps the answer on one side and the list on the other. Use it where the answer is short and the sources are worth a look of their own. Escape turns it back.",
       "demo": "flip",
-      "height": 340
+      "height": 320,
+      "align": "start"
     },
     {
       "title": "Notes in the margin",
       "description": "`Citations.Margin` sets each source's `quote` beside the sentence it backs. Point at either and both light. Use it where the answer will be checked line by line. With less than 560 pixels the notes go under it.",
       "demo": "margin",
-      "height": 320
+      "height": 380,
+      "align": "start"
     },
     {
       "title": "As sources are found",
-      "description": "Add to `sources` as they arrive and each mark drops onto the pile. The tray can be opened at any point. Past four marks, the rest are a count.",
+      "description": "Add to `sources` as they arrive and each mark drops onto the pile. `early` on the tray shows it before there is an answer. Past four marks, the rest are a count, and opened over a short answer the rows scroll.",
       "demo": "streaming",
-      "height": 340
+      "height": 340,
+      "align": "start"
     }
   ],
-  "notes": "### Accessibility\n\nThe tray's button says how many sources there are and which sites they are from, and whether it is open. While it is open the answer under it is out of the tab order, and while it is closed its rows are. Escape closes it and puts focus back on the button. The marks are decoration, and every row is a link.\n\nA chip is a link named \"Source:\" and the titles. Its card opens on focus as well as on hover.\n\n### Reduced motion\n\nWith reduced motion turned on, the tray, the marks and the flip change at once.\n\n### Quoting\n\n`kind` says what the passage is: \"Exact quote\" for the site's own words, \"Summary\" for yours. In `quote`, words inside `<mark>` are set in the text's colour and the rest muted, so the part the sentence relies on stands out.\n\n### Your own layout\n\n`useCitations` returns the sources, which of them are lit and a function to light them, for a part of your own inside `Citations`. `CitationsProvider` is the lighting without the layout."
+  "notes": "### Accessibility\n\nThe tray's button says how many sources there are and which sites they are from, and whether it is open. While it is open the answer under it is out of the tab order, and while it is closed its rows are. Escape closes it and puts focus back on the button. The marks are decoration, and every row is a link.\n\nA chip is a link named \"Source:\" and the titles. Its card opens on focus as well as on hover.\n\n### Reduced motion\n\nWith reduced motion turned on, the tray, the marks and the flip change at once, and a streamed answer arrives whole.\n\n### Streaming\n\n`stream` plays back an answer that is already whole. For one still coming from a model, leave it off and render the text as it arrives; the content grows with it.\n\nThe content is marked busy until the last word, so a screen reader reads it once.\n\n### Quoting\n\n`kind` says what the passage is: \"Exact quote\" for the site's own words, \"Summary\" for yours. In `quote`, words inside `<mark>` are set in the text's colour and the rest muted, so the part the sentence relies on stands out.\n\n### Your own layout\n\n`useCitations` returns the sources, which of them are lit and a function to light them, for a part of your own inside `Citations`. `CitationsProvider` is the lighting without the layout."
 }

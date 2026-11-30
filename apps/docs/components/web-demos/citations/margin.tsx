@@ -1,74 +1,94 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { NodeLogo, TypeScriptLogo } from '@/components/site-logos';
+import { MdnLogo, ReactLogo } from '@/components/site-logos';
 import { Citations, type CitationSource } from 'panelui-web/citations';
 import type { ThinkingOrbsState } from 'panelui-web/thinking-orbs';
 
 const SOURCES: CitationSource[] = [
   {
-    id: 'node',
-    site: 'Node.js',
-    title: 'Modules: TypeScript',
-    url: 'https://nodejs.org/api/typescript.html',
-    icon: <NodeLogo />,
+    id: 'need',
+    site: 'React',
+    title: 'You Might Not Need an Effect',
+    url: 'https://react.dev/learn/you-might-not-need-an-effect',
+    icon: <ReactLogo />,
     quote: (
       <>
-        TypeScript syntax is <mark>replaced with whitespace</mark>, and no type checking is done.
+        What can be worked out from props or state is <mark>calculated during rendering</mark>.
       </>
     ),
   },
   {
-    id: 'typescript',
-    site: 'TypeScript',
-    title: 'TypeScript 5.8',
-    url: 'https://www.typescriptlang.org/docs/handbook/release-notes/typescript-5-8.html',
-    icon: <TypeScriptLogo />,
+    id: 'effect',
+    site: 'React reference',
+    title: 'useEffect',
+    url: 'https://react.dev/reference/react/useEffect',
+    icon: <ReactLogo />,
     quote: (
       <>
-        <mark>erasableSyntaxOnly</mark> reports constructs that have behaviour at run time.
+        After a change, React runs <mark>the cleanup with the old values</mark> first.
+      </>
+    ),
+  },
+  {
+    id: 'abort',
+    site: 'MDN',
+    title: 'AbortController',
+    url: 'https://developer.mozilla.org/en-US/docs/Web/API/AbortController',
+    icon: <MdnLogo />,
+    quote: (
+      <>
+        <mark>abort()</mark> stops a fetch before it has finished.
       </>
     ),
   },
 ];
 
-/** The orb's run before the answer is there: what it says, its shape, and how long it lasts. */
+/** What is done before there is an answer, and for how long. */
 const RUN: { state: ThinkingOrbsState; says: string; lasts: number }[] = [
-  { state: 'reading', says: 'Reading the release notes', lasts: 2000 },
-  { state: 'writing', says: 'Writing it up', lasts: 1500 },
-  { state: 'done', says: '2 sources', lasts: 0 },
+  { state: 'searching', says: 'Looking through the docs', lasts: 1600 },
+  { state: 'reading', says: 'Reading 3 pages', lasts: 1500 },
 ];
 
+/** The step being done, and whether the answer has started. */
 function useRun() {
   const [at, setAt] = useState(0);
   useEffect(() => {
-    if (at >= RUN.length - 1) return;
+    if (at >= RUN.length) return;
     const timer = window.setTimeout(() => setAt(at + 1), RUN[at]!.lasts);
     return () => window.clearTimeout(timer);
   }, [at]);
-  return RUN[at]!;
+  return { step: RUN[Math.min(at, RUN.length - 1)]!, answering: at >= RUN.length };
 }
 
 export default function CitationsMargin() {
-  const step = useRun();
+  const { step, answering } = useRun();
   return (
     <Citations sources={SOURCES} className="max-w-2xl">
-      <Citations.Status state={step.state}>{step.says}</Citations.Status>
-      <Citations.Margin>
-        <Citations.Content>
-          <p>
-            <Citations.Cite source="node">
-              Node runs a .ts file by blanking out its types, without checking them.
-            </Citations.Cite>{' '}
-            So keep the type check as a step of its own.
-          </p>
-          <p>
-            <Citations.Cite source="typescript">
-              Turn on erasableSyntaxOnly to be told about enums and the like before Node is.
-            </Citations.Cite>
-          </p>
-        </Citations.Content>
-      </Citations.Margin>
+      <Citations.Status state={step.state} open={!answering}>
+        {step.says}
+      </Citations.Status>
+      {answering ? (
+        <Citations.Margin>
+          <Citations.Content stream>
+            <p>
+              <Citations.Cite source="need">
+                A value that follows from props needs no effect. Work it out as you render.
+              </Citations.Cite>
+            </p>
+            <p>
+              <Citations.Cite source="effect">
+                When you do need one, return a cleanup: React runs it before the next.
+              </Citations.Cite>
+            </p>
+            <p>
+              <Citations.Cite source="abort">
+                For a fetch, let that cleanup abort the request it started.
+              </Citations.Cite>
+            </p>
+          </Citations.Content>
+        </Citations.Margin>
+      ) : null}
     </Citations>
   );
 }

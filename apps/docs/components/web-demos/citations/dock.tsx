@@ -48,44 +48,50 @@ const SOURCES: CitationSource[] = [
   },
 ];
 
-/** The orb's run before the answer is there: what it says, its shape, and how long it lasts. */
+/** What is done before there is an answer, and for how long. */
 const RUN: { state: ThinkingOrbsState; says: string; lasts: number }[] = [
-  { state: 'searching', says: 'Looking for the paper', lasts: 1800 },
-  { state: 'reading', says: 'Reading the abstract', lasts: 1600 },
-  { state: 'done', says: 'Found 3 sources', lasts: 0 },
+  { state: 'searching', says: 'Looking for the paper', lasts: 1700 },
+  { state: 'reading', says: 'Reading the abstract', lasts: 1500 },
 ];
 
+/** The step being done, and whether the answer has started. */
 function useRun() {
   const [at, setAt] = useState(0);
   useEffect(() => {
-    if (at >= RUN.length - 1) return;
+    if (at >= RUN.length) return;
     const timer = window.setTimeout(() => setAt(at + 1), RUN[at]!.lasts);
     return () => window.clearTimeout(timer);
   }, [at]);
-  return RUN[at]!;
+  return { step: RUN[Math.min(at, RUN.length - 1)]!, answering: at >= RUN.length };
 }
 
 export default function CitationsDock() {
-  const step = useRun();
+  const { step, answering } = useRun();
   return (
     <Citations sources={SOURCES} className="max-w-lg">
-      <Citations.Status state={step.state}>{step.says}</Citations.Status>
-      <div>
-        <Citations.Bubble pending={step.state !== 'done'}>
-          <Citations.Content className="pb-8">
-            <p>
-              <Citations.Cite source="arxiv">The 2017 paper dropped recurrence and kept only attention.</Citations.Cite>{' '}
-              <Citations.Cite source="wikipedia">
-                That is what lets training run across a whole sequence at once.
-              </Citations.Cite>{' '}
-              <Citations.Cite source="github">
-                Its first library is still online, but is deprecated in favour of Trax.
-              </Citations.Cite>
-            </p>
-          </Citations.Content>
-        </Citations.Bubble>
-        <Citations.Dock />
-      </div>
+      <Citations.Status state={step.state} open={!answering}>
+        {step.says}
+      </Citations.Status>
+      {answering ? (
+        <div>
+          <Citations.Bubble>
+            <Citations.Content stream className="pb-8">
+              <p>
+                <Citations.Cite source="arxiv">
+                  The 2017 paper dropped recurrence and kept only attention.
+                </Citations.Cite>{' '}
+                <Citations.Cite source="wikipedia">
+                  That is what lets training run across a whole sequence at once.
+                </Citations.Cite>{' '}
+                <Citations.Cite source="github">
+                  Its first library is still online, but is deprecated in favour of Trax.
+                </Citations.Cite>
+              </p>
+            </Citations.Content>
+          </Citations.Bubble>
+          <Citations.Dock />
+        </div>
+      ) : null}
     </Citations>
   );
 }

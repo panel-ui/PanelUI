@@ -35,40 +35,46 @@ const SOURCES: CitationSource[] = [
   },
 ];
 
-/** The orb's run before the answer is there: what it says, its shape, and how long it lasts. */
+/** What is done before there is an answer, and for how long. */
 const RUN: { state: ThinkingOrbsState; says: string; lasts: number }[] = [
-  { state: 'thinking', says: 'Working out the question', lasts: 1400 },
-  { state: 'searching', says: 'Searching the docs', lasts: 1700 },
-  { state: 'done', says: '2 sources', lasts: 0 },
+  { state: 'thinking', says: 'Working out the question', lasts: 1300 },
+  { state: 'searching', says: 'Searching the docs', lasts: 1600 },
 ];
 
+/** The step being done, and whether the answer has started. */
 function useRun() {
   const [at, setAt] = useState(0);
   useEffect(() => {
-    if (at >= RUN.length - 1) return;
+    if (at >= RUN.length) return;
     const timer = window.setTimeout(() => setAt(at + 1), RUN[at]!.lasts);
     return () => window.clearTimeout(timer);
   }, [at]);
-  return RUN[at]!;
+  return { step: RUN[Math.min(at, RUN.length - 1)]!, answering: at >= RUN.length };
 }
 
 export default function CitationsInline() {
-  const step = useRun();
+  const { step, answering } = useRun();
   return (
     <Citations sources={SOURCES} className="max-w-lg">
-      <Citations.Status state={step.state}>{step.says}</Citations.Status>
-      <Citations.Bubble pending={step.state !== 'done'}>
-        <Citations.Content>
-          <p>
-            <Citations.Cite source="mdn">
-              Call <code>document.startViewTransition()</code> with a function that changes the page
-            </Citations.Cite>
-            <Citations.Citation source="mdn" />, and the browser animates between the two states.{' '}
-            <Citations.Cite source="chrome">The motion is CSS, and it works in Chrome from version 111</Citations.Cite>
-            <Citations.Citation source={['chrome', 'mdn']} />.
-          </p>
-        </Citations.Content>
-      </Citations.Bubble>
+      <Citations.Status state={step.state} open={!answering}>
+        {step.says}
+      </Citations.Status>
+      {answering ? (
+        <Citations.Bubble>
+          <Citations.Content stream>
+            <p>
+              <Citations.Cite source="mdn">
+                Call <code>document.startViewTransition()</code> with a function that changes the page
+              </Citations.Cite>
+              <Citations.Citation source="mdn" />, and the browser animates between the two states.{' '}
+              <Citations.Cite source="chrome">
+                The motion is CSS, and it works in Chrome from version 111
+              </Citations.Cite>
+              <Citations.Citation source={['chrome', 'mdn']} />.
+            </p>
+          </Citations.Content>
+        </Citations.Bubble>
+      ) : null}
     </Citations>
   );
 }

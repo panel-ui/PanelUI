@@ -57,6 +57,12 @@
       "height": 200
     },
     {
+      "title": "Effort with the rail",
+      "description": "The same footer under the `rail` layout, where it runs the whole width, beneath the providers as well as the models. Gemini 3 Flash takes no effort level, so choosing it greys the control out.",
+      "demo": "rail-effort",
+      "height": 200
+    },
+    {
       "title": "Controlled",
       "description": "`value` with `onValueChange`, and `favorites` with `onFavoritesChange`, hold the choice and the stars outside the picker, to keep them in a user's settings.",
       "demo": "controlled",

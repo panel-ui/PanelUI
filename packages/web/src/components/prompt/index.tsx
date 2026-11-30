@@ -187,8 +187,8 @@ const promptVariants = tv({
       'inline-flex h-6 shrink-0 items-center gap-1.5 rounded-md bg-foreground/[0.05] px-2 text-xs font-medium text-muted-foreground [&_svg]:size-3.5',
     /*
      * The timeline. Columns, measured from the row's start: the mark is
-     * centred at 17px, the icon starts at 36px, and a step's text starts
-     * there too, with its dot at 27px, between the two.
+     * centred at 17px and the icon starts at 36px. A step's dot is at 27px,
+     * and its text stands clear of it, at 44px.
      */
     tlTask: [
       'relative flex flex-col text-sm',
@@ -214,16 +214,18 @@ const promptVariants = tv({
       'inline-flex h-6 items-center gap-1 rounded-md bg-warning/12 px-2 text-xs font-medium text-warning-foreground [&_svg]:size-3',
     tlStepsFold:
       'relative grid transition-[grid-template-rows,opacity] duration-300 ease-[cubic-bezier(0.2,0,0,1)] motion-reduce:transition-none',
-    tlSteps: 'flex flex-col ps-[36px] pe-2 pt-0.5 pb-1',
+    tlSteps: 'flex flex-col ps-[44px] pe-2 pt-0.5 pb-1',
     tlStep: 'relative flex h-7 items-center text-[0.8125rem] text-muted-foreground',
     // A step that added or removed something is set on a tint of its own,
     // green or red, reaching back under its dot.
     tlStepChange:
-      "before:absolute before:inset-y-0.5 before:-start-1.5 before:-end-1.5 before:rounded-md before:content-[''] [&>*:not([aria-hidden])]:relative",
+      "before:absolute before:inset-y-0.5 before:-start-2 before:-end-1.5 before:rounded-md before:content-[''] [&>*:not([aria-hidden])]:relative",
     tlStepCount: 'tabular-nums',
-    tlStepDot: 'absolute -start-[12px] top-1/2 size-[7px] -translate-y-1/2 rounded-full bg-muted-foreground/55',
+    // Opaque, and ringed in the band's own colour, so the rail stops at a dot and does not show through it.
+    tlStepDot:
+      'absolute -start-[20px] top-1/2 size-[7px] -translate-y-1/2 rounded-full bg-[color-mix(in_oklab,var(--muted-foreground)_70%,var(--muted))] ring-[2.5px] ring-muted',
     tlStepCurrent:
-      'absolute -start-[14.5px] top-1/2 flex size-3 -translate-y-1/2 items-center justify-center rounded-full bg-info/20 after:size-1.5 after:rounded-full after:bg-info after:content-[""]',
+      'absolute -start-[22.5px] top-1/2 flex size-3 -translate-y-1/2 items-center justify-center rounded-full bg-[color-mix(in_oklab,var(--info)_24%,var(--muted))] ring-2 ring-muted after:size-1.5 after:rounded-full after:bg-info after:content-[""]',
     tlStepMeta: 'ms-auto shrink-0 ps-3 text-xs tabular-nums text-muted-foreground/80',
     approval: 'basis-full flex flex-col gap-2 py-1 text-[0.8125rem] leading-snug text-muted-foreground',
     approvalActions: 'flex items-center justify-end gap-1',

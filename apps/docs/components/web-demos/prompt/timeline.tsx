@@ -2,7 +2,6 @@
 
 import {
   BookOpen01Icon,
-  BotIcon,
   GitCompareIcon,
   Rocket01Icon,
   Search01Icon,
@@ -163,12 +162,6 @@ export default function PromptTimeline() {
           defaultExpanded
           model="Opus 5.5"
           title={title}
-          badge={
-            <>
-              <HugeiconsIcon icon={BotIcon} />
-              Ops agent
-            </>
-          }
         >
           {TASKS.map((item, index) => {
             const status = statusOf(index);

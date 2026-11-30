@@ -1,0 +1,776 @@
+---
+title: Citations
+description: An answer with the sites it was taken from at its foot, as their own marks that open into a list.
+status: new
+---
+
+<ComponentPreview name="citations/overview" height={360}>
+
+```tsx lineNumbers
+'use client';
+
+import { useEffect, useState } from 'react';
+import { AtlassianLogo, GitHubLogo, GitLogo } from '@/components/site-logos';
+import { Citations, type CitationSource } from '@/components/panelui/citations';
+import type { ThinkingOrbsState } from '@/components/panelui/thinking-orbs';
+
+const SOURCES: CitationSource[] = [
+  {
+    id: 'git',
+    site: 'Git',
+    title: 'Pro Git: Rebasing',
+    url: 'https://git-scm.com/book/en/v2/Git-Branching-Rebasing',
+    icon: <GitLogo />,
+    kind: 'Summary',
+    quote: (
+      <>
+        The result is the same either way, but a rebased branch <mark>reads as a linear history</mark>.
+      </>
+    ),
+  },
+  {
+    id: 'atlassian',
+    site: 'Atlassian',
+    title: 'Merging vs. rebasing',
+    url: 'https://www.atlassian.com/git/tutorials/merging-vs-rebasing',
+    icon: <AtlassianLogo />,
+    kind: 'Summary',
+    quote: (
+      <>
+        A merge is <mark>non-destructive</mark>: the existing branches are left as they are.
+      </>
+    ),
+  },
+  {
+    id: 'github',
+    site: 'GitHub Docs',
+    title: 'About Git rebase',
+    url: 'https://docs.github.com/en/get-started/using-git/about-git-rebase',
+    icon: <GitHubLogo />,
+    kind: 'Summary',
+    quote: (
+      <>
+        Rebasing commits you have <mark>already pushed</mark> makes things difficult for everyone else using them.
+      </>
+    ),
+  },
+];
+
+/** The orb's run before the answer is there: what it says, its shape, and how long it lasts. */
+const RUN: { state: ThinkingOrbsState; says: string; lasts: number }[] = [
+  { state: 'searching', says: 'Searching the web', lasts: 1900 },
+  { state: 'reading', says: 'Reading 3 pages', lasts: 1700 },
+  { state: 'done', says: 'Read 3 pages', lasts: 0 },
+];
+
+function useRun() {
+  const [at, setAt] = useState(0);
+  useEffect(() => {
+    if (at >= RUN.length - 1) return;
+    const timer = window.setTimeout(() => setAt(at + 1), RUN[at]!.lasts);
+    return () => window.clearTimeout(timer);
+  }, [at]);
+  return RUN[at]!;
+}
+
+export default function CitationsOverview() {
+  const step = useRun();
+  return (
+    <Citations sources={SOURCES} className="max-w-lg">
+      <Citations.Status state={step.state}>{step.says}</Citations.Status>
+      <Citations.Bubble pending={step.state !== 'done'}>
+        <Citations.Content>
+          <p>
+            <Citations.Cite source="git">Rebase to keep a branch&apos;s history in one straight line.</Citations.Cite>{' '}
+            <Citations.Cite source="atlassian">
+              Merge when other people share the branch, because a merge changes nothing that is already there.
+            </Citations.Cite>{' '}
+            <Citations.Cite source={['github', 'git']}>
+              Once commits are pushed and somebody may have built on them, leave them as they are.
+            </Citations.Cite>
+          </p>
+        </Citations.Content>
+        <Citations.Tray>Taken from</Citations.Tray>
+      </Citations.Bubble>
+    </Citations>
+  );
+}
+```
+
+</ComponentPreview>
+
+Use it for an assistant's answer that was taken from somewhere, so a reader can see who is being quoted and go and check. The sites' own marks sit at the foot of the bubble, and open into the list of pages.
+
+Give each source an `id` and wrap the sentences taken from it in `Citations.Cite`. Pointing at a source lights its sentences, and the row counts how many it backs.
+
+For an answer with no sources, use [Message](/docs/web/components/message). `Message.Cite`, `Message.Citation` and `Message.Sources` are still there for a conversation that already uses them.
+
+The component draws no logos. Give each source an `icon`, an `<img>` or an `<svg>` that fills a circle; without one it shows the site's first letter. The marks on this page are the sites' own, and an app needs the right to show them.
+
+## Installation
+
+<Tabs items={['CLI', 'npm', 'Manual']}>
+
+<Tab value="CLI">
+
+<InstallTabs kind="dlx" packages="shadcn@latest add https://panelui.dev/r/web/citations.json" />
+
+The source is copied into `components/panelui/`, where you can edit it.
+
+</Tab>
+
+<Tab value="npm">
+
+<InstallTabs kind="add" packages="panelui-web" />
+
+Import from `panelui-web/citations` instead of `@/components/panelui/citations`. Tailwind needs one line to read the package's classes, which is on the [installation page](/docs/web/installation#from-npm).
+
+</Tab>
+
+<Tab value="Manual">
+
+<Steps>
+
+<Step>
+
+Install the packages it uses:
+
+<InstallTabs kind="add" packages="@base-ui/react tailwind-variants" />
+
+</Step>
+
+<Step>
+
+Add the component it is built on: [Thinking Orbs](/docs/web/components/thinking-orbs).
+
+</Step>
+
+<Step>
+
+Copy the source into `components/panelui/citations.tsx`:
+
+<RegistrySource name="citations" />
+
+</Step>
+
+</Steps>
+
+</Tab>
+
+</Tabs>
+
+## Usage
+
+```tsx
+import { Citations } from "@/components/panelui/citations"
+```
+
+```tsx
+const sources = [
+  { id: 'git', site: 'Git', title: 'Pro Git: Rebasing', url: 'https://git-scm.com/book/en/v2/Git-Branching-Rebasing', icon: <GitLogo /> },
+  { id: 'mdn', site: 'MDN', title: 'View Transition API', url: 'https://developer.mozilla.org/en-US/docs/Web/API/View_Transition_API', icon: <MdnLogo /> },
+]
+
+<Citations sources={sources}>
+  <Citations.Bubble>
+    <Citations.Content>
+      <p>
+        <Citations.Cite source="git">A rebased branch reads as one line.</Citations.Cite>
+      </p>
+    </Citations.Content>
+    <Citations.Tray>Taken from</Citations.Tray>
+  </Citations.Bubble>
+</Citations>
+```
+
+## Composition
+
+```tsx
+<Citations>
+  <Citations.Status />
+  <Citations.Bubble>
+    <Citations.Content>
+      <Citations.Cite />
+      <Citations.Citation />
+    </Citations.Content>
+    <Citations.Tray />
+  </Citations.Bubble>
+  <Citations.Dock />
+</Citations>
+
+<Citations>
+  <Citations.Flip>
+    <Citations.Content />
+  </Citations.Flip>
+</Citations>
+
+<Citations>
+  <Citations.Margin>
+    <Citations.Content />
+  </Citations.Margin>
+</Citations>
+```
+
+- **`Citations.Status`** — What is being done about the sources, as a [Thinking Orb](/docs/web/components/thinking-orbs) and a line. `state` is the orb's: `searching`, `reading`, `writing`, `done`.
+- **`Citations.Bubble`** — The surface the answer is on. It grows when the tray needs more room than the answer takes. With `pending` on, lines stand in for the answer at its size, and the marks wait until it is there.
+- **`Citations.Content`** — The answer, set as prose, so rendered Markdown can go straight in.
+- **`Citations.Cite`** — A sentence taken from a source. `source` is the source's `id`, or several. It is lit while its source is pointed at.
+- **`Citations.Citation`** — A chip after a sentence, with the site's mark and domain. Pointing at it or focusing it opens a card with the passage, and the card pages when `source` names several.
+- **`Citations.Tray`** — A strip at the bubble's foot with the marks piled at its end. Pressed, it rises over the answer and each mark travels to its own row. Put it in the `Citations.Bubble`, after the content.
+- **`Citations.Dock`** — The marks in a pill on the bubble's lower edge, after the `Citations.Bubble`. They fan out when the pointer or focus comes to them, and each opens the passage it backs.
+- **`Citations.Flip`** — A bubble with the answer on one side and the numbered sources on the other. It stands in for `Citations.Bubble`.
+- **`Citations.Margin`** — The answer with a note beside each sentence that has a source, joined to it by a hairline. It stands in for `Citations.Bubble`, and needs 560 pixels; with less, the notes go under the answer.
+
+## Examples
+
+### Chips in the text
+
+Follow a sentence with a `Citations.Citation` naming its source. Point at a chip to light the sentence and read the passage. A chip with two sources pages between them.
+
+<ComponentPreview name="citations/inline" height={280}>
+
+```tsx lineNumbers
+'use client';
+
+import { useEffect, useState } from 'react';
+import { ChromeLogo, MdnLogo } from '@/components/site-logos';
+import { Citations, type CitationSource } from '@/components/panelui/citations';
+import type { ThinkingOrbsState } from '@/components/panelui/thinking-orbs';
+
+const SOURCES: CitationSource[] = [
+  {
+    id: 'mdn',
+    site: 'MDN',
+    title: 'View Transition API',
+    url: 'https://developer.mozilla.org/en-US/docs/Web/API/View_Transition_API',
+    icon: <MdnLogo />,
+    kind: 'Summary',
+    quote: (
+      <>
+        <mark>document.startViewTransition()</mark> starts a transition within one page and returns an object that
+        stands for it.
+      </>
+    ),
+  },
+  {
+    id: 'chrome',
+    site: 'Chrome for Developers',
+    title: 'Smooth transitions with the View Transition API',
+    url: 'https://developer.chrome.com/docs/web-platform/view-transitions',
+    icon: <ChromeLogo />,
+    kind: 'Summary',
+    quote: (
+      <>
+        Transitions within one document are supported <mark>from Chrome 111</mark>, and are driven by CSS animations.
+      </>
+    ),
+  },
+];
+
+/** The orb's run before the answer is there: what it says, its shape, and how long it lasts. */
+const RUN: { state: ThinkingOrbsState; says: string; lasts: number }[] = [
+  { state: 'thinking', says: 'Working out the question', lasts: 1400 },
+  { state: 'searching', says: 'Searching the docs', lasts: 1700 },
+  { state: 'done', says: '2 sources', lasts: 0 },
+];
+
+function useRun() {
+  const [at, setAt] = useState(0);
+  useEffect(() => {
+    if (at >= RUN.length - 1) return;
+    const timer = window.setTimeout(() => setAt(at + 1), RUN[at]!.lasts);
+    return () => window.clearTimeout(timer);
+  }, [at]);
+  return RUN[at]!;
+}
+
+export default function CitationsInline() {
+  const step = useRun();
+  return (
+    <Citations sources={SOURCES} className="max-w-lg">
+      <Citations.Status state={step.state}>{step.says}</Citations.Status>
+      <Citations.Bubble pending={step.state !== 'done'}>
+        <Citations.Content>
+          <p>
+            <Citations.Cite source="mdn">
+              Call <code>document.startViewTransition()</code> with a function that changes the page
+            </Citations.Cite>
+            <Citations.Citation source="mdn" />, and the browser animates between the two states.{' '}
+            <Citations.Cite source="chrome">The motion is CSS, and it works in Chrome from version 111</Citations.Cite>
+            <Citations.Citation source={['chrome', 'mdn']} />.
+          </p>
+        </Citations.Content>
+      </Citations.Bubble>
+    </Citations>
+  );
+}
+```
+
+</ComponentPreview>
+
+### A dock of marks
+
+`Citations.Dock` hangs the marks on the bubble's edge, piled. Bring the pointer to it and they fan out; the one under the pointer lifts, its sentence lights and its passage opens above. On a touch screen the first press fans them out and the next opens one.
+
+<ComponentPreview name="citations/dock" height={320}>
+
+```tsx lineNumbers
+'use client';
+
+import { useEffect, useState } from 'react';
+import { ArxivLogo, GitHubLogo, WikipediaLogo } from '@/components/site-logos';
+import { Citations, type CitationSource } from '@/components/panelui/citations';
+import type { ThinkingOrbsState } from '@/components/panelui/thinking-orbs';
+
+const SOURCES: CitationSource[] = [
+  {
+    id: 'arxiv',
+    site: 'arXiv',
+    title: 'Attention Is All You Need',
+    url: 'https://arxiv.org/abs/1706.03762',
+    icon: <ArxivLogo />,
+    kind: 'Summary',
+    quote: (
+      <>
+        The Transformer is built on attention alone, <mark>without recurrence or convolutions</mark>, and trains in far
+        less time.
+      </>
+    ),
+  },
+  {
+    id: 'wikipedia',
+    site: 'Wikipedia',
+    title: 'Transformer (deep learning)',
+    url: 'https://en.wikipedia.org/wiki/Transformer_(deep_learning)',
+    icon: <WikipediaLogo />,
+    kind: 'Summary',
+    quote: (
+      <>
+        Because tokens are not processed one at a time, training can be <mark>parallelised across the sequence</mark>.
+      </>
+    ),
+  },
+  {
+    id: 'github',
+    site: 'GitHub',
+    title: 'tensorflow/tensor2tensor',
+    url: 'https://github.com/tensorflow/tensor2tensor',
+    icon: <GitHubLogo />,
+    kind: 'Summary',
+    quote: (
+      <>
+        The library is <mark>now deprecated</mark>, and points its users to its successor, Trax.
+      </>
+    ),
+  },
+];
+
+/** The orb's run before the answer is there: what it says, its shape, and how long it lasts. */
+const RUN: { state: ThinkingOrbsState; says: string; lasts: number }[] = [
+  { state: 'searching', says: 'Looking for the paper', lasts: 1800 },
+  { state: 'reading', says: 'Reading the abstract', lasts: 1600 },
+  { state: 'done', says: 'Found 3 sources', lasts: 0 },
+];
+
+function useRun() {
+  const [at, setAt] = useState(0);
+  useEffect(() => {
+    if (at >= RUN.length - 1) return;
+    const timer = window.setTimeout(() => setAt(at + 1), RUN[at]!.lasts);
+    return () => window.clearTimeout(timer);
+  }, [at]);
+  return RUN[at]!;
+}
+
+export default function CitationsDock() {
+  const step = useRun();
+  return (
+    <Citations sources={SOURCES} className="max-w-lg">
+      <Citations.Status state={step.state}>{step.says}</Citations.Status>
+      <div>
+        <Citations.Bubble pending={step.state !== 'done'}>
+          <Citations.Content className="pb-8">
+            <p>
+              <Citations.Cite source="arxiv">The 2017 paper dropped recurrence and kept only attention.</Citations.Cite>{' '}
+              <Citations.Cite source="wikipedia">
+                That is what lets training run across a whole sequence at once.
+              </Citations.Cite>{' '}
+              <Citations.Cite source="github">
+                Its first library is still online, but is deprecated in favour of Trax.
+              </Citations.Cite>
+            </p>
+          </Citations.Content>
+        </Citations.Bubble>
+        <Citations.Dock />
+      </div>
+    </Citations>
+  );
+}
+```
+
+</ComponentPreview>
+
+### Turning it over
+
+`Citations.Flip` keeps the answer on one side and the list on the other. Use it where the answer is short and the sources are worth a look of their own. Escape turns it back.
+
+<ComponentPreview name="citations/flip" height={340}>
+
+```tsx lineNumbers
+'use client';
+
+import { useEffect, useState } from 'react';
+import { NasaLogo, WikipediaLogo } from '@/components/site-logos';
+import { Citations, type CitationSource } from '@/components/panelui/citations';
+import type { ThinkingOrbsState } from '@/components/panelui/thinking-orbs';
+
+const SOURCES: CitationSource[] = [
+  {
+    id: 'nasa',
+    site: 'NASA Space Place',
+    title: 'What is an aurora?',
+    url: 'https://spaceplace.nasa.gov/aurora/en/',
+    icon: <NasaLogo />,
+  },
+  {
+    id: 'wikipedia',
+    site: 'Wikipedia',
+    title: 'Aurora',
+    url: 'https://en.wikipedia.org/wiki/Aurora',
+    icon: <WikipediaLogo />,
+  },
+];
+
+/** The orb's run before the answer is there: what it says, its shape, and how long it lasts. */
+const RUN: { state: ThinkingOrbsState; says: string; lasts: number }[] = [
+  { state: 'thinking', says: 'Thinking', lasts: 1300 },
+  { state: 'searching', says: 'Checking two sources', lasts: 1900 },
+  { state: 'done', says: 'Both agree', lasts: 0 },
+];
+
+function useRun() {
+  const [at, setAt] = useState(0);
+  useEffect(() => {
+    if (at >= RUN.length - 1) return;
+    const timer = window.setTimeout(() => setAt(at + 1), RUN[at]!.lasts);
+    return () => window.clearTimeout(timer);
+  }, [at]);
+  return RUN[at]!;
+}
+
+export default function CitationsFlip() {
+  const step = useRun();
+  return (
+    <Citations sources={SOURCES} className="max-w-md">
+      <Citations.Status state={step.state}>{step.says}</Citations.Status>
+      <Citations.Flip>
+        <Citations.Content>
+          <p>
+            <Citations.Cite source="nasa">
+              Oxygen glows green and red, and nitrogen blue and purple, when particles from the Sun reach the air above
+              the poles.
+            </Citations.Cite>{' '}
+            <Citations.Cite source="wikipedia">
+              Green is the one seen most often: lower down it outshines the red, and eyes are most sensitive to it.
+            </Citations.Cite>
+          </p>
+        </Citations.Content>
+      </Citations.Flip>
+    </Citations>
+  );
+}
+```
+
+</ComponentPreview>
+
+### Notes in the margin
+
+`Citations.Margin` sets each source's `quote` beside the sentence it backs. Point at either and both light. Use it where the answer will be checked line by line. With less than 560 pixels the notes go under it.
+
+<ComponentPreview name="citations/margin" height={320}>
+
+```tsx lineNumbers
+'use client';
+
+import { useEffect, useState } from 'react';
+import { NodeLogo, TypeScriptLogo } from '@/components/site-logos';
+import { Citations, type CitationSource } from '@/components/panelui/citations';
+import type { ThinkingOrbsState } from '@/components/panelui/thinking-orbs';
+
+const SOURCES: CitationSource[] = [
+  {
+    id: 'node',
+    site: 'Node.js',
+    title: 'Modules: TypeScript',
+    url: 'https://nodejs.org/api/typescript.html',
+    icon: <NodeLogo />,
+    quote: (
+      <>
+        TypeScript syntax is <mark>replaced with whitespace</mark>, and no type checking is done.
+      </>
+    ),
+  },
+  {
+    id: 'typescript',
+    site: 'TypeScript',
+    title: 'TypeScript 5.8',
+    url: 'https://www.typescriptlang.org/docs/handbook/release-notes/typescript-5-8.html',
+    icon: <TypeScriptLogo />,
+    quote: (
+      <>
+        <mark>erasableSyntaxOnly</mark> reports constructs that have behaviour at run time.
+      </>
+    ),
+  },
+];
+
+/** The orb's run before the answer is there: what it says, its shape, and how long it lasts. */
+const RUN: { state: ThinkingOrbsState; says: string; lasts: number }[] = [
+  { state: 'reading', says: 'Reading the release notes', lasts: 2000 },
+  { state: 'writing', says: 'Writing it up', lasts: 1500 },
+  { state: 'done', says: '2 sources', lasts: 0 },
+];
+
+function useRun() {
+  const [at, setAt] = useState(0);
+  useEffect(() => {
+    if (at >= RUN.length - 1) return;
+    const timer = window.setTimeout(() => setAt(at + 1), RUN[at]!.lasts);
+    return () => window.clearTimeout(timer);
+  }, [at]);
+  return RUN[at]!;
+}
+
+export default function CitationsMargin() {
+  const step = useRun();
+  return (
+    <Citations sources={SOURCES} className="max-w-2xl">
+      <Citations.Status state={step.state}>{step.says}</Citations.Status>
+      <Citations.Margin>
+        <Citations.Content>
+          <p>
+            <Citations.Cite source="node">
+              Node runs a .ts file by blanking out its types, without checking them.
+            </Citations.Cite>{' '}
+            So keep the type check as a step of its own.
+          </p>
+          <p>
+            <Citations.Cite source="typescript">
+              Turn on erasableSyntaxOnly to be told about enums and the like before Node is.
+            </Citations.Cite>
+          </p>
+        </Citations.Content>
+      </Citations.Margin>
+    </Citations>
+  );
+}
+```
+
+</ComponentPreview>
+
+### As sources are found
+
+Add to `sources` as they arrive and each mark drops onto the pile. The tray can be opened at any point. Past four marks, the rest are a count.
+
+<ComponentPreview name="citations/streaming" height={340}>
+
+```tsx lineNumbers
+'use client';
+
+import { useEffect, useState } from 'react';
+import { AtlassianLogo, GitHubLogo, GitLogo, MdnLogo, ReactLogo } from '@/components/site-logos';
+import { Citations, type CitationSource } from '@/components/panelui/citations';
+
+const FOUND: CitationSource[] = [
+  {
+    id: 'effect',
+    site: 'React',
+    title: 'You might not need an effect',
+    url: 'https://react.dev/learn/you-might-not-need-an-effect',
+    icon: <ReactLogo />,
+  },
+  {
+    id: 'git',
+    site: 'Git',
+    title: 'Pro Git: Rebasing',
+    url: 'https://git-scm.com/book/en/v2/Git-Branching-Rebasing',
+    icon: <GitLogo />,
+  },
+  {
+    id: 'mdn',
+    site: 'MDN',
+    title: 'View Transition API',
+    url: 'https://developer.mozilla.org/en-US/docs/Web/API/View_Transition_API',
+    icon: <MdnLogo />,
+  },
+  {
+    id: 'github',
+    site: 'GitHub Docs',
+    title: 'About Git rebase',
+    url: 'https://docs.github.com/en/get-started/using-git/about-git-rebase',
+    icon: <GitHubLogo />,
+  },
+  {
+    id: 'atlassian',
+    site: 'Atlassian',
+    title: 'Merging vs. rebasing',
+    url: 'https://www.atlassian.com/git/tutorials/merging-vs-rebasing',
+    icon: <AtlassianLogo />,
+  },
+];
+
+const ANSWER =
+  'Three things to read this week: when an effect can be left out, when a rebase is safe, and how the browser can animate between two states of a page.';
+
+export default function CitationsStreaming() {
+  // How many sources have been found, then how much of the answer has been written.
+  const [found, setFound] = useState(0);
+  const [written, setWritten] = useState(0);
+  const searching = found < FOUND.length;
+  const writing = !searching && written < ANSWER.length;
+
+  useEffect(() => {
+    if (!searching) return;
+    const timer = window.setTimeout(() => setFound(found + 1), found === 0 ? 1300 : 750);
+    return () => window.clearTimeout(timer);
+  }, [searching, found]);
+  useEffect(() => {
+    if (!writing) return;
+    const timer = window.setTimeout(() => setWritten(written + 3), 26);
+    return () => window.clearTimeout(timer);
+  }, [writing, written]);
+
+  return (
+    <Citations sources={FOUND.slice(0, found)} className="max-w-lg">
+      <Citations.Status state={searching ? 'searching' : writing ? 'writing' : 'done'}>
+        {searching ? (found === 0 ? 'Searching' : `Found ${found} of 5`) : writing ? 'Writing' : 'Done'}
+      </Citations.Status>
+      <Citations.Bubble>
+        {/* Room for the whole answer from the start, so the tray does not move as it arrives. */}
+        <Citations.Content className="min-h-32">
+          <p>{ANSWER.slice(0, written)}</p>
+        </Citations.Content>
+        <Citations.Tray>{searching ? 'Finding sources' : 'Found'}</Citations.Tray>
+      </Citations.Bubble>
+    </Citations>
+  );
+}
+```
+
+</ComponentPreview>
+
+## API Reference
+
+### Citations.Provider
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `sources` | `readonly CitationSource[]` | — | Every source, once each. |
+
+### Citations
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `sources` | `readonly CitationSource[]` | — | Every source the answer cites, once each, in the order they are listed. |
+
+### Citations.Status
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `state` | `ThinkingOrbsState` | — | What is being done, as the orb's shape. Default `searching`. |
+| `size` | `number` | — | The orb's size in pixels. Default `26`. |
+
+### Citations.Bubble
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `pending` | `boolean` | — | The answer is on its way: lines stand in for it, at its size, and the marks wait. Default `false`. |
+
+### Citations.Content
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `defaultTagName` | `'div',` | — |  |
+| `props` | `mergeProps(` | — |  |
+| `inert` | `covered \|\| pending,` | — |  |
+| `className` | `citationsVariants().content({ className: [(covered \|\| pending) && 'opacity-0', className] }),` | — |  |
+
+### Citations.Cite
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `source` | `string \| readonly string[]` | — | The id, or ids, of the sources this sentence comes from. |
+
+### Citations.Citation
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `source` | `string \| readonly string[]` | — | The id, or ids, of the sources for the sentence before it. |
+| `sources` | `readonly CitationSource[]` | — | The sources themselves, where there is no `Citations` round it to find them by id. |
+| `delay` | `number` | — | How long the pointer rests on the chip before the card opens, in ms. Default `350`. |
+
+### Citations.Tray
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `open` | `boolean` | — | Whether it has risen, when the caller holds it. |
+| `defaultOpen` | `boolean` | `false` | Whether it starts risen, when the caller does not hold it. Default `false`. |
+| `onOpenChange` | `(open: boolean) => void` | — | Called when it is pressed, or Escape puts it down. |
+
+### Citations.Dock
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `label` | `string` | `'Where this comes from'` | What a screen reader calls the row. Default "Sources". |
+
+### Citations.Flip
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `flipped` | `boolean` | — | Whether the sources are showing, when the caller holds it. |
+| `defaultFlipped` | `boolean` | `false` | Whether they show to begin with, when the caller does not hold it. Default `false`. |
+| `onFlippedChange` | `(flipped: boolean) => void` | — | Called when the bubble is turned over. |
+| `label` | `ReactNode` | `'Where this comes from'` | The line beside the marks. Default "Where this comes from". |
+| `backLabel` | `ReactNode` | `'Back to the answer'` | The line on the back's way back. Default "Back to the answer". |
+
+### Citations.Margin
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `beside` | `boolean` | — |  |
+| `width` | `number` | — |  |
+| `height` | `number` | — |  |
+| `places` | `Record<string, { top: number; from: { x: number; y: number }; to: number }>` | — |  |
+| `width` | `NOTE_WIDTH,` | — |  |
+| `top` | `layout.places[source.id]?.top ?? 0,` | — |  |
+| `visibility` | `layout.places[source.id] ? undefined : 'hidden',` | — |  |
+
+Every part also takes the props of the element it renders, and a `className`.
+
+## Notes
+
+### Accessibility
+
+The tray's button says how many sources there are and which sites they are from, and whether it is open. While it is open the answer under it is out of the tab order, and while it is closed its rows are. Escape closes it and puts focus back on the button. The marks are decoration, and every row is a link.
+
+A chip is a link named "Source:" and the titles. Its card opens on focus as well as on hover.
+
+### Reduced motion
+
+With reduced motion turned on, the tray, the marks and the flip change at once.
+
+### Quoting
+
+`kind` says what the passage is: "Exact quote" for the site's own words, "Summary" for yours. In `quote`, words inside `<mark>` are set in the text's colour and the rest muted, so the part the sentence relies on stands out.
+
+### Your own layout
+
+`useCitations` returns the sources, which of them are lit and a function to light them, for a part of your own inside `Citations`. `CitationsProvider` is the lighting without the layout.
+
+### Server Components
+
+`Citations` is a client component. In a file that starts with `"use client"`, write its parts with a dot, as on this page. A Server Component cannot read `Citations.Status` off the import, so each part is also exported by name: `CitationsStatus` is `Citations.Status`, and so on for the others.
+
+```tsx
+import { Citations, CitationsStatus, CitationsBubble, CitationsContent, CitationsCite, CitationsCitation, CitationsTray, CitationsDock, CitationsFlip, CitationsMargin } from "@/components/panelui/citations"
+```

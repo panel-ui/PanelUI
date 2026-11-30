@@ -863,5 +863,14 @@
       "category": "ai",
       "title": "Thinking Orbs"
     }
+  ],
+  "citations": [
+    "Citations",
+    "An answer with the sites it was taken from at its foot, as their own marks that open into a list.",
+    "react ai citations sources component chat answer references",
+    {
+      "addedIn": "0.20.0",
+      "category": "ai"
+    }
   ]
 }

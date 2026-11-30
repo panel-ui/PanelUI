@@ -484,6 +484,34 @@
       ]
     },
     {
+      "name": "citations",
+      "type": "registry:component",
+      "title": "Citations",
+      "description": "An answer with the sites it was taken from at its foot, as their own marks that open into a list.",
+      "dependencies": [
+        "@base-ui/react",
+        "tailwind-variants"
+      ],
+      "registryDependencies": [
+        "https://panelui.dev/r/web/thinking-orbs.json"
+      ],
+      "cssVars": {
+        "light": {
+          "info": "oklch(0.623 0.214 259.815)"
+        },
+        "dark": {
+          "info": "oklch(0.623 0.214 259.815)"
+        }
+      },
+      "files": [
+        {
+          "path": "components/panelui/citations.tsx",
+          "type": "registry:component",
+          "target": "@components/panelui/citations.tsx"
+        }
+      ]
+    },
+    {
       "name": "combobox",
       "type": "registry:component",
       "title": "Combobox",
@@ -1063,15 +1091,15 @@
         "@base-ui/react",
         "tailwind-variants"
       ],
-      "registryDependencies": [],
+      "registryDependencies": [
+        "https://panelui.dev/r/web/citations.json"
+      ],
       "cssVars": {
         "light": {
-          "success": "oklch(0.696 0.17 162.48)",
-          "info": "oklch(0.623 0.214 259.815)"
+          "success": "oklch(0.696 0.17 162.48)"
         },
         "dark": {
-          "success": "oklch(0.696 0.17 162.48)",
-          "info": "oklch(0.623 0.214 259.815)"
+          "success": "oklch(0.696 0.17 162.48)"
         }
       },
       "files": [

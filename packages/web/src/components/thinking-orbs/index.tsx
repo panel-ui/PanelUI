@@ -30,7 +30,9 @@
  *
  * `dots` draws each point. `links` joins the ones that are near each other.
  * `halftone` prints the body through a fixed screen, so it is the screen's
- * dots that swell and shrink as the body moves behind them.
+ * dots that swell and shrink as the body moves behind them. `trails` draws the
+ * way each point has come, so the body is made of strokes. `glyphs` types it
+ * out, a character to a cell, heavier where there is more of it.
  *
  * ## What it costs
  *
@@ -59,7 +61,7 @@ import { STRIDE, Swarm, arcBetween, hash, pointsFor, type OrbState } from './orb
 type RenderProp<Tag extends RenderElementType> = { render?: useRender.ComponentProps<Tag>['render'] };
 
 export type ThinkingOrbsState = OrbState;
-export type ThinkingOrbsFinish = 'dots' | 'links' | 'halftone';
+export type ThinkingOrbsFinish = 'dots' | 'links' | 'halftone' | 'trails' | 'glyphs';
 export type ThinkingOrbsTone = 'auto' | 'current' | 'info' | 'success' | 'warning' | 'destructive';
 
 const orbsVariants = tv({
@@ -201,13 +203,52 @@ interface Paint {
   colour: string;
   /** Multiplies every dot's ink: 1 for an orb in use. */
   strength?: number;
+  /** Where each point has been, for `trails`. */
+  past?: Trail;
   /** Where the pointer is from the orb's middle, and how far it has come in, 0 to 1. */
   lean?: { x: number; y: number; by: number };
 }
 
 const screen = new Float32Array(48 * 48);
 
-function paint({ context, points, count, cx, cy, reach, size, finish, colour, strength = 1, lean }: Paint) {
+/** How many places back a trail runs, and how far apart in time they were taken. */
+const TAIL = 12;
+const TAIL_EVERY = 1 / 26;
+
+/** Where every point of a swarm was, the last few times it was looked at. */
+interface Trail {
+  places: Float32Array;
+  /** The slot the newest is in, and how many have been filled. */
+  newest: number;
+  filled: number;
+  at: number;
+}
+
+const makeTrail = (count: number): Trail => ({
+  places: new Float32Array(count * 3 * TAIL),
+  newest: 0,
+  filled: 0,
+  at: -1,
+});
+
+/** Notes where the points are now, if it is time to. */
+function remember(trail: Trail, points: Float32Array, count: number, now: number) {
+  if (now - trail.at < TAIL_EVERY && trail.filled > 0) return;
+  trail.at = now;
+  trail.newest = (trail.newest + 1) % TAIL;
+  trail.filled = Math.min(TAIL, trail.filled + 1);
+  const base = trail.newest * count * 3;
+  for (let index = 0; index < count; index += 1) {
+    trail.places[base + index * 3] = points[index * STRIDE]!;
+    trail.places[base + index * 3 + 1] = points[index * STRIDE + 1]!;
+    trail.places[base + index * 3 + 2] = points[index * STRIDE + 2]!;
+  }
+}
+
+/** From least to most. The ones in the middle are of about even weight, so a surface does not flicker. */
+const GLYPHS = ['\u00b7', ':', '+', '=', 'x', '*', '%', '#', '@'];
+
+function paint({ context, points, count, cx, cy, reach, size, finish, colour, strength = 1, lean, past }: Paint) {
   context.fillStyle = colour;
   context.strokeStyle = colour;
   const radius = 0.42 + size * 0.0112;
@@ -232,9 +273,12 @@ function paint({ context, points, count, cx, cy, reach, size, finish, colour, st
   };
   const depthOf = (z: number) => Math.min(1, Math.max(0, (z + 1) / 2));
 
-  if (finish === 'halftone') {
+  if (finish === 'halftone' || finish === 'glyphs') {
+    const typed = finish === 'glyphs';
     // The body is poured into the cells of a screen that does not move.
-    const cells = Math.min(48, Math.max(9, Math.round(7 + size / 5.2)));
+    const cells = typed
+      ? Math.min(34, Math.max(7, Math.round(5 + size / 7.6)))
+      : Math.min(48, Math.max(9, Math.round(7 + size / 5.2)));
     const span = reach * 2.3;
     const cell = span / cells;
     screen.fill(0);
@@ -256,6 +300,23 @@ function paint({ context, points, count, cx, cy, reach, size, finish, colour, st
         }
       }
     }
+    if (typed) {
+      context.font = `600 ${cell * 1.18}px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace`;
+      context.textAlign = 'center';
+      context.textBaseline = 'middle';
+      for (let y = 0; y < cells; y += 1) {
+        for (let x = 0; x < cells; x += 1) {
+          const value = screen[y * cells + x]!;
+          if (value < 0.06) continue;
+          const weight = Math.min(1, value);
+          const glyph = GLYPHS[Math.min(GLYPHS.length - 1, Math.floor(weight * GLYPHS.length))]!;
+          context.globalAlpha = strength * (0.28 + 0.72 * weight);
+          context.fillText(glyph, cx - span / 2 + (x + 0.5) * cell, cy - span / 2 + (y + 0.5) * cell);
+        }
+      }
+      context.globalAlpha = 1;
+      return;
+    }
     context.globalAlpha = strength;
     context.beginPath();
     for (let y = 0; y < cells; y += 1) {
@@ -273,6 +334,35 @@ function paint({ context, points, count, cx, cy, reach, size, finish, colour, st
     context.fill();
     context.globalAlpha = 1;
     return;
+  }
+
+  if (finish === 'trails' && past && past.filled > 1) {
+    context.lineCap = 'round';
+    for (let index = 0; index < count; index += 1) {
+      const ink = points[index * STRIDE + 3]! ** lift;
+      if (ink < 0.05) continue;
+      const depth = depthOf(points[index * STRIDE + 2]!);
+      let x0 = 0;
+      let y0 = 0;
+      for (let back = 0; back < past.filled; back += 1) {
+        const at = ((past.newest - back + TAIL) % TAIL) * count * 3 + index * 3;
+        const z = past.places[at + 2]!;
+        const near = 1 / (1 - z * 0.16);
+        const x = cx + past.places[at]! * reach * near;
+        const y = cy + past.places[at + 1]! * reach * near;
+        if (back > 0) {
+          const fade = 1 - back / TAIL;
+          context.globalAlpha = strength * Math.min(1, ink * (0.2 + 0.8 * depth)) * fade * 0.7;
+          context.lineWidth = radius * 1.5 * (0.35 + 0.65 * fade) * points[index * STRIDE + 4]!;
+          context.beginPath();
+          context.moveTo(x0, y0);
+          context.lineTo(x, y);
+          context.stroke();
+        }
+        x0 = x;
+        y0 = y;
+      }
+    }
   }
 
   if (finish === 'links') {
@@ -307,7 +397,7 @@ function paint({ context, points, count, cx, cy, reach, size, finish, colour, st
     const p = px(index);
     if (p.ink < 0.02) continue;
     const depth = depthOf(p.z);
-    const r = radius * (0.6 + 0.6 * depth) * p.size * (finish === 'links' ? 0.8 : 1);
+    const r = radius * (0.6 + 0.6 * depth) * p.size * (finish === 'links' ? 0.8 : finish === 'trails' ? 0.72 : 1);
     context.globalAlpha = strength * Math.min(1, p.ink * (0.22 + 0.9 * depth));
     context.beginPath();
     context.arc(cx + p.x, cy + p.y, r, 0, Math.PI * 2);
@@ -334,7 +424,10 @@ export interface ThinkingOrbsProps extends Omit<ComponentProps<'span'>, 'childre
   state?: ThinkingOrbsState;
   /** The orb's width and height in pixels, from 16 up. Default `40`. */
   size?: number;
-  /** `dots`, `links` between the near ones, or `halftone`, printed through a screen. Default `dots`. */
+  /**
+   * `dots`, `links` between the near ones, `halftone`, printed through a screen, `trails`, which draw
+   * the way each has come, or `glyphs`, typed out in characters. Default `dots`.
+   */
   finish?: ThinkingOrbsFinish;
   /**
    * Its colour. `auto` is the text colour, with `done`, `error` and `waiting` in their own roles;
@@ -375,8 +468,15 @@ function ThinkingOrbsRoot({
   const canvas = useRef<HTMLCanvasElement>(null);
   const natural = Math.max(8, countProp ?? pointsFor(size));
   // Links are drawn between pairs, so their number is what the cost grows with.
-  const count = finish === 'links' ? Math.min(natural, 190) : natural;
+  // A trail is worth several dots, so fewer are needed to fill the body.
+  const count =
+    finish === 'links'
+      ? Math.min(natural, 190)
+      : finish === 'trails'
+        ? Math.max(24, Math.round(natural * 0.6))
+        : natural;
   const swarm = useRef<Swarm | null>(null);
+  const trail = useRef<Trail | null>(null);
   const clock = useRef({ last: 0, time: 0 });
   const lean = useRef({ x: 0, y: 0, by: 0, inside: false });
 
@@ -398,9 +498,15 @@ function ThinkingOrbsRoot({
     const from = lean.current;
     from.by += ((from.inside ? 1 : 0) - from.by) * Math.min(1, since * 9);
     const loud = typeof level === 'number' ? level : level.current;
+    const points = swarm.current.step(now, Math.min(1, Math.max(0, loud)));
+    if (finish === 'trails') {
+      if (!trail.current || trail.current.places.length !== count * 3 * TAIL) trail.current = makeTrail(count);
+      remember(trail.current, points, count, now);
+    }
     paint({
       context,
-      points: swarm.current.step(now, Math.min(1, Math.max(0, loud))),
+      points,
+      past: finish === 'trails' ? (trail.current ?? undefined) : undefined,
       count,
       cx: size / 2,
       cy: size / 2,
@@ -568,7 +674,7 @@ export interface ThinkingOrbsRelayProps extends Omit<ComponentProps<'div'>, 'chi
   value: string;
   /** Each orb's width and height in pixels, or less where the row has no room for it. Default `64`. */
   size?: number;
-  /** How the orbs are drawn. Default `dots`. */
+  /** How the orbs are drawn. `trails` is drawn as `dots` here. Default `dots`. */
   finish?: ThinkingOrbsFinish;
   /** What a screen reader calls the row. Default "Agents". */
   label?: string;

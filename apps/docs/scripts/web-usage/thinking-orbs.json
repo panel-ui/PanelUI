@@ -25,6 +25,18 @@
       "height": 300
     },
     {
+      "title": "Trails",
+      "description": "`finish=\"trails\"` draws the way each point has come, fading behind it, so the shape is made of strokes. The faster a state moves, the longer they are. It uses fewer points than `dots`, since a trail fills more room.",
+      "demo": "trails",
+      "height": 260
+    },
+    {
+      "title": "Glyphs",
+      "description": "`finish=\"glyphs\"` types the shape out, a character to a cell, with a heavier one where there is more of it. It suits a terminal or a code tool. Below about 40 pixels the characters are too small to tell apart; use `dots`.",
+      "demo": "glyphs",
+      "height": 260
+    },
+    {
       "title": "Sizes",
       "description": "`size` is in pixels, from 16 up. A small orb is made of fewer dots and a large one of more, so the shape holds at every size. `count` sets the number yourself.",
       "demo": "sizes",

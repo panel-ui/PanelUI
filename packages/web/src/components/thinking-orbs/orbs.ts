@@ -310,25 +310,60 @@ const waiting: Body = (out, index, count, { time }) => {
   );
 };
 
-/** A tick in rows of dots, inside a ring. The tick is drawn once, then everything rests. */
+/** The tick's corners, with y down: the start, the foot and the tip. */
+const TICK: readonly [number, number][] = [
+  [-0.42, 0.02],
+  [-0.13, 0.31],
+  [0.44, -0.3],
+];
+
+/**
+ * A point along a line drawn parallel to the tick, `off` to one side of it.
+ * The two strokes are moved out along their own normals and meet where the
+ * moved lines cross, so the rows of a thick tick keep their distance round
+ * the corner instead of running together there.
+ */
+function onTick(u: number, off: number): [number, number] {
+  const [a, b, c] = TICK as [[number, number], [number, number], [number, number]];
+  const normal = (p: [number, number], q: [number, number]) => {
+    const length = Math.hypot(q[0] - p[0], q[1] - p[1]);
+    return [(q[1] - p[1]) / length, -(q[0] - p[0]) / length] as const;
+  };
+  const n1 = normal(a, b);
+  const n2 = normal(b, c);
+  // Half way between the normals, lengthened so that it reaches both moved lines.
+  const mx = n1[0] + n2[0];
+  const my = n1[1] + n2[1];
+  const reach = (2 * off) / (mx * mx + my * my);
+  const start = [a[0] + n1[0] * off, a[1] + n1[1] * off] as const;
+  const foot = [b[0] + mx * reach, b[1] + my * reach] as const;
+  const tip = [c[0] + n2[0] * off, c[1] + n2[1] * off] as const;
+  const first = Math.hypot(foot[0] - start[0], foot[1] - start[1]);
+  const second = Math.hypot(tip[0] - foot[0], tip[1] - foot[1]);
+  const at = u * (first + second);
+  if (at <= first) {
+    const t = at / first;
+    return [start[0] + (foot[0] - start[0]) * t, start[1] + (foot[1] - start[1]) * t];
+  }
+  const t = (at - first) / second;
+  return [foot[0] + (tip[0] - foot[0]) * t, foot[1] + (tip[1] - foot[1]) * t];
+}
+
+/** A tick in rows of dots, inside rings. The tick is drawn once, from its short end, then everything rests. */
 const done: Body = (out, index, count, { time }) => {
   if (index % 4 === 0) {
     const total = Math.ceil(count / 4);
     const order = index / 4;
-    const rows = count > 200 ? 3 : 2;
-    const u = Math.floor(order / rows) / Math.max(1, Math.ceil(total / rows) - 1);
-    const across = ((order % rows) - (rows - 1) / 2) * 0.1;
-    // The short stroke is a third of the length. The rows run alongside it, mitred at the corner.
-    const corner = 0.34;
-    const [x, y] =
-      u < corner
-        ? [-0.42 + (u / corner) * 0.3 + across * (1 - u / corner) * 0.7, 0.04 + (u / corner) * 0.3 - across]
-        : [
-            -0.12 + ((u - corner) / (1 - corner)) * 0.56 - across * ((u - corner) / (1 - corner)) * 0.7,
-            0.34 - ((u - corner) / (1 - corner)) * 0.64 - across,
-          ];
-    const reached = smooth((time - 0.35 - u * 0.35) / 0.2);
-    put(out, index, x, y, 0.4, 0.35 + reached * 0.65, 1.1 + (1 - reached) * 0.3);
+    // Few enough to a row that they stay dots: more of them make it thicker, not denser.
+    const rows = Math.max(1, Math.min(4, Math.round(total / 18)));
+    const perRow = Math.floor(total / rows);
+    const row = Math.min(rows - 1, Math.floor(order / Math.max(1, perRow)));
+    const inRow = row === rows - 1 ? total - perRow * (rows - 1) : perRow;
+    const u = (order - row * perRow) / Math.max(1, inRow - 1);
+    const [x, y] = onTick(Math.min(1, u), (row - (rows - 1) / 2) * 0.078);
+    const reached = smooth((time - 0.35 - u * 0.4) / 0.2);
+    // Flat to the reader, so nothing about it is foreshortened.
+    put(out, index, x * (1 - 0.06), y * (1 - 0.06), 0.4, 0.3 + reached * 0.7, 1.05 + (1 - reached) * 0.25);
     return;
   }
   const order = index - Math.ceil(index / 4);
@@ -336,9 +371,9 @@ const done: Body = (out, index, count, { time }) => {
   // Three rings, the dots of each set in the gaps of the last, the outer one turning against the others.
   const ring = order % 3;
   const a = (order / total) * TAU - Math.PI / 2 + time * (ring === 2 ? -0.1 : 0.12);
-  const pulse = Math.max(0, 1 - Math.abs(time - 0.75) / 0.35) * 0.06;
-  const r = 0.75 + ring * 0.095 + pulse * (ring + 1) * 0.5;
-  put(out, index, Math.cos(a) * r, Math.sin(a) * r, 0, [0.55, 0.36, 0.2][ring]!, 0.85);
+  const pulse = Math.max(0, 1 - Math.abs(time - 0.8) / 0.35) * 0.06;
+  const r = 0.76 + ring * 0.095 + pulse * (ring + 1) * 0.5;
+  put(out, index, Math.cos(a) * r, Math.sin(a) * r, 0, [0.5, 0.32, 0.18][ring]!, 0.82);
 };
 
 /** An exclamation mark in rows of dots that shakes as it arrives, in a shell of dots drifting off and back. */

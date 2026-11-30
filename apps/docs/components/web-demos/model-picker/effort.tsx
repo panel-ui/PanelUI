@@ -7,6 +7,7 @@ import {
   type ModelPickerItem,
   type ModelPickerProvider,
 } from 'panelui-web/model-picker';
+import { Usage } from 'panelui-web/usage';
 
 const PROVIDERS: ModelPickerProvider[] = [
   { value: 'openai', label: 'OpenAI', icon: <OpenAIMark /> },
@@ -43,6 +44,12 @@ const EFFORTS: ModelPickerEffortLevel[] = [
   { value: 'max', label: 'Max', description: 'Takes as long as it needs' },
 ];
 
+const CONTEXT = [
+  { label: 'System prompt', value: 9_400 },
+  { label: 'Files', value: 41_800 },
+  { label: 'Messages', value: 56_600 },
+];
+
 export default function ModelPickerEffort() {
   return (
     <ModelPicker
@@ -53,11 +60,19 @@ export default function ModelPickerEffort() {
       defaultEffort="high"
       defaultValue="claude-opus-5.5"
     >
-      <div className="flex items-center gap-1">
-        <ModelPicker.Trigger appearance="outline" />
-        <ModelPicker.Effort side="bottom" />
-      </div>
-      <ModelPicker.Content />
+      <ModelPicker.Trigger appearance="outline" showEffort />
+      <ModelPicker.Content>
+        <ModelPicker.Footer>
+          <ModelPicker.Effort />
+          <Usage limit={200_000} segments={CONTEXT}>
+            <Usage.Trigger variant="bar" className="ms-auto" />
+            <Usage.Content align="end">
+              <Usage.Summary label="Context window" unit="tokens" />
+              <Usage.Breakdown />
+            </Usage.Content>
+          </Usage>
+        </ModelPicker.Footer>
+      </ModelPicker.Content>
     </ModelPicker>
   );
 }

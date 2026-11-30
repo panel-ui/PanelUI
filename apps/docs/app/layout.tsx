@@ -54,7 +54,11 @@ export const metadata: Metadata = {
   ],
   authors: [{ name: 'Khalid Abdi', url: site.repo }],
   creator: 'Khalid Abdi',
-  alternates: { canonical: absoluteUrl('/') },
+  /*
+   * No canonical here. What the root layout declares, every page without one
+   * of its own inherits, the 404 among them: each missing page told crawlers
+   * it was really the home page. A page names its own.
+   */
   /*
    * app/favicon.ico is deliberately not listed here. Next treats that one
    * filename specially — it serves it at the root and emits its `rel="icon"`

@@ -51,8 +51,11 @@ It lays nothing out for you. Every node is given a position, so for a graph whos
       <Flow.NodeTitle />
       <Flow.NodeDescription />
     </Flow.NodeContent>
+    <Flow.NodeIcon />
+    <Flow.NodeAction />
     <Flow.Handle />
   </Flow.Node>
+  <Flow.Caption position={…} />
   <Flow.Group id="…" position={…}>
     <Flow.GroupItem>
       <Flow.NodeContent />
@@ -65,18 +68,21 @@ It lays nothing out for you. Every node is given a position, so for a graph whos
 ```
 
 - `Flow.Background` — The pattern behind the graph: dots, lines or crosses. It moves and scales with the graph.
-- `Flow.Node` — A box on the graph. `id` is what edges call it and `position` is where it starts. Fill it with the node parts below, or with anything of your own.
+- `Flow.Node` — A box on the graph. `id` is what edges call it and `position` is where it starts. Fill it with the node parts below, or with anything of your own. `shape="pill"` gives it round ends, and `off` draws it dashed and dimmed, for something that cannot be reached just now.
 - `Flow.NodeHeader` — A strip across the top of a node, ruled off from the rest, with something at each end: a step number and a `Flow.NodeBadge`.
 - `Flow.NodeContent` — The body of a node, carrying the node's padding. Inside a `Flow.GroupItem` it has none, because the item has its own.
 - `Flow.NodeTitle` — What the node is.
 - `Flow.NodeDescription` — A quieter line about the node. It is smaller inside a `Flow.GroupItem`.
 - `Flow.NodeBadge` — A word in a pill for the node's state, tinted with the theme colour named by `color`. `muted` is grey, and the default.
 - `Flow.Handle` — A dot on a node's edge that a connection can be drawn from or dropped on. Give it an `id` to join an edge to it by name.
-- `Flow.Edge` — A line from one node to another: a curve, a routed line or a straight one, optionally dashed, marching and with an arrowhead.
+- `Flow.Edge` — A line from one node to another: a curve, a routed line or a straight one, optionally dashed, marching and with an arrowhead. `label` puts a pill on it.
 - `Flow.Group` — A dashed box with a label, round things that belong together. It is dragged as one and an edge can be joined to it.
 - `Flow.GroupItem` — One thing inside a group that is not a node of its own: an icon beside a `Flow.NodeContent`. It moves with the group, and edges cannot join it.
 - `Flow.Controls` — Buttons to zoom, fit everything in view and lock the canvas.
 - `Flow.MiniMap` — The whole graph, small, with the part in view marked on it.
+- `Flow.NodeIcon` — What kind of thing a node is, as a glyph in a tile. `status` adds a dot at its corner.
+- `Flow.NodeAction` — A round button on a node's trailing edge, a plus unless it is given something else. Render a `Menu.Trigger` as it to open a menu.
+- `Flow.Caption` — Words on the graph that belong to no node, such as the name of a column.
 
 ## Props
 
@@ -118,6 +124,8 @@ Every part also takes the props of the element it renders, and a `className`.
 | `confine` | `boolean` | `false` | Inside a `Flow.Group`, stop a drag at the group's edge instead of letting the node leave it. Does nothing outside a group. |
 | `pinned` | `boolean` | `false` | Inside a `Flow.Group`, take no drag of its own: a drag that starts on it moves the group, and the node goes with it. |
 | `selected` | `boolean` | `false` | Draws it as the one that has been picked. |
+| `shape` | `'card' \| 'pill'` | `'card'` | `card`, or `pill` with fully round ends, for the one place the rest are reached from. Default `card`. |
+| `off` | `boolean` | `false` | Draws it dashed and dimmed: something known that cannot be reached just now. |
 | `onPress` | `() => void` | — | Called when it is pressed without being dragged, or with Enter. |
 | `onDelete` | `() => void` | — | Called when Delete or Backspace is pressed on it. |
 | `moveStep` | `number` | — | How far one arrow key press moves it, in pixels. Shift moves four times as far. |
@@ -157,6 +165,24 @@ Every part also takes the props of the element it renders, and a `className`.
 | `defaultTagName` | `'p',` | **required** | — |
 | `props` | `mergeProps(` | **required** | — |
 
+#### `FlowNodeIconProps`
+
+| Prop | Type | Default | What it does |
+| --- | --- | --- | --- |
+| `status` | `FlowColor \| 'muted'` | — | A dot at its corner, in one of the theme's roles, or `muted` for something switched off. |
+
+#### `FlowNodeActionProps`
+
+| Prop | Type | Default | What it does |
+| --- | --- | --- | --- |
+| `label` | `string` | `'Diagram'` | What it does, for a screen reader: "Link Studio". |
+
+#### `FlowCaptionProps`
+
+| Prop | Type | Default | What it does |
+| --- | --- | --- | --- |
+| `position` | `FlowNodePosition` | `'right'` | Where its start is, on the graph. |
+
 #### `FlowNodeBadgeProps`
 
 | Prop | Type | Default | What it does |
@@ -195,6 +221,13 @@ Every part also takes the props of the element it renders, and a `className`.
 | `radius` | `number` | `8` | How round the corners of a `smoothstep` route are. |
 | `gap` | `number` | `20` | How far a routed edge runs straight out of a node before it turns. |
 | `curvature` | `number` | `0.25` | How far a `bezier` bulges when its target is behind its source. |
+| `fromOffset` | `number` | `0.5` | How far along its face it leaves from, from 0 to 1, when it is not joined to a handle. Default `0.5`. |
+| `toOffset` | `number` | `0.5` | How far along its face it arrives, from 0 to 1, when it is not joined to a handle. Default `0.5`. |
+| `label` | `ReactNode` | — | Words in a pill on the line. |
+| `labelAt` | `number` | `0.5` | How far along the line the pill sits, from 0 to 1. Default `0.5`. |
+| `labelOffset` | `FlowNodePosition` | — | Where the pill's middle is, from the point the edge arrives at. The edge is then drawn through the pill in two runs, so several edges to one node can each have a pill in a column. |
+| `onLabelPress` | `() => void` | — | Makes the pill a button, and is called when it is pressed. |
+| `labelPressed` | `boolean` | — | Whether the pressed pill is the one in use, for a screen reader. |
 
 #### `FlowControlsProps`
 
@@ -216,7 +249,7 @@ Every part also takes the props of the element it renders, and a `className`.
 
 ## In a Server Component
 
-`Flow` is a client component. A Server Component cannot read `Flow.Background` off the import, so import each part by name: `FlowBackground`, `FlowNode`, `FlowHandle`, `FlowEdge`, `FlowGroup`, `FlowGroupItem`, `FlowNodeHeader`, `FlowNodeContent`, `FlowNodeTitle`, `FlowNodeDescription`, `FlowNodeBadge`, `FlowControls`, `FlowMiniMap`.
+`Flow` is a client component. A Server Component cannot read `Flow.Background` off the import, so import each part by name: `FlowBackground`, `FlowNode`, `FlowHandle`, `FlowEdge`, `FlowGroup`, `FlowGroupItem`, `FlowNodeHeader`, `FlowNodeContent`, `FlowNodeTitle`, `FlowNodeDescription`, `FlowNodeBadge`, `FlowNodeIcon`, `FlowNodeAction`, `FlowCaption`, `FlowControls`, `FlowMiniMap`.
 
 ## Notes
 

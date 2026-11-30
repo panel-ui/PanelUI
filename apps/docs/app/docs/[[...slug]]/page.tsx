@@ -12,6 +12,7 @@ import { PlatformToggle } from '@/components/platform-toggle';
 import { getMDXComponents } from '@/mdx-components';
 import { platformHeadings as findPlatformHeadings, type PlatformHeadings } from '@/lib/platform-headings';
 import { absoluteUrl, site } from '@/lib/site';
+import { RelatedPages } from '@/components/related-pages';
 import { source } from '@/lib/source';
 
 interface PageProps {
@@ -88,6 +89,7 @@ export default async function Page({ params }: PageProps) {
       <DocsBody>
         <MDX components={getMDXComponents()} />
       </DocsBody>
+      <RelatedPages slug={slug} />
       {platformHeadings ? <PlatformTocRules headings={platformHeadings} /> : null}
 
       {/* One graph rather than two script tags: the article and the trail
@@ -205,6 +207,35 @@ function searchTitle(slug: string[] | undefined, heading: string, seoTitle?: str
   return heading;
 }
 
+/**
+ * The description a page shows in search results.
+ *
+ * A component's own line says what it is in a few words, which is right under
+ * its heading and too little for a result: about fifty characters where there
+ * is room for a hundred and fifty, and many of them close to another page's.
+ * What the page has on it is added after, where it fits. `seoTitle`'s rule
+ * applies here too: the line on the page is left alone.
+ */
+function searchDescription(slug: string[] | undefined, description: string): string {
+  const [section, group] = slug ?? [];
+  const native =
+    slug?.length === 2 && (section === 'components' || section === 'charts' || section === 'ai-components');
+  const web = slug?.length === 3 && section === 'web' && (group === 'components' || group === 'charts');
+  if (!native && !web) return description;
+  const line = /[.!?]$/.test(description) ? description : `${description}.`;
+  const endings = native
+    ? [
+        'A typed React Native component for Expo, styled with Tailwind, with examples, props and accessibility notes.',
+        'A React Native component for Expo, with examples and props.',
+      ]
+    : [
+        'A React component for shadcn and Tailwind projects, running live on the page with its source, props and examples.',
+        'A React component with live examples and its source.',
+      ];
+  const fits = endings.find((ending) => line.length + ending.length < 168);
+  return fits ? `${line} ${fits}` : line;
+}
+
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug } = await params;
   const page = source.getPage(slug);
@@ -212,10 +243,11 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
   const url = absoluteUrl(page.url);
   const title = searchTitle(slug, page.data.title, page.data.seoTitle);
-  const description = page.data.description ?? site.description;
+  const shown = page.data.description ?? site.description;
+  const description = searchDescription(slug, shown);
   const ogImage = absoluteUrl(
     `/og?title=${encodeURIComponent(page.data.title)}` +
-      `&description=${encodeURIComponent(description)}` +
+      `&description=${encodeURIComponent(shown)}` +
       `&eyebrow=${encodeURIComponent(sectionOf(slug))}`
   );
 

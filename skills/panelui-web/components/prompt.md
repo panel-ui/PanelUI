@@ -245,7 +245,7 @@ Every part also takes the props of the element it renders, and a `className`.
 | `expanded` | `boolean` | — | Whether the list is open under the title, when the caller holds it. |
 | `defaultExpanded` | `boolean` | `false` | Whether the list starts open, when the caller does not hold it. Default `false`. |
 | `onExpandedChange` | `(expanded: boolean) => void` | — | Called when the title is pressed to open or close the list. |
-| `maxHeight` | `string` | — | How tall the list grows before it scrolls, as a CSS length. Default `10rem`, or `20rem` for `timeline`. |
+| `maxHeight` | `string` | — | How tall the list grows before it scrolls, as a CSS length. Default `10rem`, or `26rem` for `timeline`. |
 | `variant` | `PromptTasksVariant` | `'compact'` | `compact` is a list of lines. `timeline` joins the tasks with a rail, gives each an icon and a reading at its end, and opens the one in progress into its steps. Default `compact`. |
 | `badge` | `ReactNode` | — | A small label beside the count, such as which agent is running: "Release bot". |
 | `model` | `ReactNode` | — | The model the agent runs on, written in the badge after its name: "Opus 5.5". |

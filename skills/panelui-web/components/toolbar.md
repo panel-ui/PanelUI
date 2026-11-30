@@ -46,16 +46,29 @@ For a few views of one panel, use [Tabs](/docs/web/components/tabs). For buttons
     </Toolbar.Tool>
   </Toolbar.Group>
   <Toolbar.Separator />
+  <Toolbar.Toggle />
   <Toolbar.Button />
+  <Toolbar.Text />
+  <Toolbar.Views>
+    <Toolbar.View>
+      <Toolbar.Field />
+    </Toolbar.View>
+  </Toolbar.Views>
 </Toolbar>
 ```
 
 - `Toolbar.Handle` — A darker tab behind the strip's leading end, with the strip's rounded end laid over it, that moves the whole toolbar. Drag it, or focus it and use the arrow keys, with Shift for bigger steps. `bounds` keeps the toolbar inside an element.
 - `Toolbar.Group` — Tools of which exactly one is on. `value` and `onValueChange`, or `defaultValue`, hold which one, by its `value`. Choosing the tool that is already on leaves it on. A filled marker in the primary colour sits under the chosen tool and glides to the next one. `tone="info"` fills the marker with the theme's blue instead of the primary colour.
 - `Toolbar.Tool` — One tool in a group. `label` is its tooltip and its name for a screen reader, and `shortcut` shows its key in the tooltip.
-- `Toolbar.Button` — An action: undo, zoom, export. `label` and `shortcut` work as on a tool. `render` makes another trigger the button, such as a `Menu.Trigger`, so a menu opens from the strip. `variant="inset"` makes it a labelled pill set into the strip, for the one action that finishes the work.
+- `Toolbar.Button` — An action: undo, zoom, export. `label` and `shortcut` work as on a tool. `render` makes another trigger the button, such as a `Menu.Trigger`, so a menu opens from the strip. `variant="inset"` makes it a labelled pill set into the strip, for the one action that finishes the work. `tone="destructive"` fills an inset button in the destructive role.
 - `Toolbar.Separator` — A short line between sets of controls that belong apart, such as the tools and the history buttons. `variant="dashed"` is a lighter break.
 - `Toolbar.Caret` — A small chevron saying a button opens more choices. Beside an icon it marks that button; alone in a `Toolbar.Button`, it makes that button a slim chevron against the tool before it, muted until it is hovered or its menu is open.
+- `Toolbar.Toggle` — A control that is on or off by itself: bold, a muted microphone. `pressed` and `onPressedChange`, or `defaultPressed`, hold which. While on it is tinted blue, or in the destructive role with `tone="destructive"`, for something cut off.
+- `Toolbar.Text` — A reading on the strip: a count, a time, the name of what is selected.
+- `Toolbar.Field` — A field on the strip, for the one thing an action asks for, such as a link's address.
+- `Toolbar.Meter` — Three bars that rise with `level`, from 0 to 1, beside a microphone's icon.
+- `Toolbar.Views` — Several sets of controls, of which the `Toolbar.View` named by `value` is shown. The strip grows or shrinks to the new set.
+- `Toolbar.View` — One set of controls in `Toolbar.Views`.
 
 ## Props
 
@@ -99,6 +112,49 @@ Every part also takes the props of the element it renders, and a `className`.
 | `shortcut` | `string` | — | The key or keys that press it, shown in the tooltip, such as `⌘Z`. A single key is also answered. |
 | `render` | `ReactElement` | — | Another trigger to be the button, such as a `Menu.Trigger`, so a menu opens from the strip and keeps its place in the arrow-key order. |
 | `variant` | `'default' \| 'inset'` | `'default'` | `default` is an icon on the strip. `inset` is a labelled pill set into the strip, for the one action that finishes what the tools were for: "Copy all", "Export". Default `default`. |
+| `tone` | `'default' \| 'destructive'` | `'default'` | `destructive` fills an `inset` button in the destructive role, for the action that ends something. Default `default`. |
+
+#### `ToolbarToggleProps`
+
+| Prop | Type | Default | What it does |
+| --- | --- | --- | --- |
+| `label` | `string` | — | What it turns on: its tooltip, and what a screen reader reads. |
+| `shortcut` | `string` | — | The key or keys that press it, shown in the tooltip, such as `⌘B`. A single key is also answered. |
+| `pressed` | `boolean` | — | Whether it is on, when the caller holds it. |
+| `defaultPressed` | `boolean` | — | Whether it is on at first, when the caller does not hold it. Default `false`. |
+| `onPressedChange` | `(pressed: boolean) => void` | — | Called with whether it is now on. |
+| `tone` | `'default' \| 'destructive'` | `'default'` | How it is drawn while on: tinted in the theme's blue, or in the destructive role for something cut off. Default `default`. |
+
+#### `ToolbarTextProps`
+
+| Prop | Type | Default | What it does |
+| --- | --- | --- | --- |
+| `defaultTagName` | `'span',` | **required** | — |
+| `props` | `mergeProps({ 'data-slot': 'toolbar-text', className: toolbarVariants().text({ className }) }, props),` | **required** | — |
+
+#### `ToolbarFieldProps`
+
+| Prop | Type | Default | What it does |
+| --- | --- | --- | --- |
+| `className` | `string` | — | — |
+
+#### `ToolbarMeterProps`
+
+| Prop | Type | Default | What it does |
+| --- | --- | --- | --- |
+| `level` | `number` | **required** | How loud, from 0 to 1. |
+
+#### `ToolbarViewsProps`
+
+| Prop | Type | Default | What it does |
+| --- | --- | --- | --- |
+| `value` | `string` | **required** | The `value` of the `Toolbar.View` to show. |
+
+#### `ToolbarViewProps`
+
+| Prop | Type | Default | What it does |
+| --- | --- | --- | --- |
+| `value` | `string` | **required** | Names the view in its `Toolbar.Views`. |
 
 #### `ToolbarSeparatorProps`
 
@@ -125,7 +181,7 @@ Every part also takes the props of the element it renders, and a `className`.
 
 ## In a Server Component
 
-`Toolbar` is a client component. A Server Component cannot read `Toolbar.Group` off the import, so import each part by name: `ToolbarGroup`, `ToolbarTool`, `ToolbarButton`, `ToolbarSeparator`, `ToolbarCaret`, `ToolbarHandle`.
+`Toolbar` is a client component. A Server Component cannot read `Toolbar.Group` off the import, so import each part by name: `ToolbarGroup`, `ToolbarTool`, `ToolbarButton`, `ToolbarSeparator`, `ToolbarToggle`, `ToolbarText`, `ToolbarField`, `ToolbarMeter`, `ToolbarViews`, `ToolbarView`, `ToolbarCaret`, `ToolbarHandle`.
 
 ## Notes
 

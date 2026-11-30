@@ -42,14 +42,18 @@ const models = [
 ```tsx
 <ModelPicker>
   <ModelPicker.Trigger />
-  <ModelPicker.Effort />
-  <ModelPicker.Content />
+  <ModelPicker.Content>
+    <ModelPicker.Footer>
+      <ModelPicker.Effort />
+    </ModelPicker.Footer>
+  </ModelPicker.Content>
 </ModelPicker>
 ```
 
-- `ModelPicker.Trigger` — The button that opens the list, showing the chosen model's icon and name. `appearance` is `ghost`, with no box until hovered, for a composer, or `outline`, for a toolbar. With a `hotkey` on the root, its tooltip shows the keys.
+- `ModelPicker.Trigger` — The button that opens the list, showing the chosen model's icon and name. `appearance` is `ghost`, with no box until hovered, for a composer, or `outline`, for a toolbar. With a `hotkey` on the root, its tooltip shows the keys. `showEffort` names the chosen effort level after the model.
 - `ModelPicker.Content` — The list, laid out as the root's `variant` says. `side` and `align` place it against the trigger, and `placeholder` and `emptyText` change what the search field and an empty list say.
-- `ModelPicker.Effort` — How hard the chosen model works, beside the trigger. It shows a ring of one arc per level, lit up to the chosen one, and the level's name. Pressed, it opens a menu of the levels. It needs `efforts` on the root, and is disabled for a model with `supportsEffort: false`.
+- `ModelPicker.Footer` — A band across the foot of the list, in a colour of its own. Put a `ModelPicker.Effort` at its start and a [Usage](/docs/web/components/usage) at its end. Written as the child of `ModelPicker.Content`.
+- `ModelPicker.Effort` — How hard the chosen model works, in the footer. It shows a ring of one arc per level, lit up to the chosen one, and the level's name. Pressed, it opens a menu of the levels. It needs `efforts` on the root, and is disabled for a model with `supportsEffort: false`.
 
 ## Props
 
@@ -83,7 +87,8 @@ Every part also takes the props of the element it renders, and a `className`.
 | Prop | Type | Default | What it does |
 | --- | --- | --- | --- |
 | `appearance` | `'ghost' \| 'outline'` | `ghost` | `ghost` has no box until hovered, for a composer's footer. `outline` has an edge, for a toolbar. Default `ghost`. |
-| `placeholder` | `ReactNode` | `'Search models…'` | What it says before a model is chosen. Default `Choose a model`. |
+| `placeholder` | `ReactNode` | `'Choose a model'` | What it says before a model is chosen. Default `Choose a model`. |
+| `showEffort` | `boolean` | `false` | Names the chosen effort level after the model, for a picker whose `ModelPicker.Effort` is in its footer. Default `false`. |
 | `className` | `string` | — | — |
 
 #### `ModelPickerContentProps`
@@ -110,13 +115,13 @@ Every part also takes the props of the element it renders, and a `className`.
 
 ## In a Server Component
 
-`ModelPicker` is a client component. A Server Component cannot read `ModelPicker.Trigger` off the import, so import each part by name: `ModelPickerTrigger`, `ModelPickerContent`, `ModelPickerEffort`.
+`ModelPicker` is a client component. A Server Component cannot read `ModelPicker.Trigger` off the import, so import each part by name: `ModelPickerTrigger`, `ModelPickerContent`, `ModelPickerFooter`, `ModelPickerEffort`.
 
 ## Notes
 
 #### Keyboard
 
-With the list open, the search field has focus. The arrow keys move the highlight, Enter chooses the highlighted model, and Escape closes the list. ⌥1 to ⌥9, or Alt+1 to Alt+9 on Windows and Linux, choose the row with that number, and ⌥S, or Alt+S, stars or unstars the highlighted model. Tab and Shift+Tab move between the search field and the provider filters.
+With the list open, the search field has focus. The arrow keys move the highlight, Enter chooses the highlighted model, and Escape closes the list. ⌥1 to ⌥9, or Alt+1 to Alt+9 on Windows and Linux, choose the row with that number, and ⌥S, or Alt+S, stars or unstars the highlighted model. ⌥U, or Alt+U, opens the highlighted model's usage. Tab and Shift+Tab move between the search field and the provider filters.
 
 #### Accessibility
 

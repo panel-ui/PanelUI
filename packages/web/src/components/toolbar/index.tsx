@@ -29,6 +29,15 @@
  * zoom, and leaves nothing behind. Keeping the two apart is what lets the
  * strip say at a glance which mode the editor is in.
  *
+ * A `Toolbar.Toggle` is the third kind: on or off by itself, whatever the
+ * others are, like bold or a muted microphone.
+ *
+ * ## A strip that changes with the work
+ *
+ * `Toolbar.Views` holds several sets of controls and shows one. Going from
+ * one to the next, the strip grows or shrinks to the new set instead of
+ * jumping to it, so it stays the same object under the hand.
+ *
  * ## A handle to move it
  *
  * `Toolbar.Handle`, written first, is a darker tab behind the strip's leading
@@ -75,7 +84,7 @@ export type ToolbarSize = 'sm' | 'md' | 'lg';
 const toolbarVariants = tv({
   slots: {
     root: [
-      'group/toolbar relative inline-flex w-fit items-center gap-0.5 outline-none',
+      'group/toolbar relative inline-flex w-fit max-w-full min-w-0 items-center gap-0.5 outline-none',
       'data-[orientation=vertical]:flex-col',
       'data-disabled:pointer-events-none data-disabled:opacity-50',
     ],
@@ -119,11 +128,38 @@ const toolbarVariants = tv({
       'data-dragging:cursor-grabbing data-dragging:text-foreground',
     ],
     inset: [
-      'h-(--toolbar-item) w-auto rounded-full px-5 text-[0.9375rem] font-medium text-foreground',
+      'h-(--toolbar-item) w-auto gap-2 rounded-full px-5 text-[0.9375rem] font-medium text-foreground',
       'bg-[color-mix(in_oklab,var(--popover),black_5%)] shadow-[inset_0_1px_2px_rgb(0_0_0/0.08)] ring-1 ring-foreground/[0.08]',
       'dark:bg-[color-mix(in_oklab,var(--popover),black_30%)] dark:ring-foreground/[0.1]',
       'hover:bg-[color-mix(in_oklab,var(--popover),black_9%)] dark:hover:bg-[color-mix(in_oklab,var(--popover),black_18%)]',
     ],
+    // On by itself: a tint of the theme's blue, so it is not taken for the chosen tool.
+    toggle: [
+      'data-pressed:bg-info/14 data-pressed:text-[color-mix(in_oklab,var(--info),var(--foreground)_25%)] data-pressed:hover:bg-info/20',
+      'dark:data-pressed:text-[color-mix(in_oklab,var(--info),white_25%)]',
+    ],
+    toggleDestructive: [
+      'data-pressed:bg-destructive/14 data-pressed:text-destructive data-pressed:hover:bg-destructive/20 dark:data-pressed:text-[color-mix(in_oklab,var(--destructive),white_15%)]',
+    ],
+    insetDestructive: [
+      'bg-destructive text-white ring-0 shadow-none hover:bg-[color-mix(in_oklab,var(--destructive),black_10%)] hover:text-white dark:bg-destructive dark:ring-0 dark:hover:bg-[color-mix(in_oklab,var(--destructive),black_12%)]',
+    ],
+    text: 'flex h-(--toolbar-item) shrink-0 items-center px-2 text-sm whitespace-nowrap text-muted-foreground tabular-nums',
+    field: [
+      'h-(--toolbar-item) w-56 min-w-0 rounded-full bg-transparent px-3 text-sm text-foreground outline-none placeholder:text-muted-foreground/70',
+      'group-data-[orientation=vertical]/toolbar:w-auto',
+    ],
+    views: [
+      // With less room than the set needs, the set is scrolled through.
+      'relative flex min-w-0 shrink overflow-x-auto overflow-y-hidden [scrollbar-width:none] transition-[width] duration-[420ms] ease-[cubic-bezier(0.3,1.1,0.4,1)] motion-reduce:transition-none',
+    ],
+    view: [
+      'flex w-max shrink-0 items-center gap-0.5 transition-[opacity,translate] duration-200 ease-out motion-reduce:transition-none',
+      'starting:translate-y-1.5 starting:opacity-0',
+      'data-leaving:pointer-events-none data-leaving:absolute data-leaving:inset-y-0 data-leaving:start-0 data-leaving:-translate-y-1.5 data-leaving:opacity-0',
+    ],
+    meter: 'pointer-events-none flex h-3.5 items-center gap-[2px]',
+    meterBar: 'h-full w-[2.5px] origin-center rounded-full bg-current transition-transform duration-100 ease-out motion-reduce:transition-none',
     separator: [
       'mx-1 h-[calc(var(--toolbar-item)*0.5)] w-px shrink-0 rounded-full bg-foreground/15',
       'data-[orientation=horizontal]:mx-0 data-[orientation=horizontal]:my-1 data-[orientation=horizontal]:h-px data-[orientation=horizontal]:w-[calc(var(--toolbar-item)*0.5)]',
@@ -482,6 +518,8 @@ export interface ToolbarButtonProps extends Omit<ComponentProps<'button'>, 'chil
    * "Copy all", "Export". Default `default`.
    */
   variant?: 'default' | 'inset';
+  /** `destructive` fills an `inset` button in the destructive role, for the action that ends something. Default `default`. */
+  tone?: 'default' | 'destructive';
   /** Usually an icon, or a word for `inset`. */
   children?: ReactNode;
 }
@@ -492,6 +530,7 @@ function ToolbarButton({
   shortcut,
   render,
   variant = 'default',
+  tone = 'default',
   className,
   children,
   ...props
@@ -510,7 +549,13 @@ function ToolbarButton({
           data-variant={variant}
           aria-label={variant === 'inset' ? undefined : label}
           render={render}
-          className={slots.item({ className: [variant === 'inset' && slots.inset(), className] })}
+          className={slots.item({
+            className: [
+              variant === 'inset' && slots.inset(),
+              variant === 'inset' && tone === 'destructive' && slots.insetDestructive(),
+              className,
+            ],
+          })}
           {...props}
         >
           {children}
@@ -520,6 +565,198 @@ function ToolbarButton({
   );
 }
 ToolbarButton.displayName = 'Toolbar.Button';
+
+export interface ToolbarToggleProps extends Omit<ComponentProps<'button'>, 'value' | 'children' | 'onChange'> {
+  /** What it turns on: its tooltip, and what a screen reader reads. */
+  label?: string;
+  /** The key or keys that press it, shown in the tooltip, such as `⌘B`. A single key is also answered. */
+  shortcut?: string;
+  /** Whether it is on, when the caller holds it. */
+  pressed?: boolean;
+  /** Whether it is on at first, when the caller does not hold it. Default `false`. */
+  defaultPressed?: boolean;
+  /** Called with whether it is now on. */
+  onPressedChange?: (pressed: boolean) => void;
+  /** How it is drawn while on: tinted in the theme's blue, or in the destructive role for something cut off. Default `default`. */
+  tone?: 'default' | 'destructive';
+  /** Usually an icon. */
+  children?: ReactNode;
+}
+
+/** A control that is on or off by itself, whatever the others are: bold, a muted microphone. */
+function ToolbarToggle({
+  label,
+  shortcut,
+  pressed,
+  defaultPressed,
+  onPressedChange,
+  tone = 'default',
+  className,
+  children,
+  disabled,
+  ...props
+}: ToolbarToggleProps) {
+  const slots = toolbarVariants();
+  const self = useRef<HTMLButtonElement>(null);
+  useShortcut(disabled ? undefined : shortcut, () => self.current?.click());
+  return (
+    <WithTooltip
+      label={label}
+      shortcut={shortcut}
+      trigger={
+        <BaseToolbar.Button
+          ref={self}
+          data-slot="toolbar-toggle"
+          aria-label={label}
+          disabled={disabled}
+          className={slots.item({
+            className: [tone === 'destructive' ? slots.toggleDestructive() : slots.toggle(), className],
+          })}
+          render={
+            <Toggle
+              pressed={pressed}
+              defaultPressed={defaultPressed}
+              onPressedChange={(next) => onPressedChange?.(next)}
+            />
+          }
+          {...props}
+        >
+          {children}
+        </BaseToolbar.Button>
+      }
+    />
+  );
+}
+ToolbarToggle.displayName = 'Toolbar.Toggle';
+
+export interface ToolbarTextProps extends ComponentProps<'span'> {}
+
+/** A reading on the strip: a count, a time, a size. */
+function ToolbarText({ className, render, ...props }: ToolbarTextProps & RenderProp<'span'>) {
+  return useRender({
+    defaultTagName: 'span',
+    render,
+    props: mergeProps({ 'data-slot': 'toolbar-text', className: toolbarVariants().text({ className }) }, props),
+  });
+}
+ToolbarText.displayName = 'Toolbar.Text';
+
+export interface ToolbarFieldProps extends Omit<BaseToolbar.Input.Props, 'className'> {
+  className?: string;
+}
+
+/** A field on the strip, for the one thing an action asks for: a link's address, a name. */
+function ToolbarField({ className, ...props }: ToolbarFieldProps) {
+  return <BaseToolbar.Input data-slot="toolbar-field" className={toolbarVariants().field({ className })} {...props} />;
+}
+ToolbarField.displayName = 'Toolbar.Field';
+
+export interface ToolbarMeterProps extends ComponentProps<'span'> {
+  /** How loud, from 0 to 1. */
+  level: number;
+}
+
+const METER = [0.55, 1, 0.7];
+
+/** Three bars that rise with a level, beside a microphone's icon. */
+function ToolbarMeter({ level, className, render, ...props }: ToolbarMeterProps & RenderProp<'span'>) {
+  const slots = toolbarVariants();
+  const loud = Math.min(1, Math.max(0, level));
+  return useRender({
+    defaultTagName: 'span',
+    render,
+    props: mergeProps(
+      {
+        'aria-hidden': true,
+        'data-slot': 'toolbar-meter',
+        className: slots.meter({ className }),
+        children: METER.map((share) => (
+          <span
+            key={share}
+            className={slots.meterBar()}
+            style={{ transform: `scaleY(${0.2 + 0.8 * Math.min(1, loud * share * 1.25)})` }}
+          />
+        )),
+      },
+      props
+    ),
+  });
+}
+ToolbarMeter.displayName = 'Toolbar.Meter';
+
+const ViewsContext = createContext<string | null>(null);
+
+export interface ToolbarViewsProps extends ComponentProps<'div'> {
+  /** The `value` of the `Toolbar.View` to show. */
+  value: string;
+}
+
+/**
+ * Several sets of controls, one of them shown. The strip grows or shrinks to
+ * the new set as `value` changes.
+ */
+function ToolbarViews({ value, className, style, children, ...props }: ToolbarViewsProps) {
+  const slots = toolbarVariants();
+  const self = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState<number | null>(null);
+  useIsomorphicLayoutEffect(() => {
+    const view = self.current?.querySelector<HTMLElement>(':scope > [data-slot=toolbar-view]:not([data-leaving])');
+    if (!view) return;
+    const read = () => setWidth(view.offsetWidth);
+    read();
+    const observer = new ResizeObserver(read);
+    observer.observe(view);
+    return () => observer.disconnect();
+  }, [value]);
+  return (
+    <ViewsContext.Provider value={value}>
+      <div
+        ref={self}
+        data-slot="toolbar-views"
+        className={slots.views({ className })}
+        style={{ width: width ?? undefined, ...style }}
+        {...props}
+      >
+        {children}
+      </div>
+    </ViewsContext.Provider>
+  );
+}
+ToolbarViews.displayName = 'Toolbar.Views';
+
+export interface ToolbarViewProps extends ComponentProps<'div'> {
+  /** Names the view in its `Toolbar.Views`. */
+  value: string;
+}
+
+/** One set of controls in `Toolbar.Views`. It is in the page only while it is shown or on its way out. */
+function ToolbarView({ value, className, children, ...props }: ToolbarViewProps) {
+  const current = useContext(ViewsContext);
+  const slots = toolbarVariants();
+  const shown = current === value;
+  const [present, setPresent] = useState(shown);
+  useEffect(() => {
+    if (shown) {
+      setPresent(true);
+      return;
+    }
+    const timer = setTimeout(() => setPresent(false), 220);
+    return () => clearTimeout(timer);
+  }, [shown]);
+  if (!shown && !present) return null;
+  return (
+    <div
+      data-slot="toolbar-view"
+      data-leaving={shown ? undefined : ''}
+      inert={!shown}
+      className={slots.view({ className })}
+      {...props}
+    >
+      {children}
+    </div>
+  );
+}
+ToolbarView.displayName = 'Toolbar.View';
 
 export interface ToolbarSeparatorProps extends Omit<BaseToolbar.Separator.Props, 'className'> {
   /** `dashed` for a lighter break, such as between the tools and the action that ends the strip. Default `solid`. */
@@ -691,8 +928,28 @@ export const Toolbar = Object.assign(ToolbarRoot, {
   Tool: ToolbarTool,
   Button: ToolbarButton,
   Separator: ToolbarSeparator,
+  Toggle: ToolbarToggle,
+  Text: ToolbarText,
+  Field: ToolbarField,
+  Meter: ToolbarMeter,
+  Views: ToolbarViews,
+  View: ToolbarView,
   Caret: ToolbarCaret,
   Handle: ToolbarHandle,
 });
 
-export { ToolbarGroup, ToolbarTool, ToolbarButton, ToolbarSeparator, ToolbarCaret, ToolbarHandle, toolbarVariants };
+export {
+  ToolbarGroup,
+  ToolbarTool,
+  ToolbarButton,
+  ToolbarToggle,
+  ToolbarText,
+  ToolbarField,
+  ToolbarMeter,
+  ToolbarViews,
+  ToolbarView,
+  ToolbarSeparator,
+  ToolbarCaret,
+  ToolbarHandle,
+  toolbarVariants,
+};

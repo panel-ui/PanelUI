@@ -6,14 +6,20 @@
   },
   "intro": "Use it for the tools of an editor: a drawing canvas, a photo editor, a video timeline. It holds two kinds of control. A `Toolbar.Tool` is a mode, such as the pen or the select tool; exactly one in its `Toolbar.Group` is on until another is chosen. A `Toolbar.Button` is an action, such as undo, that does its job and leaves nothing on.\n\nGive every tool and button a `label`. The buttons show only icons, so the label is their tooltip and what a screen reader reads.\n\nFor a few views of one panel, use [Tabs](/docs/web/components/tabs). For buttons that act on one thing together, such as a split button, use [Button Group](/docs/web/components/button-group).",
   "usage": "<Toolbar>\n  <Toolbar.Group defaultValue=\"select\" aria-label=\"Tools\">\n    <Toolbar.Tool value=\"select\" label=\"Select\" shortcut=\"V\">\n      <MousePointer2Icon />\n    </Toolbar.Tool>\n    <Toolbar.Tool value=\"pen\" label=\"Pen\" shortcut=\"P\">\n      <PenToolIcon />\n    </Toolbar.Tool>\n  </Toolbar.Group>\n  <Toolbar.Separator />\n  <Toolbar.Button label=\"Undo\" shortcut=\"⌘Z\" onClick={undo}>\n    <Undo2Icon />\n  </Toolbar.Button>\n</Toolbar>",
-  "anatomy": "<Toolbar>\n  <Toolbar.Handle />\n  <Toolbar.Group>\n    <Toolbar.Tool>\n      <Toolbar.Caret />\n    </Toolbar.Tool>\n  </Toolbar.Group>\n  <Toolbar.Separator />\n  <Toolbar.Button />\n</Toolbar>",
+  "anatomy": "<Toolbar>\n  <Toolbar.Handle />\n  <Toolbar.Group>\n    <Toolbar.Tool>\n      <Toolbar.Caret />\n    </Toolbar.Tool>\n  </Toolbar.Group>\n  <Toolbar.Separator />\n  <Toolbar.Toggle />\n  <Toolbar.Button />\n  <Toolbar.Text />\n  <Toolbar.Views>\n    <Toolbar.View>\n      <Toolbar.Field />\n    </Toolbar.View>\n  </Toolbar.Views>\n</Toolbar>",
   "parts": {
     "Handle": "A darker tab behind the strip's leading end, with the strip's rounded end laid over it, that moves the whole toolbar. Drag it, or focus it and use the arrow keys, with Shift for bigger steps. `bounds` keeps the toolbar inside an element.",
     "Group": "Tools of which exactly one is on. `value` and `onValueChange`, or `defaultValue`, hold which one, by its `value`. Choosing the tool that is already on leaves it on. A filled marker in the primary colour sits under the chosen tool and glides to the next one. `tone=\"info\"` fills the marker with the theme's blue instead of the primary colour.",
     "Tool": "One tool in a group. `label` is its tooltip and its name for a screen reader, and `shortcut` shows its key in the tooltip.",
-    "Button": "An action: undo, zoom, export. `label` and `shortcut` work as on a tool. `render` makes another trigger the button, such as a `Menu.Trigger`, so a menu opens from the strip. `variant=\"inset\"` makes it a labelled pill set into the strip, for the one action that finishes the work.",
+    "Button": "An action: undo, zoom, export. `label` and `shortcut` work as on a tool. `render` makes another trigger the button, such as a `Menu.Trigger`, so a menu opens from the strip. `variant=\"inset\"` makes it a labelled pill set into the strip, for the one action that finishes the work. `tone=\"destructive\"` fills an inset button in the destructive role.",
     "Separator": "A short line between sets of controls that belong apart, such as the tools and the history buttons. `variant=\"dashed\"` is a lighter break.",
-    "Caret": "A small chevron saying a button opens more choices. Beside an icon it marks that button; alone in a `Toolbar.Button`, it makes that button a slim chevron against the tool before it, muted until it is hovered or its menu is open."
+    "Caret": "A small chevron saying a button opens more choices. Beside an icon it marks that button; alone in a `Toolbar.Button`, it makes that button a slim chevron against the tool before it, muted until it is hovered or its menu is open.",
+    "Toggle": "A control that is on or off by itself: bold, a muted microphone. `pressed` and `onPressedChange`, or `defaultPressed`, hold which. While on it is tinted blue, or in the destructive role with `tone=\"destructive\"`, for something cut off.",
+    "Text": "A reading on the strip: a count, a time, the name of what is selected.",
+    "Field": "A field on the strip, for the one thing an action asks for, such as a link's address.",
+    "Meter": "Three bars that rise with `level`, from 0 to 1, beside a microphone's icon.",
+    "Views": "Several sets of controls, of which the `Toolbar.View` named by `value` is shown. The strip grows or shrinks to the new set.",
+    "View": "One set of controls in `Toolbar.Views`."
   },
   "examples": [
     {
@@ -27,6 +33,24 @@
       "description": "`shape=\"pill\"` gives the strip fully round ends. `Toolbar.Handle` puts a darker tab with a grip behind its start, under the strip's rounded end. The group's `tone=\"info\"` fills the chosen tool in blue.\n\nA dashed `Toolbar.Separator` sets off the last action, and `variant=\"inset\"` makes that action a labelled pill set into the strip. Use it for the one action that finishes what the tools are for, such as copying every note.",
       "demo": "annotate",
       "height": 180
+    },
+    {
+      "title": "Formatting text",
+      "description": "The marks are `Toolbar.Toggle`s, because bold and italic can both be on. The block type is a menu. The link button changes the strip for a `Toolbar.Field` and back, so the address is typed where the button was.",
+      "demo": "format",
+      "height": 260
+    },
+    {
+      "title": "A bar that follows the selection",
+      "description": "`Toolbar.Views` shows the controls for what is selected: the tools with nothing selected, a shape's own settings with one, and alignment with several. Select the shapes and the strip changes width to fit.\n\nKeep every action here in a menu as well. A strip that changes with the selection is quick to use and hard to search.",
+      "demo": "selection",
+      "height": 320
+    },
+    {
+      "title": "Call controls",
+      "description": "The two toggles that cut something off use `tone=\"destructive\"`, so a muted microphone is red while a raised hand is blue. `Toolbar.Meter` shows the microphone is being heard, `Toolbar.Text` the time, and leaving is an inset button with `tone=\"destructive\"`.",
+      "demo": "call",
+      "height": 220
     },
     {
       "title": "Moving it",

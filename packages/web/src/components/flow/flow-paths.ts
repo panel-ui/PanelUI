@@ -180,7 +180,9 @@ export function smoothStepPath(
   to: FlowPoint,
   toSide: FlowSide,
   radius: number,
-  gap: number
+  gap: number,
+  /** The run into the target, when that end has been drawn back from its face to leave room for an arrowhead. */
+  intoGap: number = gap
 ): string {
   const fromNormal = sideNormal(fromSide);
   const toNormal = sideNormal(toSide);
@@ -189,7 +191,7 @@ export function smoothStepPath(
     x: from.x + fromNormal.x * gap,
     y: from.y + fromNormal.y * gap,
   };
-  let toGap = { x: to.x + toNormal.x * gap, y: to.y + toNormal.y * gap };
+  let toGap = { x: to.x + toNormal.x * intoGap, y: to.y + toNormal.y * intoGap };
 
   // The axis the two gap points are further apart on is the one the dog-leg
   // travels along.
@@ -278,11 +280,46 @@ export function edgePath(
   toSide: FlowSide,
   curvature: number,
   radius: number,
-  gap: number
+  gap: number,
+  intoGap: number = gap
 ): string {
   if (variant === 'straight') return straightPath(from, to);
   if (variant === 'bezier') return bezierPath(from, fromSide, to, toSide, curvature);
-  return smoothStepPath(from, fromSide, to, toSide, variant === 'step' ? 0 : radius, gap);
+  return smoothStepPath(from, fromSide, to, toSide, variant === 'step' ? 0 : radius, gap, intoGap);
+}
+
+/**
+ * A route through a pill: one curve from the source to its near end, and one
+ * from its far end that settles onto the target's own line and runs straight
+ * in. Several such routes to a node arrive as one line, whatever heights their
+ * pills are at.
+ *
+ * `span` is the pill's width. It is entered and left along the x axis, from
+ * whichever end is nearer.
+ */
+export function throughPath(
+  from: FlowPoint,
+  fromSide: FlowSide,
+  middle: FlowPoint,
+  span: number,
+  to: FlowPoint,
+  toSide: FlowSide
+): string {
+  const forward = to.x >= from.x;
+  const half = span / 2;
+  const near = { x: middle.x + (forward ? -half : half), y: middle.y };
+  const far = { x: middle.x + (forward ? half : -half), y: middle.y };
+  const entry = bezierPath(from, fromSide, near, forward ? 'left' : 'right', 0.25);
+  // Straight in from one side or the other; from above or below, a curve.
+  if (toSide === 'top' || toSide === 'bottom') {
+    return `${entry} ${bezierPath(far, forward ? 'right' : 'left', to, toSide, 0.25)}`;
+  }
+  const room = Math.abs(to.x - far.x);
+  const run = Math.min(44, room) * (forward ? 1 : -1);
+  return (
+    `${entry} M${far.x},${far.y} C${far.x + run / 2},${far.y} ${far.x + run / 2},${to.y} ${far.x + run},${to.y}` +
+    ` L${to.x},${to.y}`
+  );
 }
 
 /** Length of an edge's bounding diagonal — enough to size a dash cycle by. */

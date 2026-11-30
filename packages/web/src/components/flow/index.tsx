@@ -40,6 +40,12 @@
  * page. An edge therefore follows a node whatever is inside it, and redraws
  * as either end is dragged.
  *
+ * ## Words on a line
+ *
+ * An edge's `label` is a pill on its path. Give it a `labelOffset` and the
+ * edge is drawn through the pill instead, in two runs, which is how several
+ * routes to one place are told apart: each has a pill of its own, in a column.
+ *
  * ## Three gestures, one canvas
  *
  * The pane pans, a node drags, and a handle draws a new connection. Each is
@@ -70,6 +76,7 @@ import {
   autoSides,
   bezierPath,
   edgePath,
+  throughPath,
   type FlowPoint,
   type FlowRect,
   type FlowSide,
@@ -140,6 +147,23 @@ const flowVariants = tv({
       'rounded-full bg-[color-mix(in_oklab,var(--pu-color)_14%,transparent)] px-2 py-0.5 text-xs font-medium text-[var(--pu-color)]',
     groupItem:
       'flex items-center gap-3 rounded-xl border bg-card px-3 py-2.5 [&_svg]:size-4 [&_svg]:text-muted-foreground',
+    nodeIcon:
+      'relative flex size-10 shrink-0 items-center justify-center rounded-xl bg-foreground/[0.05] text-muted-foreground [&>svg]:size-5',
+    nodeStatus:
+      'absolute -end-0.5 -bottom-0.5 size-2.5 rounded-full bg-[var(--pu-color)] ring-2 ring-card',
+    nodeAction: [
+      'absolute -end-3.5 top-1/2 z-20 flex size-7 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full bg-info text-white shadow-sm outline-none',
+      'transition-[scale,background-color] duration-150 hover:scale-110 active:scale-95 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background data-popup-open:scale-110 motion-reduce:transition-none [&_svg]:size-4',
+    ],
+    caption: 'pointer-events-none absolute left-0 top-0 text-sm font-medium whitespace-nowrap text-muted-foreground/70',
+    edgeLabel: [
+      'absolute left-0 top-0 z-[5] inline-flex h-7 -translate-x-1/2 -translate-y-1/2 items-center justify-center gap-1.5 rounded-full border bg-card px-3 text-xs font-medium whitespace-nowrap text-muted-foreground',
+      'transition-[color,border-color,background-color] duration-200 outline-none [&_svg]:size-3.5',
+      'data-tone:border-[color-mix(in_oklab,var(--pu-color)_75%,transparent)] data-tone:text-foreground',
+      'data-dashed:border-dashed data-dashed:bg-background data-dashed:text-muted-foreground/60',
+    ],
+    edgeLabelButton:
+      'cursor-pointer hover:text-foreground hover:border-foreground/30 focus-visible:ring-2 focus-visible:ring-ring',
     handle:
       'absolute z-20 size-3 -translate-x-1/2 -translate-y-1/2 cursor-crosshair rounded-full border-2 border-background bg-muted-foreground outline-none transition-[scale,background-color] hover:scale-150 hover:bg-foreground focus-visible:ring-2 focus-visible:ring-ring',
     edge: 'pointer-events-none absolute left-0 top-0 size-px overflow-visible text-[var(--pu-color)]',
@@ -151,18 +175,54 @@ const flowVariants = tv({
   },
   variants: {
     color: {
-      primary: { edge: '[--pu-color:var(--primary)]', nodeBadge: '[--pu-color:var(--primary)]' },
-      info: { edge: '[--pu-color:var(--info)]', nodeBadge: '[--pu-color:var(--info)]' },
-      success: { edge: '[--pu-color:var(--success)]', nodeBadge: '[--pu-color:var(--success)]' },
-      warning: { edge: '[--pu-color:var(--warning)]', nodeBadge: '[--pu-color:var(--warning)]' },
-      destructive: { edge: '[--pu-color:var(--destructive)]', nodeBadge: '[--pu-color:var(--destructive)]' },
+      primary: {
+        edge: '[--pu-color:var(--primary)]',
+        nodeBadge: '[--pu-color:var(--primary)]',
+        nodeStatus: '[--pu-color:var(--primary)]',
+        edgeLabel: '[--pu-color:var(--primary)]',
+      },
+      info: {
+        edge: '[--pu-color:var(--info)]',
+        nodeBadge: '[--pu-color:var(--info)]',
+        nodeStatus: '[--pu-color:var(--info)]',
+        edgeLabel: '[--pu-color:var(--info)]',
+      },
+      success: {
+        edge: '[--pu-color:var(--success)]',
+        nodeBadge: '[--pu-color:var(--success)]',
+        nodeStatus: '[--pu-color:var(--success)]',
+        edgeLabel: '[--pu-color:var(--success)]',
+      },
+      warning: {
+        edge: '[--pu-color:var(--warning)]',
+        nodeBadge: '[--pu-color:var(--warning)]',
+        nodeStatus: '[--pu-color:var(--warning)]',
+        edgeLabel: '[--pu-color:var(--warning)]',
+      },
+      destructive: {
+        edge: '[--pu-color:var(--destructive)]',
+        nodeBadge: '[--pu-color:var(--destructive)]',
+        nodeStatus: '[--pu-color:var(--destructive)]',
+        edgeLabel: '[--pu-color:var(--destructive)]',
+      },
       // The colour of a hairline that is meant to be seen but not looked at.
       muted: {
         edge: '[--pu-color:var(--muted-foreground)]',
+        nodeStatus: '[--pu-color:color-mix(in_oklab,var(--muted-foreground)_60%,transparent)]',
+        edgeLabel: '[--pu-color:var(--muted-foreground)]',
         nodeBadge: 'bg-muted text-muted-foreground',
       },
     },
     selected: { true: { node: 'z-20 ring-2 ring-ring' } },
+    shape: {
+      card: {},
+      /** Fully round ends, for the one place the rest are reached from. */
+      pill: { node: 'rounded-full' },
+    },
+    off: {
+      // Known but not reachable: dashed and dimmed, and still draggable.
+      true: { node: 'border-dashed bg-card/50 shadow-none [&>*]:opacity-55' },
+    },
     position: {
       'top-left': { controls: 'left-3 top-3', minimap: 'left-3 top-3' },
       'top-right': { controls: 'right-3 top-3', minimap: 'right-3 top-3' },
@@ -691,6 +751,10 @@ export interface FlowNodeProps extends Omit<ComponentProps<'div'>, 'id'> {
   pinned?: boolean;
   /** Draws it as the one that has been picked. */
   selected?: boolean;
+  /** `card`, or `pill` with fully round ends, for the one place the rest are reached from. Default `card`. */
+  shape?: 'card' | 'pill';
+  /** Draws it dashed and dimmed: something known that cannot be reached just now. */
+  off?: boolean;
   /** Called when it is pressed without being dragged, or with Enter. */
   onPress?: () => void;
   /** Called when Delete or Backspace is pressed on it. */
@@ -842,6 +906,8 @@ function FlowNode({
   confine = false,
   pinned = false,
   selected = false,
+  shape = 'card',
+  off = false,
   onPress,
   onDelete,
   moveStep,
@@ -861,7 +927,8 @@ function FlowNode({
         tabIndex={0}
         aria-roledescription="Node"
         aria-selected={selected || undefined}
-        className={flowVariants({ selected }).node({ className })}
+        data-off={off ? '' : undefined}
+        className={flowVariants({ selected, shape, off }).node({ className })}
         style={{ ...movable.style, ...style }}
         {...movable.handlers}
         {...props}
@@ -873,7 +940,7 @@ function FlowNode({
 }
 FlowNode.displayName = 'Flow.Node';
 
-export interface FlowGroupProps extends Omit<FlowNodeProps, 'confine' | 'pinned'> {
+export interface FlowGroupProps extends Omit<FlowNodeProps, 'confine' | 'pinned' | 'shape' | 'off'> {
   /** Written in the corner of the group. */
   label?: ReactNode;
   /**
@@ -982,6 +1049,77 @@ function FlowNodeDescription({ className, render, ...props }: FlowNodeDescriptio
   });
 }
 FlowNodeDescription.displayName = 'Flow.NodeDescription';
+
+export interface FlowNodeIconProps extends Omit<ComponentProps<'span'>, 'color'> {
+  /** A dot at its corner, in one of the theme's roles, or `muted` for something switched off. */
+  status?: FlowColor | 'muted';
+}
+
+/** What kind of thing a node is, as a glyph in a tile, with a dot for how it is. */
+function FlowNodeIcon({ status, className, children, render, ...props }: FlowNodeIconProps & RenderProp<'span'>) {
+  const slots = flowVariants({ color: status ?? 'muted' });
+  return useRender({
+    defaultTagName: 'span',
+    render,
+    props: mergeProps(
+      {
+        'data-slot': 'flow-node-icon',
+        'aria-hidden': true,
+        className: slots.nodeIcon({ className }),
+        children: (
+          <>
+            {children}
+            {status ? <span className={slots.nodeStatus()} /> : null}
+          </>
+        ),
+      },
+      props
+    ),
+  });
+}
+FlowNodeIcon.displayName = 'Flow.NodeIcon';
+
+export interface FlowNodeActionProps extends ComponentProps<'button'> {
+  /** What it does, for a screen reader: "Link Studio". */
+  label: string;
+}
+
+/** A round button on a node's trailing edge: what to do from here. A plus when it has nothing in it. */
+function FlowNodeAction({ label, className, children, render, ...props }: FlowNodeActionProps & RenderProp<'button'>) {
+  return useRender({
+    defaultTagName: 'button',
+    render,
+    props: mergeProps(
+      {
+        type: 'button' as const,
+        'aria-label': label,
+        'data-slot': 'flow-node-action',
+        className: flowVariants().nodeAction({ className }),
+        children: <>{children ?? icon(<path d="M12 5v14M5 12h14" />)}</>,
+      },
+      props
+    ),
+  });
+}
+FlowNodeAction.displayName = 'Flow.NodeAction';
+
+export interface FlowCaptionProps extends ComponentProps<'span'> {
+  /** Where its start is, on the graph. */
+  position: FlowNodePosition;
+}
+
+/** Words on the graph that belong to no node: the name of a column. */
+function FlowCaption({ position, className, style, ...props }: FlowCaptionProps) {
+  return (
+    <span
+      data-slot="flow-caption"
+      className={flowVariants().caption({ className })}
+      style={{ translate: `${position.x}px ${position.y}px`, ...style }}
+      {...props}
+    />
+  );
+}
+FlowCaption.displayName = 'Flow.Caption';
 
 export interface FlowNodeBadgeProps extends Omit<ComponentProps<'span'>, 'color'> {
   /** Which of the theme's roles it is tinted with. `muted` is grey. Default `muted`. */
@@ -1110,6 +1248,23 @@ export interface FlowEdgeProps {
   gap?: number;
   /** How far a `bezier` bulges when its target is behind its source. */
   curvature?: number;
+  /** How far along its face it leaves from, from 0 to 1, when it is not joined to a handle. Default `0.5`. */
+  fromOffset?: number;
+  /** How far along its face it arrives, from 0 to 1, when it is not joined to a handle. Default `0.5`. */
+  toOffset?: number;
+  /** Words in a pill on the line. */
+  label?: ReactNode;
+  /** How far along the line the pill sits, from 0 to 1. Default `0.5`. */
+  labelAt?: number;
+  /**
+   * Where the pill's middle is, from the point the edge arrives at. The edge is then drawn through
+   * the pill in two runs, so several edges to one node can each have a pill in a column.
+   */
+  labelOffset?: FlowNodePosition;
+  /** Makes the pill a button, and is called when it is pressed. */
+  onLabelPress?: () => void;
+  /** Whether the pressed pill is the one in use, for a screen reader. */
+  labelPressed?: boolean;
 }
 
 /**
@@ -1138,8 +1293,21 @@ function FlowEdge({
   radius = 8,
   gap = 20,
   curvature = 0.25,
+  fromOffset = 0.5,
+  toOffset = 0.5,
+  label,
+  labelAt = 0.5,
+  labelOffset,
+  onLabelPress,
+  labelPressed,
 }: FlowEdgeProps) {
   const flow = useFlow('Flow.Edge');
+  const line = useRef<SVGPathElement>(null);
+  const pill = useRef<HTMLElement>(null);
+  // The pill's width, which the runs either side of it stop at, and where on the line it sits.
+  const [span, setSpan] = useState(0);
+  const [point, setPoint] = useState<FlowPoint | null>(null);
+  const hasLabel = label !== undefined && label !== null;
   // Whether motion is wanted is only known in the browser.
   const [still, setStill] = useState(true);
   useEffect(() => {
@@ -1149,6 +1317,28 @@ function FlowEdge({
     query.addEventListener('change', read);
     return () => query.removeEventListener('change', read);
   }, []);
+
+  useEffect(() => {
+    const node = pill.current;
+    if (!node) return;
+    const read = () => setSpan(node.offsetWidth);
+    read();
+    const observer = new ResizeObserver(read);
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [hasLabel]);
+
+  // A label with no place of its own is put on the line as it was drawn.
+  const drawn = useRef('');
+  useLayoutEffect(() => {
+    const node = line.current;
+    const d = node?.getAttribute('d') ?? '';
+    const key = `${d} ${labelAt}`;
+    if (!node || !hasLabel || labelOffset || drawn.current === key) return;
+    drawn.current = key;
+    const at = node.getPointAtLength(node.getTotalLength() * labelAt);
+    setPoint({ x: at.x, y: at.y });
+  });
 
   const source = endpoint(from, flow.rects);
   const target = endpoint(to, flow.rects);
@@ -1164,19 +1354,37 @@ function FlowEdge({
   const auto = autoSides(a, b);
   const sideA = fromSide ?? out?.side ?? auto.from;
   const sideB = toSide ?? into?.side ?? auto.to;
-  const start = anchorOf(a, sideA, out?.offset ?? 0.5);
-  const tip = anchorOf(b, sideB, into?.offset ?? 0.5);
+  const start = anchorOf(a, sideA, out?.offset ?? fromOffset);
+  const tip = anchorOf(b, sideB, into?.offset ?? toOffset);
   // The line stops short of the tip when there is an arrowhead to finish it.
-  const head = arrow ? 9 : 0;
+  const head = arrow ? Math.max(9, width * 2.8) : 0;
   const direction = arrivalDirection(variant, start, tip, sideB);
   const length = Math.hypot(direction.x, direction.y) || 1;
   const end = { x: tip.x - (direction.x / length) * head * 0.6, y: tip.y - (direction.y / length) * head * 0.6 };
-  const d = edgePath(variant, start, sideA, end, sideB, curvature, radius, gap);
+  const middle = labelOffset ? { x: tip.x + labelOffset.x, y: tip.y + labelOffset.y } : null;
+  const d = middle
+    ? throughPath(start, sideA, middle, span, end, sideB)
+    : edgePath(variant, start, sideA, end, sideB, curvature, radius, gap, Math.max(1, gap - head * 0.6));
   const dash = dashed || animated ? '6 6' : undefined;
 
+  const slots = flowVariants({ color: color ?? 'muted' });
+  const spot = middle ?? point;
+  const labelProps = {
+    'data-slot': 'flow-edge-label',
+    'data-tone': color ? '' : undefined,
+    'data-dashed': dashed && !color ? '' : undefined,
+    className: slots.edgeLabel({ className: onLabelPress ? slots.edgeLabelButton() : 'pointer-events-none' }),
+    style: {
+      left: spot?.x ?? 0,
+      top: spot?.y ?? 0,
+      visibility: spot ? undefined : ('hidden' as const),
+    },
+  };
   return (
-    <svg aria-hidden="true" className={flowVariants({ color: color ?? 'muted' }).edge()}>
+    <>
+    <svg aria-hidden="true" className={slots.edge()}>
       <path
+        ref={line}
         d={d}
         fill="none"
         stroke="currentColor"
@@ -1194,6 +1402,24 @@ function FlowEdge({
         <path d={arrowHeadPath(tip, direction.x, direction.y, head)} fill="currentColor" opacity={color ? 1 : 0.7} />
       ) : null}
     </svg>
+    {hasLabel ? (
+      onLabelPress ? (
+        <button
+          ref={pill as { current: HTMLButtonElement | null }}
+          type="button"
+          aria-pressed={labelPressed}
+          onClick={onLabelPress}
+          {...labelProps}
+        >
+          {label}
+        </button>
+      ) : (
+        <span ref={pill as { current: HTMLSpanElement | null }} {...labelProps}>
+          {label}
+        </span>
+      )
+    ) : null}
+    </>
   );
 }
 FlowEdge.displayName = 'Flow.Edge';
@@ -1363,6 +1589,9 @@ export const Flow = Object.assign(FlowRoot, {
   NodeTitle: FlowNodeTitle,
   NodeDescription: FlowNodeDescription,
   NodeBadge: FlowNodeBadge,
+  NodeIcon: FlowNodeIcon,
+  NodeAction: FlowNodeAction,
+  Caption: FlowCaption,
   Controls: FlowControls,
   MiniMap: FlowMiniMap,
 });
@@ -1381,6 +1610,9 @@ export {
   FlowNodeTitle,
   FlowNodeDescription,
   FlowNodeBadge,
+  FlowNodeIcon,
+  FlowNodeAction,
+  FlowCaption,
   FlowControls,
   FlowMiniMap,
 };

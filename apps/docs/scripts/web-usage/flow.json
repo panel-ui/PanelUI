@@ -9,21 +9,24 @@
   "extraImports": [],
   "intro": "Use it to show how things are connected and let somebody move them about: the stages of a pipeline, an automation, the parts of a system. Nodes are boxes with your own contents, edges join them, and the canvas is panned and zoomed.\n\nIt has the same parts and props as the app library's Flow, so a graph written for one reads the same in the other.\n\nIt lays nothing out for you. Every node is given a position, so for a graph whose shape comes from data you need to work the positions out first. For steps in a fixed order with nothing to rearrange, a list of steps is the simpler thing.",
   "usage": "<Flow fitViewOnMount>\n  <Flow.Background />\n  <Flow.Node id=\"draft\" position={{ x: 40, y: 20 }}>\n    <Flow.NodeContent>\n      <Flow.NodeTitle>Draft</Flow.NodeTitle>\n    </Flow.NodeContent>\n  </Flow.Node>\n  <Flow.Node id=\"edit\" position={{ x: 40, y: 150 }}>\n    <Flow.NodeContent>\n      <Flow.NodeTitle>Edit</Flow.NodeTitle>\n      <Flow.NodeDescription>Two rounds</Flow.NodeDescription>\n    </Flow.NodeContent>\n  </Flow.Node>\n  <Flow.Edge from=\"draft\" to=\"edit\" arrow />\n  <Flow.Controls />\n</Flow>",
-  "anatomy": "<Flow>\n  <Flow.Background />\n  <Flow.Node id=\"…\" position={…}>\n    <Flow.NodeHeader>\n      <Flow.NodeDescription />\n      <Flow.NodeBadge />\n    </Flow.NodeHeader>\n    <Flow.NodeContent>\n      <Flow.NodeTitle />\n      <Flow.NodeDescription />\n    </Flow.NodeContent>\n    <Flow.Handle />\n  </Flow.Node>\n  <Flow.Group id=\"…\" position={…}>\n    <Flow.GroupItem>\n      <Flow.NodeContent />\n    </Flow.GroupItem>\n  </Flow.Group>\n  <Flow.Edge from=\"…\" to=\"…\" />\n  <Flow.Controls />\n  <Flow.MiniMap />\n</Flow>",
+  "anatomy": "<Flow>\n  <Flow.Background />\n  <Flow.Node id=\"…\" position={…}>\n    <Flow.NodeHeader>\n      <Flow.NodeDescription />\n      <Flow.NodeBadge />\n    </Flow.NodeHeader>\n    <Flow.NodeContent>\n      <Flow.NodeTitle />\n      <Flow.NodeDescription />\n    </Flow.NodeContent>\n    <Flow.NodeIcon />\n    <Flow.NodeAction />\n    <Flow.Handle />\n  </Flow.Node>\n  <Flow.Caption position={…} />\n  <Flow.Group id=\"…\" position={…}>\n    <Flow.GroupItem>\n      <Flow.NodeContent />\n    </Flow.GroupItem>\n  </Flow.Group>\n  <Flow.Edge from=\"…\" to=\"…\" />\n  <Flow.Controls />\n  <Flow.MiniMap />\n</Flow>",
   "parts": {
     "Background": "The pattern behind the graph: dots, lines or crosses. It moves and scales with the graph.",
-    "Node": "A box on the graph. `id` is what edges call it and `position` is where it starts. Fill it with the node parts below, or with anything of your own.",
+    "Node": "A box on the graph. `id` is what edges call it and `position` is where it starts. Fill it with the node parts below, or with anything of your own. `shape=\"pill\"` gives it round ends, and `off` draws it dashed and dimmed, for something that cannot be reached just now.",
     "NodeHeader": "A strip across the top of a node, ruled off from the rest, with something at each end: a step number and a `Flow.NodeBadge`.",
     "NodeContent": "The body of a node, carrying the node's padding. Inside a `Flow.GroupItem` it has none, because the item has its own.",
     "NodeTitle": "What the node is.",
     "NodeDescription": "A quieter line about the node. It is smaller inside a `Flow.GroupItem`.",
     "NodeBadge": "A word in a pill for the node's state, tinted with the theme colour named by `color`. `muted` is grey, and the default.",
     "Handle": "A dot on a node's edge that a connection can be drawn from or dropped on. Give it an `id` to join an edge to it by name.",
-    "Edge": "A line from one node to another: a curve, a routed line or a straight one, optionally dashed, marching and with an arrowhead.",
+    "Edge": "A line from one node to another: a curve, a routed line or a straight one, optionally dashed, marching and with an arrowhead. `label` puts a pill on it.",
     "Group": "A dashed box with a label, round things that belong together. It is dragged as one and an edge can be joined to it.",
     "GroupItem": "One thing inside a group that is not a node of its own: an icon beside a `Flow.NodeContent`. It moves with the group, and edges cannot join it.",
     "Controls": "Buttons to zoom, fit everything in view and lock the canvas.",
-    "MiniMap": "The whole graph, small, with the part in view marked on it."
+    "MiniMap": "The whole graph, small, with the part in view marked on it.",
+    "NodeIcon": "What kind of thing a node is, as a glyph in a tile. `status` adds a dot at its corner.",
+    "NodeAction": "A round button on a node's trailing edge, a plus unless it is given something else. Render a `Menu.Trigger` as it to open a menu.",
+    "Caption": "Words on the graph that belong to no node, such as the name of a column."
   },
   "examples": [
     {
@@ -52,6 +55,13 @@
       "description": "`Flow.Handle` takes an `id`, a face and an `offset` along it, so one face can hold two. Join an edge to it as `\"node.handle\"`, and that end stays on the port however the node is dragged. Use ports where the side means something: here accepted leaves from one and rejected from the other.",
       "demo": "ports",
       "height": 448,
+      "flush": true
+    },
+    {
+      "title": "Routes and links",
+      "description": "Several routes lead to one machine, and one of them is in use. Each route is a `Flow.Edge` with a `label`, and a `labelOffset` that puts its pill in a column and draws the edge through it. Press a pill to use that route.\n\nThe links between machines leave and arrive on the same face, so a `smoothstep` edge brackets them; `gap` keeps one bracket clear of the next. Press a link's pill to change what it allows, and a machine's plus to add a link.",
+      "demo": "links",
+      "height": 544,
       "flush": true
     },
     {

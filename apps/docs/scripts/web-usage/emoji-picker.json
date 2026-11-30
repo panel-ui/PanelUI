@@ -4,7 +4,7 @@
   "demoOptions": {
     "height": 500
   },
-  "intro": "Use it to add an emoji to a message, a reaction to a post or an icon to a page. All of them are on a sphere: drag it, wheel it or use the arrow keys to turn it, and press one to choose it. The picker stays open, so several can be added.\n\nTyping searches by name and by a few other words for each. The rest dim, the sphere turns to the first match, and the search says which match it is on.\n\nIt needs a square of about 340 pixels. Where there is less, use `EmojiPicker.Panel`, which is narrower, or `EmojiPicker.Reactions`.\n\nThe emoji are drawn by the reader's own system, so they look as that system draws them.",
+  "intro": "Use it to add an emoji to a message, a reaction to a post or an icon to a page. All of them are on a sphere: drag it, wheel it or use the arrow keys to turn it, and press one to choose it. The picker stays open, so several can be added.\n\nTyping searches by name and by a few other words for each. The rest dim, the sphere turns to the first match, and the search says which match it is on.\n\nIt needs a square of about 340 pixels. Where there is less height, use `EmojiPicker.Fan`; where there is less of both, `EmojiPicker.Reactions`.\n\nThe emoji are drawn by the reader's own system, so they look as that system draws them.",
   "usage": "<EmojiPicker onSelect={({ emoji }) => setText(text + emoji)}>\n  <EmojiPicker.Field value={text} onChange={(event) => setText(event.target.value)} placeholder=\"Message\">\n    <EmojiPicker.Trigger />\n  </EmojiPicker.Field>\n  <EmojiPicker.Content>\n    <EmojiPicker.Sphere />\n  </EmojiPicker.Content>\n</EmojiPicker>",
   "anatomy": "<EmojiPicker>\n  <EmojiPicker.Field>\n    <EmojiPicker.Trigger />\n  </EmojiPicker.Field>\n  <EmojiPicker.Content>\n    <EmojiPicker.Sphere />\n  </EmojiPicker.Content>\n</EmojiPicker>\n\n<EmojiPicker>\n  <EmojiPicker.Reactions>\n    <EmojiPicker.Trigger />\n  </EmojiPicker.Reactions>\n  <EmojiPicker.Content>\n    <EmojiPicker.Panel />\n  </EmojiPicker.Content>\n</EmojiPicker>",
   "parts": {
@@ -12,6 +12,7 @@
     "Trigger": "The button that opens the picker: a face, or what it is given.",
     "Content": "The layer the picker is in, which draws nothing of its own. `side` and `align` place it, and `over` puts it middle on middle over the trigger.",
     "Sphere": "Every emoji on a sphere, with the search, the categories, the skin tones and the name of the one pointed at on circles round it. It can be put straight on a page, without a trigger.",
+    "Fan": "Every emoji on half a wheel of three rings, rising out of a search bar. It is a little over half as tall as it is wide.",
     "Panel": "A grid under category headings, with a search, a row of categories, and the name of the one pointed at.",
     "Reactions": "A row of the usual few, each growing as the pointer nears it. A `Trigger` as its child leads to the rest.",
     "Dial": "A few emoji in a ring, chosen by the pointer's direction from the middle. Put it in a `Content` with `over`."
@@ -23,6 +24,12 @@
       "description": "A `Trigger` in the field opens the sphere over the page in a `Content`. It stays open while emoji are added, and closes on Escape or a press outside.",
       "demo": "field",
       "height": 200
+    },
+    {
+      "title": "Fan",
+      "description": "`EmojiPicker.Fan` is the same emoji on half a wheel, for where there is less height: above a keyboard, or at the foot of a panel. Drag it round like a dial, or wheel it. The categories are round its hub, and the emoji pointed at shows in the middle.\n\nTyping leaves only the matches on the wheel. The hand at the end of the bar steps through the skin tones.",
+      "demo": "fan",
+      "height": 360
     },
     {
       "title": "Used lately",

@@ -35,9 +35,10 @@
  * the pointer all sit on circles about the sphere, so the picker is one round
  * object and needs no panel behind it.
  *
- * ## Four ways to pick
+ * ## Five ways to pick
  *
- * `Sphere` for all of them. `Panel` for a grid with categories and a preview,
+ * `Sphere` for all of them. `Fan` for all of them in half the height, rising
+ * out of a search bar. `Panel` for a grid with categories and a preview,
  * where there is a form to sit in. `Reactions` for a row of the usual few.
  * `Dial` for eight in a ring round a button, chosen by direction.
  */
@@ -120,6 +121,28 @@ const pickerVariants = tv({
       'absolute flex size-5 -translate-x-1/2 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full outline-none',
       'after:size-2.5 after:rounded-full after:bg-(--tone) after:shadow-[inset_0_0_0_1px_rgb(0_0_0/0.12)] after:transition-[scale,box-shadow] after:duration-200 after:content-[""] hover:after:scale-125',
       'aria-checked:after:scale-[1.5] focus-visible:ring-2 focus-visible:ring-ring motion-reduce:after:transition-none',
+    ],
+    fan: 'relative flex select-none flex-col items-center',
+    fanArch: 'relative touch-none cursor-grab overflow-hidden active:cursor-grabbing',
+    fanSkin: 'absolute inset-x-0 top-0 aspect-square rounded-full border bg-popover',
+    fanHub: 'absolute rounded-full border bg-muted',
+    fanHubGlyph: 'pointer-events-none absolute -translate-x-1/2 leading-none',
+    fanCell:
+      'pointer-events-none absolute left-0 top-0 flex items-center justify-center leading-none will-change-transform',
+    fanChip:
+      'pointer-events-none absolute left-0 top-0 rounded-[30%] bg-foreground/[0.1] opacity-0 transition-opacity duration-100',
+    fanTab: [
+      'absolute flex size-6 -translate-x-1/2 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-[0.8125rem] leading-none outline-none grayscale',
+      'opacity-50 transition-[opacity,filter,scale] duration-150 hover:opacity-100 hover:grayscale-0 focus-visible:ring-2 focus-visible:ring-ring',
+      'aria-pressed:scale-125 aria-pressed:opacity-100 aria-pressed:grayscale-0',
+    ],
+    fanBar: [
+      'relative z-10 -mt-px flex h-12 items-center gap-2 rounded-full border bg-popover ps-4 pe-1.5 text-sm text-popover-foreground shadow-lg shadow-black/10 transition-[border-color,box-shadow]',
+      'focus-within:border-info focus-within:ring-[3px] focus-within:ring-info/20 [&>svg]:size-4 [&>svg]:shrink-0 [&>svg]:text-muted-foreground',
+    ],
+    fanNote: 'max-w-36 shrink-0 truncate text-xs text-muted-foreground',
+    fanTone: [
+      'flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-full text-lg leading-none outline-none transition-[background-color,scale] hover:bg-foreground/[0.07] active:scale-90 focus-visible:ring-2 focus-visible:ring-ring',
     ],
     panel:
       'flex h-[26rem] w-[21rem] max-w-[calc(100vw-1rem)] flex-col overflow-hidden rounded-2xl border bg-popover text-popover-foreground shadow-xl shadow-black/10',
@@ -1151,6 +1174,449 @@ EmojiPickerSphere.displayName = 'EmojiPicker.Sphere';
 const shorten = (name: string) => (name.length > 24 ? `${name.slice(0, 23).trimEnd()}…` : name);
 
 /* -------------------------------------------------------------------------- */
+/* Fan                                                                        */
+/* -------------------------------------------------------------------------- */
+
+/** Rings of emoji, from the rim in, as shares of the rim's radius. */
+const RINGS = [1, 0.785, 0.58];
+const FAN_STEP = (13.5 * Math.PI) / 180;
+/** Columns drawn each side of the one at the top. */
+const FAN_REACH = 7;
+const FAN_SLOTS = FAN_REACH * 2 + 1;
+
+export interface EmojiPickerFanProps extends Omit<ComponentProps<'div'>, 'children'> {
+  /** How wide it is, in pixels. It is a little over half as tall. Default `344`. */
+  size?: number;
+  /** What the search says while empty. Default "Search". */
+  placeholder?: string;
+}
+
+/**
+ * Half a wheel of emoji, in three rings, rising out of a search bar. Drag it
+ * round like a dial. Typing leaves only what matches on it.
+ */
+function EmojiPickerFan({ size = 344, placeholder = 'Search', className, ...props }: EmojiPickerFanProps) {
+  const picker = usePicker('EmojiPicker.Fan');
+  const slots = pickerVariants();
+  const id = useId();
+  const { entries, starts, categories, tone } = picker;
+  const [query, setQuery] = useState('');
+  const [active, setActive] = useState(-1);
+  const [category, setCategory] = useState(0);
+  const searching = query.trim() !== '';
+  const list = useMemo(
+    () => (searching ? search(entries, query) : entries.map((_, index) => index)),
+    [searching, query, entries]
+  );
+  const count = list.length;
+  const columns = Math.max(1, Math.ceil(count / RINGS.length));
+  // A few matches stand once, in the middle. Only a list too long to see whole comes round again.
+  const wraps = columns > FAN_SLOTS;
+
+  const rim = size / 2 - 26;
+  const centre = size / 2;
+  const hub = rim * 0.27;
+  const height = centre;
+
+  const arch = useRef<HTMLDivElement>(null);
+  const cells = useRef<(HTMLSpanElement | null)[]>([]);
+  const chip = useRef<HTMLSpanElement>(null);
+  const input = useRef<HTMLInputElement>(null);
+  const motion = useRef({
+    turned: 4,
+    spin: 0,
+    goal: (FAN_REACH - 1) as number | null,
+    pointer: null as { x: number; y: number } | null,
+    drag: null as { angle: number; turned: number; moved: boolean; last: number; speed: number } | null,
+    hover: -1,
+  });
+
+  /** The place in `list` at a column and ring, or -1. */
+  const placeAt = useCallback(
+    (column: number, ring: number) => {
+      const at = wraps ? wrap(column, columns) : column;
+      if (at < 0 || at >= columns) return -1;
+      const index = at * RINGS.length + ring;
+      return index < count ? index : -1;
+    },
+    [wraps, columns, count]
+  );
+  const live = useRef({ list, entries, tone, active, placeAt, starts, category, searching, rim, centre });
+  live.current = { list, entries, tone, active, placeAt, starts, category, searching, rim, centre };
+
+  // A search stands its matches in the middle, and clearing it goes back to the start.
+  const first = useRef(true);
+  useEffect(() => {
+    if (first.current) {
+      first.current = false;
+      return;
+    }
+    const state = motion.current;
+    if (searching) {
+      state.goal = wraps ? FAN_REACH - 1 : (columns - 1) / 2;
+      state.turned = state.goal - 1.5;
+      setActive(list[0] ?? -1);
+    } else {
+      state.goal = FAN_REACH - 1;
+      state.turned = state.goal - 1.5;
+      setActive(-1);
+    }
+  }, [list, searching, wraps, columns]);
+
+  useEffect(() => {
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const state = motion.current;
+    let frame = 0;
+    let last = 0;
+    const draw = (now: number) => {
+      frame = requestAnimationFrame(draw);
+      const seconds = last ? Math.min(0.05, (now - last) / 1000) : 1 / 60;
+      last = now;
+      const { list, entries, tone, active, placeAt, starts, searching, rim, centre } = live.current;
+      if (!state.drag) {
+        if (state.goal !== null) {
+          const next = still
+            ? { value: state.goal, velocity: 0 }
+            : follow(state.turned, state.spin, state.goal, 80, seconds);
+          state.turned = next.value;
+          state.spin = next.velocity;
+          if (Math.abs(state.goal - state.turned) < 0.001 && Math.abs(state.spin) < 0.01) state.goal = null;
+        } else {
+          state.turned += state.spin * seconds;
+          state.spin *= Math.exp(-2.6 * seconds);
+        }
+      }
+      const base = Math.round(state.turned);
+      let nearest = -1;
+      let nearestAt = 22;
+      let marked: { x: number; y: number; size: number; show: number } | null = null;
+      for (let offset = -FAN_REACH; offset <= FAN_REACH; offset += 1) {
+        const column = base + offset;
+        const slot = wrap(column, FAN_SLOTS);
+        const angle = (column - state.turned) * FAN_STEP;
+        // Out of sight at the ends, where it goes into the bar.
+        const show = Math.min(1, Math.max(0, (1.56 - Math.abs(angle)) / 0.3));
+        for (let ring = 0; ring < RINGS.length; ring += 1) {
+          const cell = cells.current[slot * RINGS.length + ring];
+          if (!cell) continue;
+          const place = placeAt(column, ring);
+          if (place < 0 || show <= 0) {
+            if (cell.style.visibility !== 'hidden') cell.style.visibility = 'hidden';
+            continue;
+          }
+          if (cell.style.visibility) cell.style.visibility = '';
+          const index = list[place]!;
+          const entry = entries[index]!;
+          const key = `${index}:${tone}:${entry.emoji}`;
+          if (cell.dataset.key !== key) {
+            cell.dataset.key = key;
+            cell.textContent = withTone(entry, tone);
+            cell.setAttribute('aria-label', entry.name);
+          }
+          const radius = rim * RINGS[ring]!;
+          const x = centre + Math.sin(angle) * radius;
+          const y = centre - Math.cos(angle) * radius;
+          const glyph = radius * FAN_STEP * 0.66;
+          let scale = 1;
+          if (state.pointer && !state.drag) {
+            const away = Math.hypot(x - state.pointer.x, y - state.pointer.y);
+            if (away < nearestAt && show > 0.4) {
+              nearestAt = away;
+              nearest = index;
+            }
+            scale += 0.3 * Math.exp(-((away / 26) ** 2));
+          }
+          cell.style.fontSize = `${glyph}px`;
+          cell.style.transform = `translate(${x}px,${y}px) translate(-50%,-50%) rotate(${angle}rad) scale(${scale})`;
+          cell.style.opacity = String(show);
+          cell.setAttribute('aria-selected', index === active ? 'true' : 'false');
+          if (index === active) marked = { x, y, size: glyph * 1.62, show };
+          if (index === active && input.current?.getAttribute('aria-activedescendant') !== cell.id) {
+            input.current?.setAttribute('aria-activedescendant', cell.id);
+          }
+        }
+      }
+      if (!state.drag && nearest >= 0 && nearest !== state.hover) {
+        state.hover = nearest;
+        setActive(nearest);
+      }
+      const halo = chip.current;
+      if (halo) {
+        halo.style.opacity = marked ? String(marked.show) : '0';
+        if (marked) {
+          halo.style.width = halo.style.height = `${marked.size}px`;
+          halo.style.transform = `translate(${marked.x}px,${marked.y}px) translate(-50%,-50%)`;
+        }
+      }
+      if (!searching) {
+        const top = placeAt(base - Math.round(FAN_REACH * 0.6), 0);
+        let current = 0;
+        for (let index = 0; index < starts.length; index += 1)
+          if (starts[index]! <= top + RINGS.length - 1) current = index;
+        if (top >= 0 && current !== live.current.category) setCategory(current);
+      }
+    };
+    frame = requestAnimationFrame(draw);
+    return () => cancelAnimationFrame(frame);
+  }, []);
+
+  useEffect(() => {
+    const node = arch.current;
+    if (!node) return;
+    const onWheel = (event: WheelEvent) => {
+      event.preventDefault();
+      const by = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY;
+      motion.current.goal = null;
+      motion.current.turned += by * 0.014;
+      motion.current.spin = Math.max(-16, Math.min(16, by * 0.14));
+    };
+    node.addEventListener('wheel', onWheel, { passive: false });
+    return () => node.removeEventListener('wheel', onWheel);
+  }, []);
+
+  const within = (event: { clientX: number; clientY: number }) => {
+    const rect = arch.current!.getBoundingClientRect();
+    // Measured as laid out, so it holds while the picker is still growing in.
+    const scale = rect.width / size || 1;
+    return { x: (event.clientX - rect.left) / scale, y: (event.clientY - rect.top) / scale };
+  };
+  const angleOf = (point: { x: number; y: number }) => Math.atan2(point.x - centre, centre - point.y);
+
+  const pick = (index: number) => {
+    const entry = entries[index];
+    if (!entry) return;
+    const cell = cells.current.find(
+      (each) => each?.dataset.key?.startsWith(`${index}:`) && each.style.visibility === ''
+    );
+    picker.choose(entry, cell?.getBoundingClientRect());
+  };
+
+  const moveTo = (place: number) => {
+    const index = list[place];
+    if (index === undefined) return;
+    motion.current.pointer = null;
+    setActive(index);
+    const column = Math.floor(place / RINGS.length);
+    const state = motion.current;
+    const near = wraps ? nearestColumn(column, columns, state.turned) : column;
+    // Turned only when it would otherwise be out near an end.
+    if (wraps && Math.abs(near - state.turned) > 4) state.goal = near;
+  };
+
+  const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      if (active >= 0) pick(active);
+      return;
+    }
+    if (event.key === 'Escape' && query) {
+      event.preventDefault();
+      event.stopPropagation();
+      setQuery('');
+      return;
+    }
+    const by = {
+      ArrowRight: RINGS.length,
+      ArrowLeft: -RINGS.length,
+      ArrowUp: -1,
+      ArrowDown: 1,
+    }[event.key];
+    if (!by || (query && Math.abs(by) > 1 && event.currentTarget.selectionStart !== query.length)) return;
+    event.preventDefault();
+    const at = list.indexOf(active);
+    const from = at < 0 ? (wraps ? wrap(Math.round(motion.current.turned), columns) : 0) * RINGS.length : at;
+    const next = at < 0 ? from : wraps ? wrap(from + by, count) : Math.min(count - 1, Math.max(0, from + by));
+    moveTo(next);
+  };
+
+  const current = active >= 0 ? entries[active] : undefined;
+  return (
+    <div data-slot="emoji-picker-fan" className={slots.fan({ className })} {...props}>
+      <div
+        ref={arch}
+        id={`${id}-list`}
+        role="listbox"
+        aria-label="Emoji"
+        className={slots.fanArch()}
+        style={{ width: size, height }}
+        onPointerDown={(event) => {
+          if (event.button !== 0 || (event.target as HTMLElement).closest('button')) return;
+          event.preventDefault();
+          event.currentTarget.setPointerCapture(event.pointerId);
+          const point = within(event);
+          motion.current.pointer = point;
+          motion.current.drag = {
+            angle: angleOf(point),
+            turned: motion.current.turned,
+            moved: false,
+            last: event.timeStamp,
+            speed: 0,
+          };
+        }}
+        onPointerMove={(event) => {
+          const state = motion.current;
+          const point = within(event);
+          state.pointer = point;
+          const drag = state.drag;
+          if (!drag) return;
+          const by = angleOf(point) - drag.angle;
+          if (!drag.moved && Math.abs(by) < 0.03) return;
+          drag.moved = true;
+          state.goal = null;
+          const before = state.turned;
+          state.turned = drag.turned - by / FAN_STEP;
+          const seconds = Math.max(0.004, (event.timeStamp - drag.last) / 1000);
+          drag.last = event.timeStamp;
+          drag.speed = drag.speed * 0.6 + ((state.turned - before) / seconds) * 0.4;
+        }}
+        onPointerUp={(event) => {
+          const state = motion.current;
+          const drag = state.drag;
+          state.drag = null;
+          if (!drag) return;
+          if (drag.moved) {
+            state.spin = event.timeStamp - drag.last > 80 ? 0 : Math.max(-18, Math.min(18, drag.speed));
+            // A short list has ends, and comes back to the middle.
+            if (!wraps) state.goal = (columns - 1) / 2;
+          } else {
+            const point = within(event);
+            let best = -1;
+            let bestAt = 24;
+            const base = Math.round(state.turned);
+            for (let offset = -FAN_REACH; offset <= FAN_REACH; offset += 1) {
+              for (let ring = 0; ring < RINGS.length; ring += 1) {
+                const place = placeAt(base + offset, ring);
+                if (place < 0) continue;
+                const angle = (base + offset - state.turned) * FAN_STEP;
+                const radius = rim * RINGS[ring]!;
+                const away = Math.hypot(
+                  centre + Math.sin(angle) * radius - point.x,
+                  centre - Math.cos(angle) * radius - point.y
+                );
+                if (away < bestAt) {
+                  bestAt = away;
+                  best = list[place]!;
+                }
+              }
+            }
+            if (best >= 0) {
+              setActive(best);
+              pick(best);
+            }
+          }
+          if (event.pointerType !== 'mouse') state.pointer = null;
+          input.current?.focus({ preventScroll: true });
+        }}
+        onPointerCancel={() => {
+          motion.current.drag = null;
+        }}
+        onPointerLeave={() => {
+          motion.current.pointer = null;
+          motion.current.hover = -1;
+        }}
+      >
+        <span aria-hidden="true" className={slots.fanSkin()} />
+        <span
+          aria-hidden="true"
+          className={slots.fanHub()}
+          style={{ left: centre - hub, top: centre - hub, width: hub * 2, height: hub * 2 }}
+        />
+        <span
+          aria-hidden="true"
+          className={slots.fanHubGlyph()}
+          style={{ left: centre, bottom: hub * 0.18, fontSize: hub * 0.62 }}
+        >
+          {current ? withTone(current, tone) : ''}
+        </span>
+        <span ref={chip} aria-hidden="true" className={slots.fanChip()} />
+        {Array.from({ length: FAN_SLOTS * RINGS.length }, (_, index) => (
+          <span
+            key={index}
+            id={`${id}-${index}`}
+            role="option"
+            aria-selected="false"
+            ref={(node) => {
+              cells.current[index] = node;
+            }}
+            className={slots.fanCell()}
+            style={{ visibility: 'hidden' }}
+          />
+        ))}
+        {categories.map((each, index) => {
+          const spread = 148;
+          const angle = categories.length > 1 ? -spread / 2 + (spread / (categories.length - 1)) * index : 0;
+          const p = onCircle(centre, rim * 0.4, angle - 90);
+          return (
+            <button
+              key={each.value}
+              type="button"
+              aria-pressed={!searching && index === category}
+              aria-label={each.label}
+              title={each.label}
+              className={slots.fanTab()}
+              style={{ left: p.x, top: p.y }}
+              onClick={() => {
+                setQuery('');
+                const column = Math.floor(starts[index]! / RINGS.length) + Math.round(FAN_REACH * 0.6);
+                // After the search has been cleared and the whole list is back on the wheel.
+                requestAnimationFrame(() => {
+                  const state = motion.current;
+                  state.goal = nearestColumn(column, Math.ceil(entries.length / RINGS.length), state.turned);
+                });
+              }}
+            >
+              {each.icon}
+            </button>
+          );
+        })}
+      </div>
+      <div className={slots.fanBar()} style={{ width: size }}>
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+        >
+          <circle cx="11" cy="11" r="7" />
+          <path d="m20 20-3.5-3.5" />
+        </svg>
+        <input
+          ref={input}
+          type="text"
+          role="combobox"
+          aria-expanded="true"
+          aria-controls={`${id}-list`}
+          aria-autocomplete="list"
+          aria-label={placeholder}
+          autoComplete="off"
+          spellCheck={false}
+          placeholder={placeholder}
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          onKeyDown={onKeyDown}
+          className={slots.panelInput()}
+        />
+        <span role="status" className={slots.fanNote()}>
+          {searching && count === 0 ? 'None match' : (current?.name ?? '')}
+        </span>
+        <button
+          type="button"
+          aria-label={`Skin tone: ${TONE_NAMES[tone]}`}
+          title={TONE_NAMES[tone]}
+          className={slots.fanTone()}
+          onClick={() => picker.setTone((tone + 1) % 6)}
+        >
+          {withTone({ emoji: '✋', name: '', tones: true }, tone)}
+        </button>
+      </div>
+    </div>
+  );
+}
+EmojiPickerFan.displayName = 'EmojiPicker.Fan';
+
+/* -------------------------------------------------------------------------- */
 /* Panel                                                                      */
 /* -------------------------------------------------------------------------- */
 
@@ -1521,6 +1987,7 @@ export const EmojiPicker = Object.assign(EmojiPickerRoot, {
   Trigger: EmojiPickerTrigger,
   Content: EmojiPickerContent,
   Sphere: EmojiPickerSphere,
+  Fan: EmojiPickerFan,
   Panel: EmojiPickerPanel,
   Reactions: EmojiPickerReactions,
   Dial: EmojiPickerDial,
@@ -1531,6 +1998,7 @@ export {
   EmojiPickerTrigger,
   EmojiPickerContent,
   EmojiPickerSphere,
+  EmojiPickerFan,
   EmojiPickerPanel,
   EmojiPickerReactions,
   EmojiPickerDial,

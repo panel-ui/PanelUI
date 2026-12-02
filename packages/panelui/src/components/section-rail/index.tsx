@@ -388,7 +388,12 @@ function SectionRailRoot({
         }}
         {...props}
         ref={rootRef}
-        onLayout={measure}
+        // Owned after the spread so measurement always runs; the consumer's
+        // onLayout is forwarded rather than swallowed.
+        onLayout={(event) => {
+          measure();
+          props.onLayout?.(event);
+        }}
       >
         {textChildren(children)}
       </View>

@@ -745,7 +745,7 @@
     "react native table of contents",
     {
       "addedIn": "0.11.0",
-      "updatedIn": "0.78.0",
+      "updatedIn": "1.6.0",
       "category": "navigation"
     }
   ],

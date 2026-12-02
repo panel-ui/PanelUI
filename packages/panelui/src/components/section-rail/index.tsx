@@ -37,9 +37,10 @@ import {
   useMemo,
   useRef,
   useState,
+  type ComponentRef,
   type ReactNode,
 } from 'react';
-import { Pressable, ScrollView, View, type ViewProps } from 'react-native';
+import { Dimensions, Pressable, ScrollView, View, type ViewProps } from 'react-native';
 import Animated, {
   FadeIn,
   FadeOut,
@@ -49,7 +50,7 @@ import Animated, {
   withSpring,
   withTiming,
 } from 'react-native-reanimated';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { type EdgeInsets } from 'react-native-safe-area-context';
 import { useCSSVariable } from 'uniwind';
 import { Portal } from '../../primitives/portal';
 import { Text, textChildren } from '../../primitives/text';
@@ -106,6 +107,26 @@ const PANEL_MIN_WIDTH = 184;
 export type SectionRailPlacement = 'left' | 'right';
 export type SectionRailAlign = 'center' | 'top' | 'bottom';
 
+/**
+ * Where each edge of the rail sits relative to the host container's edges.
+ * Deliberately not safe-area insets: the host container owns the safe area,
+ * and these only position the rail within its container (e.g. to clear a
+ * header the container contains). Setting both top and bottom stretches the
+ * rail to that span — the full height the align prop positions within.
+ *
+ * EdgeInsets is just neutral four-edge geometry; the alias name carries the
+ * container-relative meaning, and Partial makes each edge optional.
+ */
+export type SectionRailEdges = Partial<EdgeInsets>;
+
+/** The rail column's measured window-space rect; the portaled panel's anchor. */
+interface RailAnchor {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
 /** Vertical position of the rail, and of the panel that opens from it. */
 const ALIGNMENT: Record<SectionRailAlign, string> = {
   center: 'justify-center',
@@ -121,6 +142,7 @@ interface SectionRailContextValue {
   close: () => void;
   placement: SectionRailPlacement;
   align: SectionRailAlign;
+  anchor: RailAnchor | null;
 }
 
 const SectionRailContext = createContext<SectionRailContextValue | null>(null);
@@ -176,8 +198,10 @@ export interface SectionRailProps extends ViewProps {
    * without opening it again. Set 0 to close immediately.
    */
   closeDelay?: number;
-  /** Gap between the rail and the edge of the safe area. */
+  /** Gap between the rail and the edge of its container. */
   offset?: number;
+  /** Edge positions relative to the host container's edges; default 0. */
+  edges?: SectionRailEdges;
   children: ReactNode;
 }
 
@@ -194,19 +218,34 @@ function SectionRailRoot({
   onOpenChange,
   closeDelay = 300,
   offset = 12,
+  edges,
   children,
   ...props
 }: SectionRailProps) {
   const [internalValue, setInternalValue] = useState(defaultValue);
   const [internalOpen, setInternalOpen] = useState(defaultOpen);
-  const insets = useSafeAreaInsets();
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const jumpTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const rootRef = useRef<ComponentRef<typeof View>>(null);
+  const [anchor, setAnchor] = useState<RailAnchor | null>(null);
 
   const isControlled = valueProp !== undefined;
   const value = isControlled ? valueProp : internalValue;
   const isOpenControlled = openProp !== undefined;
   const open = isOpenControlled ? openProp : internalOpen;
+
+  // The panel is portaled into screen space but must hug the rail, which lives
+  // in container space. Measure the rail's window rect and hand it to Content
+  // so both share one edge no matter how the host is inset or offset. Re-measure
+  // on open and on any layout change (rotation, split view, tab remount).
+  const measure = useCallback(() => {
+    rootRef.current?.measureInWindow((x, y, width, height) => {
+      setAnchor({ x, y, width, height });
+    });
+  }, []);
+  useEffect(() => {
+    if (open) measure();
+  }, [open, measure]);
 
   const setOpen = useCallback(
     (next: boolean) => {
@@ -319,8 +358,9 @@ function SectionRailRoot({
       close,
       placement,
       align,
+      anchor,
     }),
-    [value, handleValueChange, open, setOpen, close, placement, align]
+    [value, handleValueChange, open, setOpen, close, placement, align, anchor]
   );
 
   return (
@@ -336,13 +376,19 @@ function SectionRailRoot({
           placement === 'right' ? 'right-0' : 'left-0',
           className
         )}
+        // Container-relative by design: the host container owns the safe area,
+        // so anchor to its edges (edges default to 0) instead of subtracting
+        // screen insets here — that would carve them twice. The portaled Content
+        // hugs this column via its measured window rect, not via screen insets.
         style={{
-          top: insets.top,
-          bottom: insets.bottom,
+          top: edges?.top ?? 0,
+          bottom: edges?.bottom ?? 0,
           [placement === 'right' ? 'right' : 'left']:
-            (placement === 'right' ? insets.right : insets.left) + offset,
+            ((placement === 'right' ? edges?.right : edges?.left) ?? 0) + offset,
         }}
         {...props}
+        ref={rootRef}
+        onLayout={measure}
       >
         {textChildren(children)}
       </View>
@@ -495,10 +541,15 @@ function SectionRailContent({
   ...props
 }: SectionRailContentProps) {
   const context = useSectionRail('SectionRail.Content');
-  const { open, close, placement, align } = context;
-  const insets = useSafeAreaInsets();
+  const { open, close, placement, align, anchor } = context;
 
-  if (!open) return null;
+  // The portal escapes container clipping and owns layering; geometry comes
+  // from the rail's measured window rect so the panel hugs the rail's own edge
+  // (container space) rather than assuming screen insets. Wait for the first
+  // measurement before drawing so the panel never flashes at a stale position.
+  if (!open || !anchor) return null;
+
+  const { width: windowWidth } = Dimensions.get('window');
 
   return (
     <Portal>
@@ -518,10 +569,10 @@ function SectionRailContent({
           // of the screen away from the thing that was pressed.
           className={cn('absolute', ALIGNMENT[align])}
           style={{
-            top: insets.top,
-            bottom: insets.bottom,
+            top: anchor.y,
+            height: anchor.height,
             [placement === 'right' ? 'right' : 'left']:
-              (placement === 'right' ? insets.right : insets.left) + 12,
+              placement === 'right' ? windowWidth - (anchor.x + anchor.width) : anchor.x,
           }}
           pointerEvents="box-none"
         >

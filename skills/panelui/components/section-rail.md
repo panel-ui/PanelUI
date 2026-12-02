@@ -25,7 +25,7 @@ import { SectionRail } from 'panelui-native';
 
 - `SectionRail.Trigger` — The collapsed rail. One press target over the whole stack of bars, because a hairline is not something anyone can hit.
 - `SectionRail.Bar` — One section, drawn as a bar. The active one is longest and brightest, the bars either side of it keep part of that, and the rest sit at the resting length — so the silhouette says roughly how far down the run you are without anybody counting bars. A deeper `level` draws a shorter bar.
-- `SectionRail.Content` — The expanded panel, mounted through a portal so it floats over everything and unmounted after it fades out.
+- `SectionRail.Content` — The expanded panel, mounted through a portal so it floats over everything and unmounted after it fades out. Its geometry comes from the rail's measured frame, so it opens flush with the rail wherever the container sits.
 - `SectionRail.Item` — A labelled row in the panel, indented to match its bar.
 
 ### Props
@@ -47,7 +47,8 @@ Extends `ViewProps`.
 | `defaultOpen` | `boolean` | `false` | — |
 | `onOpenChange` | `(open: boolean) => void` | — | — |
 | `closeDelay` | `number` | `300` | How long the panel stays up after a choice, so a mis-tap can be corrected without opening it again. Set 0 to close immediately. |
-| `offset` | `number` | `12` | Gap between the rail and the edge of the safe area. |
+| `offset` | `number` | `12` | Gap between the rail and the edge of its container. |
+| `edges` | `SectionRailEdges` | — | Edge positions relative to the host container's edges; default 0. |
 | `children` | `ReactNode` | **required** | — |
 
 #### `SectionRailTriggerProps`
@@ -119,6 +120,12 @@ The root is absolutely positioned with `pointerEvents="box-none"`, so the rail t
 A row wraps to two lines before it truncates, and the panel is capped at a share of the screen rather than a fixed width, so the same rail works on a phone and on a tablet. `maxWidth` on `SectionRail.Content` moves that cap when the titles need it.
 
 Choosing a section leaves the panel up for `closeDelay` (300ms) so a mis-tap can be corrected without opening it again. Pass `0` to close immediately.
+
+### Positioning
+
+The rail is positioned relative to the container it is placed in, not the screen: `edges` (default `0`) sets each edge's distance from the host container's edges, and `offset` is the breathing gap from the container edge on the placement side. The host owns the safe area — a native header, a `SafeAreaView` or a tab container that already insets its content must not be subtracted again here. Setting both `edges.top` and `edges.bottom` stretches the rail to that span, which is the full height `align` positions within.
+
+The expanded panel is portaled to the screen root to escape clipping, but it is anchored to the rail's measured window frame: it shares the rail's anchored edge and span, so it opens flush with the rail wherever the container sits — inset, offset, rotated or split.
 
 ### Haptics
 

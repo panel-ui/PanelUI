@@ -110,9 +110,10 @@ export type SectionRailAlign = 'center' | 'top' | 'bottom';
 /**
  * Where each edge of the rail sits relative to the host container's edges.
  * Deliberately not safe-area insets: the host container owns the safe area,
- * and these only position the rail within its container (e.g. to clear a
- * header the container contains). Setting both top and bottom stretches the
- * rail to that span — the full height the align prop positions within.
+ * and these only position the rail within its container (e.g. to clear chrome
+ * floating over the content, like a transparent header). Setting both top and
+ * bottom stretches the rail to that span — the full height the align prop
+ * positions within.
  *
  * EdgeInsets is just neutral four-edge geometry; the alias name carries the
  * container-relative meaning, and Partial makes each edge optional.

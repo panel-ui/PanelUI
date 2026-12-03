@@ -35,9 +35,9 @@
       "code": "<SectionRail placement=\"left\" value={active} onValueChange={setActive}>\n  {/* … */}\n</SectionRail>"
     },
     {
-      "title": "Clearing a header inside the container",
-      "description": "The rail anchors to its host container's edges, and the host owns the safe area. When the container holds its own header, pass the header's height through `edges` so the rail starts below it — device insets are never subtracted here, so an already-inset container does not carve them twice.",
-      "code": "<View className=\"flex-1\">\n  <Header />\n  <ScrollView>{/* …sections… */}</ScrollView>\n  <SectionRail edges={{ top: HEADER_HEIGHT }} value={active} onValueChange={setActive}>\n    {/* …bars and items… */}\n  </SectionRail>\n</View>"
+      "title": "Clearing a floating header",
+      "description": "`edges` is for chrome that floats over the content — a transparent native header or an absolute custom one — where the container's origin stays at the top and structure cannot move the rail below the band. An in-flow header needs no `edges`: give the rail a container that starts below it instead.",
+      "code": "<View className=\"flex-1\">\n  <ScrollView>{/* …sections… */}</ScrollView>\n  <SectionRail edges={{ top: HEADER_HEIGHT }} value={active} onValueChange={setActive}>\n    {/* …bars and items… */}\n  </SectionRail>\n  {/* Floating chrome over the content — the container origin stays at the top. */}\n  <Header className=\"absolute inset-x-0 top-0\" style={{ height: HEADER_HEIGHT }} />\n</View>"
     },
     {
       "title": "One section per screen",

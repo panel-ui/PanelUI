@@ -133,17 +133,18 @@ The panel follows — it is anchored to the same edge and slides in from it.
 </SectionRail>
 ```
 
-### Clearing a header inside the container
+### Clearing a floating header
 
-The rail anchors to its host container's edges, and the host owns the safe area. When the container holds its own header, pass the header's height through `edges` so the rail starts below it — device insets are never subtracted here, so an already-inset container does not carve them twice.
+`edges` is for chrome that floats over the content — a transparent native header or an absolute custom one — where the container's origin stays at the top and structure cannot move the rail below the band. An in-flow header needs no `edges`: give the rail a container that starts below it instead.
 
 ```tsx
 <View className="flex-1">
-  <Header />
   <ScrollView>{/* …sections… */}</ScrollView>
   <SectionRail edges={{ top: HEADER_HEIGHT }} value={active} onValueChange={setActive}>
     {/* …bars and items… */}
   </SectionRail>
+  {/* Floating chrome over the content — the container origin stays at the top. */}
+  <Header className="absolute inset-x-0 top-0" style={{ height: HEADER_HEIGHT }} />
 </View>
 ```
 

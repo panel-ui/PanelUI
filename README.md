@@ -350,6 +350,7 @@ Thank you to everyone who has shipped something here. If you would like to join 
   <a href="https://github.com/danestves" title="@danestves"><img src="https://github.com/danestves.png?size=112" width="56" height="56" alt="@danestves" /></a>
   <a href="https://github.com/hoanggbao00" title="@hoanggbao00"><img src="https://github.com/hoanggbao00.png?size=112" width="56" height="56" alt="@hoanggbao00" /></a>
   <a href="https://github.com/zenithexe" title="@zenithexe"><img src="https://github.com/zenithexe.png?size=112" width="56" height="56" alt="@zenithexe" /></a>
+  <a href="https://github.com/techzealot" title="@techzealot"><img src="https://github.com/techzealot.png?size=112" width="56" height="56" alt="@techzealot" /></a>
 </p>
 
 ### Issue reporters

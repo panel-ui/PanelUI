@@ -40,7 +40,13 @@ import {
   type ComponentRef,
   type ReactNode,
 } from 'react';
-import { Dimensions, Pressable, ScrollView, View, type ViewProps } from 'react-native';
+import {
+  Pressable,
+  ScrollView,
+  useWindowDimensions,
+  View,
+  type ViewProps,
+} from 'react-native';
 import Animated, {
   FadeIn,
   FadeOut,
@@ -548,14 +554,15 @@ function SectionRailContent({
 }: SectionRailContentProps) {
   const context = useSectionRail('SectionRail.Content');
   const { open, close, placement, align, anchor } = context;
+  // A hook rather than a read during render, so a rotation or a resized
+  // window re-renders an open panel against the new width.
+  const { width: windowWidth } = useWindowDimensions();
 
   // The portal escapes container clipping and owns layering; geometry comes
   // from the rail's measured window rect so the panel hugs the rail's own edge
   // (container space) rather than assuming screen insets. Wait for the first
   // measurement before drawing so the panel never flashes at a stale position.
   if (!open || !anchor) return null;
-
-  const { width: windowWidth } = Dimensions.get('window');
 
   return (
     <Portal>

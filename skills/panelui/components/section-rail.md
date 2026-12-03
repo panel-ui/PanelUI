@@ -123,7 +123,11 @@ Choosing a section leaves the panel up for `closeDelay` (300ms) so a mis-tap can
 
 ### Positioning
 
-The rail is positioned relative to the container it is placed in, not the screen: `edges` (default `0`) sets each edge's distance from the host container's edges, and `offset` is the breathing gap from the container edge on the placement side. The host owns the safe area — a native header, a `SafeAreaView` or a tab container that already insets its content must not be subtracted again here. Setting both `edges.top` and `edges.bottom` stretches the rail to that span, which is the full height `align` positions within.
+The rail is positioned relative to the container it is placed in, not the screen: `edges` (default `0`) sets each edge's distance from the host container's edges, and `offset` is the breathing gap from the container edge on the placement side. The rail does not read the safe area itself; the host owns it, so a native header, a `SafeAreaView` or a tab container that already insets its content is not counted twice.
+
+A container that runs to the edge of the screen does need clearing. Pass the insets for the edges it reaches, for example `edges={{ bottom: insets.bottom }}` from `useSafeAreaInsets()` for a rail aligned to the bottom of a full-height screen.
+
+Setting both `edges.top` and `edges.bottom` stretches the rail to that span, which is the full height `align` positions within.
 
 The expanded panel is portaled to the screen root to escape clipping, but it is anchored to the rail's measured window frame: it shares the rail's anchored edge and span, so it opens flush with the rail wherever the container sits — inset, offset, rotated or split.
 

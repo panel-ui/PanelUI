@@ -490,6 +490,7 @@ export {
   type SectionRailItemProps,
   type SectionRailPlacement,
   type SectionRailAlign,
+  type SectionRailEdges,
 } from './components/section-rail';
 export {
   SectionProgress,

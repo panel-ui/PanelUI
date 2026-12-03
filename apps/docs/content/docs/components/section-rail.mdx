@@ -1,6 +1,7 @@
 ---
 title: SectionRail
 description: Floating section navigator for a long screen.
+status: updated
 ---
 
 <PreviewVideo
@@ -61,7 +62,7 @@ npx panelui-cli@latest add section-rail
 
 - **`SectionRail.Trigger`** — The collapsed rail. One press target over the whole stack of bars, because a hairline is not something anyone can hit.
 - **`SectionRail.Bar`** — One section, drawn as a bar. The active one is longest and brightest, the bars either side of it keep part of that, and the rest sit at the resting length — so the silhouette says roughly how far down the run you are without anybody counting bars. A deeper `level` draws a shorter bar.
-- **`SectionRail.Content`** — The expanded panel, mounted through a portal so it floats over everything and unmounted after it fades out.
+- **`SectionRail.Content`** — The expanded panel, mounted through a portal so it floats over everything and unmounted after it fades out. Its geometry comes from the rail's measured frame, so it opens flush with the rail wherever the container sits.
 - **`SectionRail.Item`** — A labelled row in the panel, indented to match its bar.
 
 ## Examples
@@ -130,6 +131,21 @@ The panel follows — it is anchored to the same edge and slides in from it.
 <SectionRail placement="left" value={active} onValueChange={setActive}>
   {/* … */}
 </SectionRail>
+```
+
+### Clearing a floating header
+
+`edges` is for chrome that floats over the content — a transparent native header or an absolute custom one — where the container's origin stays at the top and structure cannot move the rail below the band. An in-flow header needs no `edges`: give the rail a container that starts below it instead.
+
+```tsx
+<View className="flex-1">
+  <ScrollView>{/* …sections… */}</ScrollView>
+  <SectionRail edges={{ top: HEADER_HEIGHT }} value={active} onValueChange={setActive}>
+    {/* …bars and items… */}
+  </SectionRail>
+  {/* Floating chrome over the content — the container origin stays at the top. */}
+  <Header className="absolute inset-x-0 top-0" style={{ height: HEADER_HEIGHT }} />
+</View>
 ```
 
 ### One section per screen
@@ -357,7 +373,8 @@ const sections = useScrollSections({ ids: SECTIONS.map((s) => s.id) });
 | `defaultOpen` | `boolean` | `false` |  |
 | `onOpenChange` | `(open: boolean) => void` | — |  |
 | `closeDelay` | `number` | `300` | How long the panel stays up after a choice, so a mis-tap can be corrected without opening it again. Set 0 to close immediately. |
-| `offset` | `number` | `12` | Gap between the rail and the edge of the safe area. |
+| `offset` | `number` | `12` | Gap between the rail and the edge of its container. |
+| `edges` | `SectionRailEdges` | — | Edge positions relative to the host container's edges; default 0. |
 
 ### SectionRail.Trigger
 
@@ -400,6 +417,16 @@ A row wraps to two lines before it truncates, and the panel is capped at a share
 
 Choosing a section leaves the panel up for `closeDelay` (300ms) so a mis-tap can be corrected without opening it again. Pass `0` to close immediately.
 
+### Positioning
+
+The rail is positioned relative to the container it is placed in, not the screen: `edges` (default `0`) sets each edge's distance from the host container's edges, and `offset` is the breathing gap from the container edge on the placement side. The rail does not read the safe area itself; the host owns it, so a native header, a `SafeAreaView` or a tab container that already insets its content is not counted twice.
+
+A container that runs to the edge of the screen does need clearing. Pass the insets for the edges it reaches, for example `edges={{ bottom: insets.bottom }}` from `useSafeAreaInsets()` for a rail aligned to the bottom of a full-height screen.
+
+Setting both `edges.top` and `edges.bottom` stretches the rail to that span, which is the full height `align` positions within.
+
+The expanded panel is portaled to the screen root to escape clipping, but it is anchored to the rail's measured window frame: it shares the rail's anchored edge and span, so it opens flush with the rail wherever the container sits — inset, offset, rotated or split.
+
 ### Haptics
 
 `haptics` ticks under the finger on every change of section — tapped in the panel or scrolled past, because both are the section changing. It is the light selection tick rather than an impact: anything heavier gets tiring when it can fire on every scroll.
@@ -416,4 +443,4 @@ npx expo install expo-haptics
 
 **Values:** `SectionRail`
 
-**Types:** `SectionRailProps`, `SectionRailTriggerProps`, `SectionRailBarProps`, `SectionRailContentProps`, `SectionRailItemProps`, `SectionRailPlacement`, `SectionRailAlign`
+**Types:** `SectionRailProps`, `SectionRailTriggerProps`, `SectionRailBarProps`, `SectionRailContentProps`, `SectionRailItemProps`, `SectionRailPlacement`, `SectionRailAlign`, `SectionRailEdges`

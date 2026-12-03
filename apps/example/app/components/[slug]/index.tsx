@@ -166,6 +166,7 @@ function PagerLayout({
 }) {
   const [page, setPage] = useState(0);
   const [pageHeight, setPageHeight] = useState(0);
+  const insets = useSafeAreaInsets();
   const scroller = useRef<ScrollViewRef>(null);
   /*
    * A page centres its demo in the viewport, which is the wrong place to be
@@ -273,6 +274,9 @@ function PagerLayout({
         placement="left"
         align="bottom"
         haptics
+        // The page runs to the bottom of the screen, so the screen clears the
+        // home indicator for the rail: the rail positions within its container.
+        edges={{ bottom: insets.bottom }}
         value={pages[page]?.id}
         onValueChange={(next) => scrollToPage(pages.findIndex((item) => item.id === next))}
       >

@@ -10,6 +10,7 @@ import RefreshIcon from "@hugeicons/core-free-icons/RefreshIcon";
 import Ticket01Icon from "@hugeicons/core-free-icons/Ticket01Icon";
 import Wifi01Icon from "@hugeicons/core-free-icons/Wifi01Icon";
 import { Alert, Avatar, Badge, Button, Card, CheckIcon, Chip, CircularText, FlipCard, FolderIcon, Input, Item, Label, QRCode, RadioGroup, Rating, Select, SelectionMode, SectionRail, Separator, Shimmer, Skeleton, Slider, Spinner, Surface, Text, TextAnimation, ToggleButton, ToggleButtonGroup, TrashIcon, cn, hasNativeUI, useScrollSections } from "panelui-native";
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useCSSVariable } from 'uniwind';
 import type { ComponentEntry } from '../component-types';
 import type { ScrollViewRef } from 'panelui-native';
@@ -559,6 +560,7 @@ function SectionRailVersion({
   const sections = useScrollSections({
     ids: RAIL_SECTIONS.map((section) => section.id),
   });
+  const insets = useSafeAreaInsets();
 
   return (
     <View className="flex-1">
@@ -589,6 +591,9 @@ function SectionRailVersion({
         placement={placement}
         align={align}
         haptics={haptics}
+        // The demo runs to the bottom of the screen; the screen clears the home
+        // indicator, because the rail positions within its container.
+        edges={{ bottom: insets.bottom }}
         value={sections.active}
         onValueChange={sections.scrollTo}
       >
@@ -624,6 +629,7 @@ const PAGER_SECTIONS = [
  */
 function SectionRailPagerVersion() {
   const [page, setPage] = useState(0);
+  const insets = useSafeAreaInsets();
   const scroller = useRef<ScrollViewRef>(null);
 
   /*
@@ -684,6 +690,7 @@ function SectionRailPagerVersion() {
         placement="left"
         align="bottom"
         haptics
+        edges={{ bottom: insets.bottom }}
         value={PAGER_SECTIONS[page]?.id}
         onValueChange={(next) => {
           const index = PAGER_SECTIONS.findIndex((section) => section.id === next);

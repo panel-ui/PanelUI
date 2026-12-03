@@ -41,6 +41,7 @@ import {
   type ReactNode,
 } from 'react';
 import {
+  I18nManager,
   Pressable,
   ScrollView,
   useWindowDimensions,
@@ -564,6 +565,15 @@ function SectionRailContent({
   // measurement before drawing so the panel never flashes at a stale position.
   if (!open || !anchor) return null;
 
+  // The anchor is in physical window coordinates, but in an RTL app React
+  // Native swaps `left` and `right` styles. Work out which physical edge the
+  // style key lands on and measure from that edge, so the panel is not
+  // mirrored twice.
+  const side = placement === 'right' ? 'right' : 'left';
+  const swapped = I18nManager.isRTL && I18nManager.doLeftAndRightSwapInRTL;
+  const physicalRight = (side === 'right') !== swapped;
+  const sideOffset = physicalRight ? windowWidth - (anchor.x + anchor.width) : anchor.x;
+
   return (
     <Portal>
       {/* A press anywhere else puts it away. */}
@@ -584,8 +594,7 @@ function SectionRailContent({
           style={{
             top: anchor.y,
             height: anchor.height,
-            [placement === 'right' ? 'right' : 'left']:
-              placement === 'right' ? windowWidth - (anchor.x + anchor.width) : anchor.x,
+            [side]: sideOffset,
           }}
           pointerEvents="box-none"
         >

@@ -996,7 +996,7 @@ const VerticalTimelineIndicator = forwardRef<ViewRef, TimelineIndicatorProps>(
     );
   }
 );
-VerticalTimelineIndicator.displayName = 'Timeline.VerticalIndicator';
+VerticalTimelineIndicator.displayName = 'TimelineVerticalIndicator';
 
 /**
  * The node on the rail, with the connector running below it.

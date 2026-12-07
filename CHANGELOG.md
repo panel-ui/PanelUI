@@ -9,6 +9,54 @@ fix that leaves the API alone.
 
 Releases before 0.40.0 predate this file and are recorded only in the commit history.
 
+## [1.7.0] — 2026-12-07
+
+Long dialogs now stay on screen. Overlays read better with a screen reader, and BottomSheet and
+Dialog follow a right-to-left `Direction`. Timeline no longer breaks React's Rules of Hooks.
+
+### Added
+
+- **`scrollable`, `contentClassName` and `closeLabel` on `Dialog.Content`.** `scrollable`
+  (default `true`) is the scrolling body described under Fixed; turn it off for content that
+  scrolls or drags on its own, such as a wheel picker. `contentClassName` sets the spacing and
+  alignment of the scrolling body (default `gap-1.5`). `closeLabel` is what screen readers call
+  the backdrop (default "Close dialog"), so it can be translated.
+
+### Changed
+
+- **Dialog's children sit inside a scroller.** Spacing between them now comes from
+  `contentClassName`, and `className` styles the panel only. A `Dialog.Content` that set its
+  spacing with a class such as `gap-4` should move it to `contentClassName`, or pass
+  `scrollable={false}` to keep the previous layout exactly.
+
+### Fixed
+
+- **Long dialogs could run off the screen.** In landscape, or at a large text size, a dialog with
+  a long description grew taller than the screen, and its footer buttons could not be reached.
+  The dialog is now capped at the safe area, its body scrolls, and a `Dialog.Footer` placed
+  directly inside `Dialog.Content` stays pinned below it.
+  ([#325](https://github.com/panel-ui/PanelUI/issues/325))
+- **Dialog footers wrap.** Two long labels, or a large text size, put the second action on its
+  own line instead of pushing it out of the dialog.
+  ([#325](https://github.com/panel-ui/PanelUI/issues/325))
+- **Backdrops that do not close are hidden from screen readers.** With `dismissible={false}`,
+  the backdrop of a Dialog, BottomSheet, Drawer or Popover was still announced as a close
+  button, and activating it did nothing. ([#326](https://github.com/panel-ui/PanelUI/issues/326))
+- **`Popover.Trigger` reports whether the popover is open.** Its child is given
+  `accessibilityState.expanded`, merged with the child's own state, so screen readers announce
+  it as expanded. Menu's trigger is built on it and does the same.
+  ([#326](https://github.com/panel-ui/PanelUI/issues/326))
+- **BottomSheet and Dialog follow the enclosing `Direction`.** Both draw in a portal at the
+  root, which lost the reading direction of a `<Direction dir="rtl">` placed inside
+  `PanelUIProvider`, so the sheet's header, body and close button stayed left to right. The
+  direction is now carried across the portal.
+  ([#327](https://github.com/panel-ui/PanelUI/issues/327))
+- **`Timeline.Indicator` calls its hooks unconditionally.** It read two CSS variables after an
+  early return for horizontal timelines, which breaks React's Rules of Hooks and fails a
+  `rules-of-hooks` lint on the copied-in source. The vertical node is now its own component.
+  ([#324](https://github.com/panel-ui/PanelUI/issues/324),
+  [#328](https://github.com/panel-ui/PanelUI/pull/328))
+
 ## [1.6.0] — 2026-12-03
 
 SectionRail now positions itself inside the container you place it in, rather than against the

@@ -237,7 +237,7 @@
     "Modal dialog with a backdrop and footer actions.",
     "react native modal dialog",
     {
-      "updatedIn": "0.71.0",
+      "updatedIn": "1.7.0",
       "category": "overlays"
     }
   ],

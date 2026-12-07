@@ -365,7 +365,6 @@ A clear bug report is how most fixes here start. Thank you to everyone who took 
   <a href="https://github.com/AnxavY" title="@AnxavY"><img src="https://github.com/AnxavY.png?size=112" width="56" height="56" alt="@AnxavY" /></a>
   <a href="https://github.com/MiddleKerb" title="@MiddleKerb"><img src="https://github.com/MiddleKerb.png?size=112" width="56" height="56" alt="@MiddleKerb" /></a>
   <a href="https://github.com/Carloss616" title="@Carloss616"><img src="https://github.com/Carloss616.png?size=112" width="56" height="56" alt="@Carloss616" /></a>
-  <a href="https://github.com/zerocodefast" title="@zerocodefast"><img src="https://github.com/zerocodefast.png?size=112" width="56" height="56" alt="@zerocodefast" /></a>
   <a href="https://github.com/ryzencool" title="@ryzencool"><img src="https://github.com/ryzencool.png?size=112" width="56" height="56" alt="@ryzencool" /></a>
   <a href="https://github.com/ruimarcosjoao" title="@ruimarcosjoao"><img src="https://github.com/ruimarcosjoao.png?size=112" width="56" height="56" alt="@ruimarcosjoao" /></a>
   <a href="https://github.com/gmarcospires" title="@gmarcospires"><img src="https://github.com/gmarcospires.png?size=112" width="56" height="56" alt="@gmarcospires" /></a>

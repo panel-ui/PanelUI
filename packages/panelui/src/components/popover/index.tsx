@@ -48,6 +48,7 @@ import {
   ScrollView,
   useWindowDimensions,
   View,
+  type AccessibilityState,
   type LayoutChangeEvent,
   type ViewProps,
 } from 'react-native';
@@ -344,7 +345,10 @@ function NativePopover({
 }
 
 export interface PopoverTriggerProps {
-  children: ReactElement<{ onPress?: (...args: unknown[]) => void }>;
+  children: ReactElement<{
+    onPress?: (...args: unknown[]) => void;
+    accessibilityState?: AccessibilityState;
+  }>;
 }
 
 /**
@@ -389,7 +393,13 @@ function PopoverTrigger({ children }: PopoverTriggerProps) {
   return (
     <View ref={ref} collapsable={false}>
       {isValidElement(children)
-        ? cloneElement(children, { onPress: measureThenToggle })
+        ? cloneElement(children, {
+            onPress: measureThenToggle,
+            // Screen readers announce the control as expanded or collapsed,
+            // so the user knows a panel is open without looking for it. The
+            // child's own state, such as `disabled`, is kept.
+            accessibilityState: { ...children.props.accessibilityState, expanded: open },
+          })
         : children}
     </View>
   );
@@ -694,7 +704,13 @@ function PopoverContent({
             <Scrim dimClassName={scrimClassName} />
           ) : null}
           <Pressable
-            accessibilityLabel="Close"
+            // A backdrop that does not close is not a control: hidden from screen
+            // readers rather than announced as one that does nothing.
+            accessible={dismissible}
+            accessibilityElementsHidden={!dismissible}
+            importantForAccessibility={dismissible ? 'auto' : 'no-hide-descendants'}
+            accessibilityRole={dismissible ? 'button' : undefined}
+            accessibilityLabel={dismissible ? "Close" : undefined}
             className="absolute inset-0"
             onPress={dismissible ? () => setOpen(false) : undefined}
           />

@@ -24,7 +24,7 @@ import { Popover } from 'panelui-native';
 
 ### Parts
 
-- `Popover.Trigger` — Wraps a single child and toggles the popover on press. It is also what gets measured, so the panel knows where to sit.
+- `Popover.Trigger` — Wraps a single child and toggles the popover on press. It is also what gets measured, so the panel knows where to sit. The child is given `accessibilityState.expanded`, so screen readers announce whether the popover is open.
 - `Popover.Content` — The panel. Portaled above everything else, positioned against the trigger, and flipped or slid to stay inside the safe area.
 - `Popover.Arrow` — Optional point towards the trigger. Follows the resolved side, so it stays correct after a flip.
 - `Popover.Title` — Panel heading.
@@ -48,7 +48,9 @@ import { Popover } from 'panelui-native';
 
 | Prop | Type | Default | What it does |
 | --- | --- | --- | --- |
-| `children` | `ReactElement<{ onPress?: (...args: unknown[]) => void }>` | **required** | — |
+| `children` | `ReactElement<{` | **required** | — |
+| `onPress` | `(...args: unknown[]) => void` | — | — |
+| `accessibilityState` | `AccessibilityState` | — | — |
 
 #### `PopoverContentProps`
 

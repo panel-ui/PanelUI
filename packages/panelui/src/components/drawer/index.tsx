@@ -519,7 +519,13 @@ function DrawerContent({
                   touches. */}
               <Scrim blur={blur} />
               <Pressable
-                accessibilityLabel="Close drawer"
+                // A backdrop that does not close is not a control: hidden from screen
+                // readers rather than announced as one that does nothing.
+                accessible={dismissible}
+                accessibilityElementsHidden={!dismissible}
+                importantForAccessibility={dismissible ? 'auto' : 'no-hide-descendants'}
+                accessibilityRole={dismissible ? 'button' : undefined}
+                accessibilityLabel={dismissible ? "Close drawer" : undefined}
                 className="flex-1"
                 onPress={dismissible ? close : undefined}
               />

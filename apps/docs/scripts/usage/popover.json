@@ -14,7 +14,7 @@
   ],
   "anatomy": "<Popover>\n  <Popover.Trigger>…</Popover.Trigger>\n  <Popover.Content>\n    <Popover.Arrow />\n    <Popover.Title>…</Popover.Title>\n    <Popover.Description>…</Popover.Description>\n    <Popover.Close>…</Popover.Close>\n  </Popover.Content>\n</Popover>",
   "parts": {
-    "Trigger": "Wraps a single child and toggles the popover on press. It is also what gets measured, so the panel knows where to sit.",
+    "Trigger": "Wraps a single child and toggles the popover on press. It is also what gets measured, so the panel knows where to sit. The child is given `accessibilityState.expanded`, so screen readers announce whether the popover is open.",
     "Content": "The panel. Portaled above everything else, positioned against the trigger, and flipped or slid to stay inside the safe area.",
     "Arrow": "Optional point towards the trigger. Follows the resolved side, so it stays correct after a flip.",
     "Title": "Panel heading.",

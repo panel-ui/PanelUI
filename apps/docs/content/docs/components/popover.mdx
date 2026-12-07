@@ -58,7 +58,7 @@ npx panelui-cli@latest add popover
 </Popover>
 ```
 
-- **`Popover.Trigger`** — Wraps a single child and toggles the popover on press. It is also what gets measured, so the panel knows where to sit.
+- **`Popover.Trigger`** — Wraps a single child and toggles the popover on press. It is also what gets measured, so the panel knows where to sit. The child is given `accessibilityState.expanded`, so screen readers announce whether the popover is open.
 - **`Popover.Content`** — The panel. Portaled above everything else, positioned against the trigger, and flipped or slid to stay inside the safe area.
 - **`Popover.Arrow`** — Optional point towards the trigger. Follows the resolved side, so it stays correct after a flip.
 - **`Popover.Title`** — Panel heading.
@@ -248,6 +248,13 @@ Give the content a `width`: the platform sizes its popover to what is hosted in 
 | `defaultOpen` | `boolean` | `false` | Initial state when uncontrolled. |
 | `presentation` | `PopoverPresentation` | `'popover'` | `popover` is the anchored panel. `bottom-sheet` presents the content in a draggable sheet instead — better on a small screen, or when the content is a form rather than a menu. Placement, align and the arrow do not apply to a sheet. |
 | `native` | `boolean` | `false` | Present the platform's own popover instead of this one. Requires the optional `@expo/ui`. **iOS only.** SwiftUI has a popover that anchors to a view and keeps its anchored shape on a phone rather than becoming a sheet; Compose's nearest relative is a dropdown menu, which is a different control with different rules. Android and web keep the styled panel, as does an iOS device without `@expo/ui` installed. **The platform draws the container, so theme tokens do not reach it.** The panel's surface, its corner radius, its shadow and its arrow are the system's; `className` on `Popover.Content` styles what is *inside* it. `align`, `offset`, `alignOffset`, `scrim` and `blur` have no native equivalent and are ignored; `placement` becomes the edge the arrow is asked for. **Give the content a `width`.** The platform sizes its popover to what is hosted in it, and a React Native subtree with no width of its own has nothing to report — the same rule that governs every hosted view. `Popover.Content` defaults to a sensible one under `native`, but a panel whose rows need more room should say so. |
+
+### Popover.Trigger
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `onPress` | `(...args: unknown[]) => void` | — |  |
+| `accessibilityState` | `AccessibilityState` | — |  |
 
 ### Popover.Content
 

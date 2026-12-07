@@ -1325,7 +1325,7 @@ function PlannerDetails({ className, title, description, children }: PlannerDeta
 
   return (
     <Dialog open={selected !== null} onOpenChange={(open) => !open && select(null)}>
-      <Dialog.Content className={cn('gap-3', className)}>
+      <Dialog.Content className={className} contentClassName="gap-3">
         <View className="gap-0.5">
           <Dialog.Title>
             {title ?? (selected ? calendarLongDate(selected, system, locale) : '')}

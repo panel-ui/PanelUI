@@ -664,7 +664,8 @@
       "refs",
       "scrim",
       "text",
-      "use-back-handler"
+      "use-back-handler",
+      "use-direction"
     ],
     "docsPath": "components/dialog"
   },

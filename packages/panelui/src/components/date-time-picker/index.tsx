@@ -367,7 +367,7 @@ function DateTimePickerRoot({
         <Dialog.Trigger>{trigger}</Dialog.Trigger>
         {/* Blurred rather than dimmed: a dialog is what you reach for when the
             appointment *is* the decision on the screen. */}
-        <Dialog.Content blur className="items-center gap-0 p-4">
+        <Dialog.Content blur scrollable={false} className="items-center gap-0 p-4">
           {panel}
           <Dialog.Close>
             <Button className="mt-3 w-full">{doneLabel}</Button>

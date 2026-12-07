@@ -1344,7 +1344,7 @@ function TimePickerRoot({
           is behind it says that in a way a dim does not. Falls back to the dim
           when expo-blur is not installed, so it is safe either way.
         */}
-        <Dialog.Content blur className="items-center gap-0 p-4">
+        <Dialog.Content blur scrollable={false} className="items-center gap-0 p-4">
           <Panel
             layout={layout}
             {...face}

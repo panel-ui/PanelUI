@@ -1,4 +1,5 @@
 import {
+  Children,
   cloneElement,
   createContext,
   forwardRef,
@@ -10,13 +11,15 @@ import {
   type ReactElement,
   type ReactNode,
 } from 'react';
-import { Pressable, View, type ViewProps } from 'react-native';
+import { Pressable, ScrollView, useWindowDimensions, View, type ViewProps } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { FadeIn, FadeOut, ZoomIn } from 'react-native-reanimated';
 import { tv, type VariantProps } from 'tailwind-variants';
-import { ModalPortal } from '../../primitives/portal';
+import { DirectionLayer, ModalPortal } from '../../primitives/portal';
 import { Scrim } from '../../primitives/scrim';
 import { Text, type TextProps, textChildren } from '../../primitives/text';
 import { useBackHandler } from '../../hooks/use-back-handler';
+import { useDirection } from '../../hooks/use-direction';
 import { cn } from '../../utils/cn';
 import type { TextRef } from '../../primitives/refs';
 
@@ -95,18 +98,54 @@ export interface DialogContentProps extends ViewProps {
    * backdrop instead, which is the whole point of the setting.
    */
   blur?: boolean;
+  /**
+   * Scroll the body when the dialog is taller than the screen. Default true.
+   *
+   * The dialog is capped at the height of the safe area. Everything except a
+   * `Dialog.Footer` placed directly inside `Dialog.Content` scrolls, and the
+   * footer stays pinned below it so its actions can always be reached.
+   *
+   * The spacing between children moves to the scroller's content, so set it
+   * with `contentClassName`; `className` still dresses the panel. Turn this
+   * off for content that scrolls or drags on its own, such as a wheel picker.
+   */
+  scrollable?: boolean;
+  /**
+   * Classes for the scrolling body's content: spacing and alignment of the
+   * children. Default `gap-1.5`. Ignored when `scrollable` is off.
+   */
+  contentClassName?: string;
+  /**
+   * What screen readers call the backdrop, which closes the dialog. Default
+   * "Close dialog". When `dismissible` is off the backdrop is hidden from them
+   * instead.
+   */
+  closeLabel?: string;
   children?: ReactNode;
 }
+
+/** The dialog's inset from the screen edges, in points: `p-6` on its layer. */
+const SCREEN_INSET = 24;
 
 function DialogContent({
   className,
   dismissible = true,
   blur = false,
+  scrollable = true,
+  contentClassName,
+  closeLabel = 'Close dialog',
   children,
   ...props
 }: DialogContentProps) {
   const context = useDialog('Dialog.Content');
   const { open, setOpen } = context;
+  // Read before the portal: inside it the hook only sees the host.
+  const dir = useDirection();
+  const { height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  // Without a cap a long dialog grows past the screen, in landscape or at a
+  // large text size, and its footer ends up where nobody can reach it.
+  const maxHeight = Math.max(0, height - insets.top - insets.bottom - SCREEN_INSET * 2);
 
   // While the dialog is up, the Android back button closes it rather than
   // popping the screen behind — but only when tapping outside would too.
@@ -114,19 +153,58 @@ function DialogContent({
 
   if (!open) return null;
 
+  /*
+   * A footer directly inside the content is lifted out of the scroller, so it
+   * stays on screen however far the body scrolls. One nested inside another
+   * element scrolls with that element.
+   */
+  let body: ReactNode = textChildren(children);
+  const footers: ReactNode[] = [];
+  if (scrollable) {
+    const rest: ReactNode[] = [];
+    for (const child of Children.toArray(children)) {
+      if (isValidElement(child) && child.type === DialogFooter) footers.push(child);
+      else rest.push(child);
+    }
+    body = (
+      <ScrollView
+        // Sized by its content until the cap is reached, then it gives up
+        // height to the footer and scrolls.
+        style={{ flexGrow: 0, flexShrink: 1 }}
+        alwaysBounceVertical={false}
+        keyboardShouldPersistTaps="handled"
+        contentContainerClassName={cn('gap-1.5', contentClassName)}
+      >
+        {textChildren(rest)}
+      </ScrollView>
+    );
+  }
+
   return (
     <ModalPortal>
       {/* Portal content mounts under PortalHost, outside this provider's
           subtree — re-provide the context so Dialog.Close etc. keep working. */}
       <DialogContext.Provider value={context}>
+        <DirectionLayer dir={dir}>
         <Animated.View
         entering={FadeIn.duration(150)}
         exiting={FadeOut.duration(150)}
-        className="absolute inset-0 items-center justify-center p-6"
+        className="absolute inset-0 items-center justify-center"
+        style={{
+          paddingTop: insets.top + SCREEN_INSET,
+          paddingBottom: insets.bottom + SCREEN_INSET,
+          paddingHorizontal: SCREEN_INSET,
+        }}
       >
         <Scrim blur={blur} />
         <Pressable
-          accessibilityLabel="Close dialog"
+          // A backdrop that does not close is not a control: hidden from
+          // screen readers rather than announced as one that does nothing.
+          accessible={dismissible}
+          accessibilityElementsHidden={!dismissible}
+          importantForAccessibility={dismissible ? 'auto' : 'no-hide-descendants'}
+          accessibilityRole={dismissible ? 'button' : undefined}
+          accessibilityLabel={dismissible ? closeLabel : undefined}
           className="absolute inset-0"
           onPress={dismissible ? () => setOpen(false) : undefined}
         />
@@ -137,14 +215,20 @@ function DialogContent({
           // `p-5` is `DIALOG_PADDING` above — a panel footer bleeds back out
           // through exactly this much, so the two move together.
           className={cn(
-            'w-full max-w-sm gap-1.5 rounded-2xl border border-border bg-popover p-5 shadow-lg',
+            'w-full max-w-sm rounded-2xl border border-border bg-popover p-5 shadow-lg',
+            // The gap belongs to whichever view holds the children: the
+            // scroller's content when there is one, the panel otherwise.
+            !scrollable && 'gap-1.5',
             className
           )}
           {...props}
+          style={[{ maxHeight }, props.style]}
           >
-            {textChildren(children)}
+            {body}
+            {footers}
           </Animated.View>
         </Animated.View>
+        </DirectionLayer>
       </DialogContext.Provider>
     </ModalPortal>
   );
@@ -177,7 +261,9 @@ DialogDescription.displayName = 'Dialog.Description';
 const DIALOG_PADDING = 20;
 
 const dialogFooterVariants = tv({
-  base: 'flex-row items-center justify-end gap-2',
+  // Wraps, so two long labels, or a large text size, put the second action on
+  // a line of its own instead of pushing it out of the dialog.
+  base: 'flex-row flex-wrap items-center justify-end gap-2',
   variants: {
     /**
      * Whether the footer draws a surface of its own.

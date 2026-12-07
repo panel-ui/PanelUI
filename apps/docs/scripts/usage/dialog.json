@@ -9,10 +9,10 @@
   ],
   "parts": {
     "Trigger": "Clones its child and opens the dialog on press.",
-    "Content": "The dialog surface, rendered in a portal.",
+    "Content": "The dialog surface, rendered in a portal. It is capped at the height of the screen's safe area, and its body scrolls when the content is taller than that.",
     "Title": "Required for accessibility.",
     "Description": "Supporting text.",
-    "Footer": "Row of actions, aligned to the trailing edge. `variant=\"panel\"` draws it as a band instead — a rule across the top, a step darker, and the dialog's own bottom corners, bleeding out through the dialog's padding to reach its edges.",
+    "Footer": "Row of actions, aligned to the trailing edge. It wraps, so two long labels or a large text size put the second action on its own line. Placed directly inside `Dialog.Content`, it stays pinned below the scrolling body. `variant=\"panel\"` draws it as a band instead — a rule across the top, a step darker, and the dialog's own bottom corners, bleeding out through the dialog's padding to reach its edges.",
     "Close": "Clones its child and closes the dialog on press."
   },
   "anatomy": "<Dialog>\n  <Dialog.Trigger>…</Dialog.Trigger>\n  <Dialog.Content>\n    <Dialog.Title>…</Dialog.Title>\n    <Dialog.Description>…</Dialog.Description>\n    <Dialog.Footer>\n      <Dialog.Close>…</Dialog.Close>\n    </Dialog.Footer>\n  </Dialog.Content>\n</Dialog>",
@@ -50,5 +50,5 @@
     "height": 2192,
     "caption": "A destructive confirmation, with the backdrop dimming the screen behind it."
   },
-  "notes": "### Focus after closing\n\nOn the web, closing returns keyboard focus to the element that had it before the overlay opened. Nested overlays return to the still-open parent first. If that element was removed or disabled while the overlay was open, it is skipped rather than focusing a stale control. Native screen-reader containment remains the platform's `accessibilityViewIsModal` behaviour."
+  "notes": "### Focus after closing\n\nOn the web, closing returns keyboard focus to the element that had it before the overlay opened. Nested overlays return to the still-open parent first. If that element was removed or disabled while the overlay was open, it is skipped rather than focusing a stale control. Native screen-reader containment remains the platform's `accessibilityViewIsModal` behaviour.\n\n### Long content\n\nA dialog is never taller than the screen's safe area. When its content is taller, everything except the footer scrolls, and the footer stays visible below it.\n\nThe footer is only pinned when it is a direct child of `Dialog.Content`. A footer inside another element scrolls with that element.\n\nBecause the children sit in a scroller, spacing between them comes from `contentClassName` (default `gap-1.5`). `className` styles the panel itself. Content that scrolls or drags on its own, such as a wheel picker, should set `scrollable={false}`.\n\n### Screen readers\n\nThe backdrop is announced as a button labelled with `closeLabel` (\"Close dialog\" by default; pass your own for other languages). When `dismissible` is off it closes nothing, so it is hidden from screen readers.\n\n### Right-to-left\n\nThe dialog follows the `Direction` it is rendered inside, even though it draws in a portal."
 }

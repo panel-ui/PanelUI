@@ -45,7 +45,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { tv } from 'tailwind-variants';
 import { NativeHost, getComposeModifiers, getNativeUI, getSwiftUIModifiers } from '../../native';
 import { XIcon } from '../../icons';
-import { ModalPortal } from '../../primitives/portal';
+import { DirectionLayer, ModalPortal } from '../../primitives/portal';
+import { DirectionContext, useDirection } from '../../hooks/use-direction';
 import { Scrim } from '../../primitives/scrim';
 import { Text, textChildren } from '../../primitives/text';
 import { useBackHandler } from '../../hooks/use-back-handler';
@@ -496,6 +497,8 @@ function BottomSheetContent({
   const { height: screenHeight, width: screenWidth } = useWindowDimensions();
   const reducedMotion = useReducedMotion();
   const insets = useSafeAreaInsets();
+  // Read here, before the portal: inside it the hook only sees the host.
+  const dir = useDirection();
   /*
    * Starts off screen, and the entrance is this value moving to zero.
    *
@@ -903,6 +906,7 @@ function BottomSheetContent({
         >
           <RNHostView matchContents>
             <BottomSheetContext.Provider value={context}>
+              <DirectionContext.Provider value={dir}>
               <SheetSizedContext.Provider value={snapPoints !== undefined}>
               <View
                 {...props}
@@ -915,6 +919,8 @@ function BottomSheetContent({
                   className
                 )}
                 style={{
+                  // The native sheet is outside the caller's `Direction` too.
+                  direction: dir,
                   // An explicit width, not `w-full`. Inside the native host
                   // there is no parent width for a percentage to resolve
                   // against, so `100%` measures against nothing and the
@@ -927,6 +933,7 @@ function BottomSheetContent({
                 {textChildren(children)}
               </View>
               </SheetSizedContext.Provider>
+              </DirectionContext.Provider>
             </BottomSheetContext.Provider>
           </RNHostView>
         </NativeBottomSheet>
@@ -943,6 +950,9 @@ function BottomSheetContent({
       {/* Portal content mounts under PortalHost, outside this provider's
           subtree — re-provide the context so nested consumers keep working. */}
       <BottomSheetContext.Provider value={context}>
+        {/* The portal left the caller's `Direction` behind; put it back so the
+            header, the body and the close button mirror in right-to-left. */}
+        <DirectionLayer dir={dir}>
         {/*
           * Takes no touches once it is leaving. The sheet stays mounted until
           * its exit spring settles, and for all that time this layer and the
@@ -965,7 +975,13 @@ function BottomSheetContent({
               is what closes the sheet, since the scrim takes no touches. */}
           <Scrim blur={blur} />
           <Pressable
-            accessibilityLabel="Close sheet"
+            // A backdrop that does not close is not a control: hidden from screen
+            // readers rather than announced as one that does nothing.
+            accessible={dismissible}
+            accessibilityElementsHidden={!dismissible}
+            importantForAccessibility={dismissible ? 'auto' : 'no-hide-descendants'}
+            accessibilityRole={dismissible ? 'button' : undefined}
+            accessibilityLabel={dismissible ? "Close sheet" : undefined}
             className="flex-1"
             onPress={dismissible ? close : undefined}
           />
@@ -1045,6 +1061,7 @@ function BottomSheetContent({
           </Animated.View>
         </GestureDetector>
         </View>
+        </DirectionLayer>
       </BottomSheetContext.Provider>
     </ModalPortal>
   );

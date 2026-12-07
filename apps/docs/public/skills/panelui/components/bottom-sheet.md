@@ -183,6 +183,12 @@ one while the previous is still dismissing — it drops the request rather than
 queueing it. A present that arrives during a dismissal is therefore held and
 made again once the platform reports the old sheet has gone.
 
+### Right-to-left
+
+The sheet follows the `Direction` it is rendered inside, even though it draws in a portal: its header, body and close button mirror in a right-to-left subtree.
+
+A backdrop that does not dismiss (`dismissible={false}`) is hidden from screen readers, since activating it would do nothing.
+
 ---
 
 Full page, with every example: https://panelui.dev/docs/components/bottom-sheet

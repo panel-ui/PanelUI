@@ -223,7 +223,8 @@
       "portal",
       "scrim",
       "text",
-      "use-back-handler"
+      "use-back-handler",
+      "use-direction"
     ],
     "docsPath": "components/bottom-sheet"
   },
@@ -1510,7 +1511,8 @@
     "registryDependencies": [
       "focus-restoration-store",
       "modal-isolation-store",
-      "portal-store"
+      "portal-store",
+      "use-direction"
     ]
   },
   {

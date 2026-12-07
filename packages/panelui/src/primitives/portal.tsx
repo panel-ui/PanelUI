@@ -3,6 +3,7 @@ import {
   useContext,
   useEffect,
   useId,
+  useMemo,
   useRef,
   useSyncExternalStore,
   type ReactNode,
@@ -11,6 +12,7 @@ import { StyleSheet, View } from 'react-native';
 import { ModalIsolationStore } from './modal-isolation-store';
 import { PortalStore } from './portal-store';
 import { captureFocusRestore, FocusRestorationStore } from './focus-restoration-store';
+import { DirectionContext, type DirectionValue } from '../hooks/use-direction';
 
 const PortalContext = createContext<PortalStore | null>(null);
 const ModalIsolationContext = createContext<ModalIsolationStore | null>(null);
@@ -85,6 +87,30 @@ export function ModalPortal({ children }: { children: ReactNode }) {
   }, [focusStore, owner, store]);
 
   return <Portal>{children}</Portal>;
+}
+
+/**
+ * Puts the reading direction back on portalled content.
+ *
+ * A portal renders under `PortalHost`, so its content no longer sits inside the
+ * `Direction` it was written in. It loses the context, which `Text` and
+ * `useDirection()` read, and it loses the `direction` style, which Yoga uses to
+ * mirror rows and `start`/`end` insets. This restores both.
+ *
+ * Read the direction with `useDirection()` in the component, before the
+ * portal, and pass it in: inside the portal the hook can only see the host.
+ * The layer fills the screen and passes touches through wherever its content
+ * has nothing.
+ */
+export function DirectionLayer({ dir, children }: { dir: DirectionValue; children: ReactNode }) {
+  const style = useMemo(() => [StyleSheet.absoluteFill, { direction: dir }] as const, [dir]);
+  return (
+    <DirectionContext.Provider value={dir}>
+      <View pointerEvents="box-none" style={style}>
+        {children}
+      </View>
+    </DirectionContext.Provider>
+  );
 }
 
 /** A non-isolating portal that returns browser focus to what opened it. */

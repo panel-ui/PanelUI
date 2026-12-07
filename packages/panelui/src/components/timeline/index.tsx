@@ -929,13 +929,12 @@ export interface TimelineIndicatorProps extends ViewProps {
 }
 
 /**
- * The node on the rail, with the connector running below it.
- *
- * Children are wrapped in an `IconColorProvider` carrying the colour that
- * reads against this node, so an icon inside follows the theme instead of
- * disappearing when the fill inverts.
+ * The vertical node. It lives in its own component so the `useCSSVariable`
+ * subscriptions only exist for it: a horizontal tick has no icon to colour, and
+ * a hook called after `TimelineIndicator`'s early return would break the Rules
+ * of Hooks.
  */
-const TimelineIndicator = forwardRef<ViewRef, TimelineIndicatorProps>(
+const VerticalTimelineIndicator = forwardRef<ViewRef, TimelineIndicatorProps>(
   ({ className, children, ...props }, ref) => {
     const { variant, orientation } = useTimeline('Timeline.Indicator');
     const { step, completed, tone, showSeparator } =
@@ -946,33 +945,6 @@ const TimelineIndicator = forwardRef<ViewRef, TimelineIndicatorProps>(
       completed,
       orientation,
     });
-
-    /*
-     * Horizontal: a tick sitting on the rail, not a node with a connector
-     * running out of it. The rail is already drawn across the whole track by
-     * the root, so what a column owes it is the mark saying where this entry
-     * falls — pulled up by half its height to straddle the line rather than
-     * hang off it.
-     */
-    if (orientation === 'horizontal') {
-      return (
-        <View className={rail()}>
-          <View
-            ref={ref}
-            accessibilityElementsHidden
-            importantForAccessibility="no-hide-descendants"
-            className={indicator({
-              className: `w-px rounded-none ${completed ? 'bg-primary' : 'bg-muted-foreground'} ${className ?? ''}`,
-            })}
-            style={{
-              height: HORIZONTAL_TICK_HEIGHT,
-              marginTop: -HORIZONTAL_TICK_HEIGHT / 2,
-            }}
-            {...props}
-          />
-        </View>
-      );
-    }
 
     // dot/card nodes are small discs with nothing inside, so they keep full
     // saturation — a soft tint at 16px would disappear. Nodes that hold an
@@ -1021,6 +993,65 @@ const TimelineIndicator = forwardRef<ViewRef, TimelineIndicatorProps>(
           />
         ) : null}
       </View>
+    );
+  }
+);
+VerticalTimelineIndicator.displayName = 'TimelineVerticalIndicator';
+
+/**
+ * The node on the rail, with the connector running below it.
+ *
+ * Children are wrapped in an `IconColorProvider` carrying the colour that
+ * reads against this node, so an icon inside follows the theme instead of
+ * disappearing when the fill inverts.
+ */
+const TimelineIndicator = forwardRef<ViewRef, TimelineIndicatorProps>(
+  ({ className, children, ...props }, ref) => {
+    const { variant, orientation } = useTimeline('Timeline.Indicator');
+    const { completed, tone } = useTimelineItem('Timeline.Indicator');
+
+    /*
+     * Horizontal: a tick sitting on the rail, not a node with a connector
+     * running out of it. The rail is already drawn across the whole track by
+     * the root, so what a column owes it is the mark saying where this entry
+     * falls — pulled up by half its height to straddle the line rather than
+     * hang off it.
+     */
+    if (orientation === 'horizontal') {
+      const { rail, indicator } = timelineVariants({
+        variant,
+        tone,
+        completed,
+        orientation,
+      });
+
+      return (
+        <View className={rail()}>
+          <View
+            ref={ref}
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+            className={indicator({
+              className: `w-px rounded-none ${completed ? 'bg-primary' : 'bg-muted-foreground'} ${className ?? ''}`,
+            })}
+            style={{
+              height: HORIZONTAL_TICK_HEIGHT,
+              marginTop: -HORIZONTAL_TICK_HEIGHT / 2,
+            }}
+            {...props}
+          />
+        </View>
+      );
+    }
+
+    return (
+      <VerticalTimelineIndicator
+        ref={ref}
+        className={className}
+        {...props}
+      >
+        {children}
+      </VerticalTimelineIndicator>
     );
   }
 );

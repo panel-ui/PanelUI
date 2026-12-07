@@ -351,6 +351,7 @@ Thank you to everyone who has shipped something here. If you would like to join 
   <a href="https://github.com/hoanggbao00" title="@hoanggbao00"><img src="https://github.com/hoanggbao00.png?size=112" width="56" height="56" alt="@hoanggbao00" /></a>
   <a href="https://github.com/zenithexe" title="@zenithexe"><img src="https://github.com/zenithexe.png?size=112" width="56" height="56" alt="@zenithexe" /></a>
   <a href="https://github.com/techzealot" title="@techzealot"><img src="https://github.com/techzealot.png?size=112" width="56" height="56" alt="@techzealot" /></a>
+  <a href="https://github.com/vsolano9" title="@vsolano9"><img src="https://github.com/vsolano9.png?size=112" width="56" height="56" alt="@vsolano9" /></a>
 </p>
 
 ### Issue reporters
@@ -380,6 +381,9 @@ A clear bug report is how most fixes here start. Thank you to everyone who took 
   <a href="https://github.com/goodParasyte" title="@goodParasyte"><img src="https://github.com/goodParasyte.png?size=112" width="56" height="56" alt="@goodParasyte" /></a>
   <a href="https://github.com/pras-wjy" title="@pras-wjy"><img src="https://github.com/pras-wjy.png?size=112" width="56" height="56" alt="@pras-wjy" /></a>
   <a href="https://github.com/sherryaten" title="@sherryaten"><img src="https://github.com/sherryaten.png?size=112" width="56" height="56" alt="@sherryaten" /></a>
+  <a href="https://github.com/GengDaPeng" title="@GengDaPeng"><img src="https://github.com/GengDaPeng.png?size=112" width="56" height="56" alt="@GengDaPeng" /></a>
+  <a href="https://github.com/jefftb540" title="@jefftb540"><img src="https://github.com/jefftb540.png?size=112" width="56" height="56" alt="@jefftb540" /></a>
+  <a href="https://github.com/hussin-sobhy" title="@hussin-sobhy"><img src="https://github.com/hussin-sobhy.png?size=112" width="56" height="56" alt="@hussin-sobhy" /></a>
 </p>
 
 ## License

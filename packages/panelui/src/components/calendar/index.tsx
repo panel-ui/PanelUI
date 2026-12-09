@@ -118,6 +118,19 @@ export type CalendarDisabled =
  */
 const DAY_RADIUS = 8;
 
+/*
+ * The disc's corners, set one by one. On Android a filled view drawn with a
+ * themed background ignores the `borderRadius` shorthand that `rounded-lg`
+ * produces and paints square corners, while the four individual radii round
+ * it everywhere — the same reason the band sets its corners this way.
+ */
+const DISC_STYLE = {
+  borderTopLeftRadius: DAY_RADIUS,
+  borderBottomLeftRadius: DAY_RADIUS,
+  borderTopRightRadius: DAY_RADIUS,
+  borderBottomRightRadius: DAY_RADIUS,
+};
+
 const calendarVariants = tv({
   slots: {
     root: 'gap-3',
@@ -1080,7 +1093,7 @@ function CalendarDay({
       className={styles.cell()}
     >
       {bandStyle ? <View className={styles.band()} style={bandStyle} /> : null}
-      <View className={styles.disc()}>
+      <View className={styles.disc()} style={DISC_STYLE}>
         <Text className={styles.label()}>
           {calendarDayNumber(date, system, locale)}
         </Text>

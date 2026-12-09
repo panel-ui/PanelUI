@@ -383,6 +383,7 @@ A clear bug report is how most fixes here start. Thank you to everyone who took 
   <a href="https://github.com/GengDaPeng" title="@GengDaPeng"><img src="https://github.com/GengDaPeng.png?size=112" width="56" height="56" alt="@GengDaPeng" /></a>
   <a href="https://github.com/jefftb540" title="@jefftb540"><img src="https://github.com/jefftb540.png?size=112" width="56" height="56" alt="@jefftb540" /></a>
   <a href="https://github.com/hussin-sobhy" title="@hussin-sobhy"><img src="https://github.com/hussin-sobhy.png?size=112" width="56" height="56" alt="@hussin-sobhy" /></a>
+  <a href="https://github.com/InocentumAbhijit" title="@InocentumAbhijit"><img src="https://github.com/InocentumAbhijit.png?size=112" width="56" height="56" alt="@InocentumAbhijit" /></a>
 </p>
 
 ## License

@@ -9,6 +9,14 @@ fix that leaves the API alone.
 
 Releases before 0.40.0 predate this file and are recorded only in the commit history.
 
+## [1.7.1] — 2026-12-09
+
+### Fixed
+
+- **Calendar's selected day is rounded on Android.** Android drew the selected day as a square,
+  because it ignores the shorthand corner radius on that filled view. The day now sets each
+  corner separately, as the range band beside it already did. iOS and the web are unchanged.
+
 ## [1.7.0] — 2026-12-07
 
 Long dialogs now stay on screen. Overlays read better with a screen reader, and BottomSheet and

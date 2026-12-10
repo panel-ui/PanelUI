@@ -1,0 +1,46 @@
+{
+  "slug": "time-picker",
+  "demo": "overview",
+  "demoOptions": {
+    "height": 440
+  },
+  "intro": "Use it to choose a time for a reminder, a meeting or an alarm. Hours and minutes are two drums on a ball: wheel, drag or use the arrow keys on either one, and the chosen time is large in the band across the middle. The minutes move by `step`, five by default.\n\nThe time can be typed in the pill bent round the top: \"9:40\", \"18:30\" or \"9.40pm\". Morning, afternoon, evening and night are on the orbit to the right, each jumping to a usual hour, and AM and PM are on the lower left. Under the ball it says which day the time falls on and how far away it is.\n\nIt needs a square of about 380 pixels. For booking slots, use `TimePicker.Fan`; in a form, `TimePicker.Wheel`.",
+  "usage": "<TimePicker value={time} onValueChange={setTime}>\n  <TimePicker.Field>\n    <TimePicker.Trigger />\n  </TimePicker.Field>\n  <TimePicker.Content>\n    <TimePicker.Sphere />\n  </TimePicker.Content>\n</TimePicker>",
+  "anatomy": "<TimePicker>\n  <TimePicker.Field>\n    <TimePicker.Trigger />\n  </TimePicker.Field>\n  <TimePicker.Content>\n    <TimePicker.Sphere />\n  </TimePicker.Content>\n</TimePicker>",
+  "parts": {
+    "Field": "A line showing the time, with a clock at its start and the trigger at its end. The time can be typed in it.",
+    "Trigger": "The button that opens the picker: a chevron, or what it is given.",
+    "Content": "The layer the picker is in, which draws nothing of its own. `side` and `align` place it.",
+    "Sphere": "The hour and minute drums on a ball, with the typed time, the parts of the day, AM and PM and how far away the time is on circles round it.",
+    "Fan": "Slots at `step` on half a wheel rising out of a field, with the step in the middle. Slots `isDisabled` turns away are struck through.",
+    "Wheel": "Hour, minute and AM/PM columns that snap, in a card."
+  },
+  "extraImports": [],
+  "examples": [
+    {
+      "title": "24-hour",
+      "description": "`hourCycle={24}` counts the hours from 0 to 23 and leaves out AM and PM.",
+      "demo": "hour-cycle",
+      "height": 440
+    },
+    {
+      "title": "From a field",
+      "description": "A `Trigger` in the field opens the sphere in a `Content`. Typing in the field sets the time when Enter is pressed.",
+      "demo": "field",
+      "height": 200
+    },
+    {
+      "title": "Fan",
+      "description": "`TimePicker.Fan` lays slots at `step` round half a wheel, for booking. `isDisabled` strikes through the ones that are taken, and they cannot be chosen. Drag across it or wheel it for earlier and later slots.",
+      "demo": "fan",
+      "height": 340
+    },
+    {
+      "title": "Wheel",
+      "description": "`TimePicker.Wheel` is three snapping columns in a card, for a form. Wheel, drag or use the arrow keys on each, or type the digits.",
+      "demo": "wheel",
+      "height": 300
+    }
+  ],
+  "notes": "### Keyboard\n\nOn a drum, the up and down arrows move it a value and the left and right arrows go to the other drum. In the pill and the field, Enter sets what was typed.\n\n### Accessibility\n\nEach drum and column is a spin button, named Hours, Minutes or AM or PM, with its value.\n\n### Value\n\nThe value is always written `HH:MM` on a 24-hour clock, whatever `hourCycle` shows, so it can be stored and compared as it is. `min`, `max` and `isDisabled` keep times from being chosen, and the drums pass over them.\n\n### Now\n\nThe name under the ball measures from `now`, which is the current time unless it is given."
+}

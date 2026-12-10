@@ -1,0 +1,54 @@
+{
+  "slug": "color-picker",
+  "demo": "overview",
+  "demoOptions": {
+    "height": 440
+  },
+  "intro": "Use it to choose a colour for a label, a theme, a chart series or a drawing. The disc is the ball: press or drag on it for the hue and saturation, and choose the brightness from the six shades on its lower left. The value is in the pill bent round its top, where it can be typed in any of the four formats, and the colour's name is under it.\n\nThe swatches are on the orbit to the right. The plus keeps the current colour among them, newest first, up to eight.\n\nIt needs a square of about 340 pixels. Where there is less height, use `ColorPicker.Fan`; in a form, `ColorPicker.Panel`.",
+  "usage": "<ColorPicker value={color} onValueChange={setColor}>\n  <ColorPicker.Field>\n    <ColorPicker.Trigger />\n  </ColorPicker.Field>\n  <ColorPicker.Content>\n    <ColorPicker.Sphere />\n  </ColorPicker.Content>\n</ColorPicker>",
+  "anatomy": "<ColorPicker>\n  <ColorPicker.Field>\n    <ColorPicker.Trigger />\n  </ColorPicker.Field>\n  <ColorPicker.Content>\n    <ColorPicker.Sphere />\n  </ColorPicker.Content>\n</ColorPicker>\n\n<ColorPicker>\n  <ColorPicker.Swatches>\n    <ColorPicker.More />\n  </ColorPicker.Swatches>\n  <ColorPicker.Content>\n    <ColorPicker.Panel />\n  </ColorPicker.Content>\n</ColorPicker>",
+  "parts": {
+    "Field": "A line showing the colour, with a chip of it at the start and the trigger at its end. The value can be typed in it.",
+    "Trigger": "The button that opens the picker: a chevron, or what it is given.",
+    "More": "A `Trigger` with a plus in it, for the end of `Swatches`.",
+    "Content": "The layer the picker is in, which draws nothing of its own. `side` and `align` place it.",
+    "Sphere": "The colour disc as a ball, with the value, the swatches, the shades and the name on circles round it. It can be put straight on a page, without a trigger.",
+    "Fan": "Half the disc rising out of a value bar. It is a little over half as tall as it is wide.",
+    "Panel": "A square for saturation and brightness, hue and alpha tracks, the value and alpha fields and the swatches.",
+    "Swatches": "A row of the usual few, each growing as the pointer nears it, with the name of the one pointed at above it."
+  },
+  "extraImports": [],
+  "examples": [
+    {
+      "title": "From a field",
+      "description": "A `Trigger` in the field opens the sphere in a `Content`. Typing in the field sets the colour when Enter is pressed or the field loses focus.",
+      "demo": "field",
+      "height": 200
+    },
+    {
+      "title": "Fan",
+      "description": "`ColorPicker.Fan` is half the disc, for where there is less height. Only half the hues fit, so wheel it, or press the left and right arrows, to turn the rest into view. The format button at the end of the bar steps through HEX, RGB, HSL and OKLCH.",
+      "demo": "fan",
+      "height": 320
+    },
+    {
+      "title": "Panel",
+      "description": "`ColorPicker.Panel` is the shape a form expects: a square for saturation and brightness, a hue track and an alpha track. The eyedropper picks a colour from anywhere on the screen in browsers that allow it, and is disabled in the rest.",
+      "demo": "panel",
+      "height": 400
+    },
+    {
+      "title": "Swatches",
+      "description": "`ColorPicker.Swatches` shows a few colours in a row. `ColorPicker.More` at its end opens the rest in a `Content`.",
+      "demo": "swatches",
+      "height": 200
+    },
+    {
+      "title": "Formats and alpha",
+      "description": "`format` writes the value as `hex`, `rgb`, `hsl` or `oklch` in the fields. `onValueChange` always receives hex, with two more digits when the colour is not opaque, so what is stored does not depend on how it was shown. Pass `alpha={false}` to keep every colour opaque.",
+      "demo": "formats",
+      "height": 420
+    }
+  ],
+  "notes": "### Keyboard\n\nOn the disc, the left and right arrows turn the hue and the up and down arrows move the saturation; hold Shift for larger steps. The shades are a radio group. In the panel, the arrows move the square and each track. Escape in a field drops what was typed.\n\n### Accessibility\n\nThe disc, the square and the tracks are sliders, and the disc announces the colour's name with its hue and saturation. The swatches are a toolbar of toggle buttons, each named by its colour and hex value.\n\n### Names\n\nThe names are English, chosen by hue, with Dark, Light and Pale for the shades. Pass `getName` to name colours another way, or in another language.\n\n### Reading what is typed\n\nEvery field reads `#3b82f6`, `#38f`, `rgb(59 130 246)`, `hsl(217 91% 60%)` and `oklch(0.62 0.19 260)`, with or without the function, in whichever format it shows."
+}

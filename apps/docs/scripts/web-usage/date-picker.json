@@ -1,0 +1,53 @@
+{
+  "slug": "date-picker",
+  "demo": "overview",
+  "demoOptions": {
+    "height": 440
+  },
+  "intro": "Use it to choose a day for a booking, a due date or a filter, or a span of days with `mode=\"range\"`. The weeks of the month are on a drum: wheel it, drag it or use the arrow keys to turn it, and press a day to choose it. The weekday header stays where it is, so every day stays in its column as the weeks go past.\n\nThe search is the pill bent round the top. It reads \"18 dec\", \"next fri\", \"tomorrow\" and dates written as `2026-12-18`; press Enter to choose what it found. The months are on the orbit to the right and the years on the lower left, and the chosen day or stay is named under the ball. Today has a blue ring.\n\nIt needs a square of about 380 pixels. Where there is less height, use `DatePicker.Fan`; in a form, `DatePicker.Panel`; in a toolbar, `DatePicker.Strip`.",
+  "usage": "<DatePicker value={date} onValueChange={setDate}>\n  <DatePicker.Field placeholder=\"Pick a date\">\n    <DatePicker.Trigger />\n  </DatePicker.Field>\n  <DatePicker.Content>\n    <DatePicker.Sphere />\n  </DatePicker.Content>\n</DatePicker>",
+  "anatomy": "<DatePicker>\n  <DatePicker.Field>\n    <DatePicker.Trigger />\n  </DatePicker.Field>\n  <DatePicker.Content>\n    <DatePicker.Sphere />\n  </DatePicker.Content>\n</DatePicker>",
+  "parts": {
+    "Field": "A line showing the chosen day or stay, with a calendar at its start and the trigger at its end.",
+    "Trigger": "The button that opens the picker: a chevron in a field, a calendar anywhere else.",
+    "Content": "The layer the picker is in, which draws nothing of its own. `side` and `align` place it.",
+    "Sphere": "The weeks on a drum on a ball, with the search, the months, the years and the chosen day on circles round it. It can be put straight on a page.",
+    "Fan": "Two weeks on half a wheel rising out of a field, with the weekday by each day and a Today button.",
+    "Panel": "A month grid with arrows to the months either side, and `presets` as buttons under it.",
+    "Strip": "A week in a row, each day growing as the pointer nears it, with a trigger at its end."
+  },
+  "extraImports": [],
+  "examples": [
+    {
+      "title": "Range",
+      "description": "`mode=\"range\"` takes a start and an end: the first press sets the start and the second the end, and the days between are tinted. The value is `{ from, to }`, and the name under the ball counts the nights.",
+      "demo": "range",
+      "height": 440
+    },
+    {
+      "title": "From a field",
+      "description": "A `Trigger` in the field opens the sphere in a `Content`, under the field.",
+      "demo": "field",
+      "height": 200
+    },
+    {
+      "title": "Fan",
+      "description": "`DatePicker.Fan` puts two weeks on half a wheel above a field, for where there is less height. Today sets the day to today.",
+      "demo": "fan",
+      "height": 340
+    },
+    {
+      "title": "Panel",
+      "description": "`DatePicker.Panel` is the month grid a form expects. `presets` adds buttons for the days people usually want.",
+      "demo": "panel",
+      "height": 420
+    },
+    {
+      "title": "Strip",
+      "description": "`DatePicker.Strip` shows the chosen week in a row, for a toolbar or the head of a schedule. The calendar at its end opens a `Content` given alongside it.",
+      "demo": "strip",
+      "height": 200
+    }
+  ],
+  "notes": "### Keyboard\n\nOn the drum, the left and right arrows move a day, the up and down arrows a week, and Page Up and Page Down a month; the drum turns to follow, and Enter chooses. In the search, Enter chooses what was typed.\n\n### Accessibility\n\nThe drum is a calendar group named by its month, and the day the keyboard is on is announced as it moves. The panel is a grid of day buttons.\n\n### Limits\n\n`min`, `max` and `isDisabled` stop days from being chosen, whichever part they are pressed in.\n\n### Language\n\nMonth and weekday names come from `locale` through the browser's own date formatting, with Latin digits. `weekStartsOn` puts Sunday or Monday first."
+}

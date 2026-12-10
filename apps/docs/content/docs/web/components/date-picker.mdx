@@ -1,0 +1,345 @@
+---
+title: Date Picker
+description: A month on a drum that turns on a ball, with the search, the months and the years on circles round it.
+status: new
+---
+
+<ComponentPreview name="date-picker/overview" height={440}>
+
+```tsx lineNumbers
+'use client';
+
+import { useState } from 'react';
+import { DatePicker, type DateValue } from '@/components/panelui/date-picker';
+
+export default function DatePickerOverview() {
+  const [date, setDate] = useState<DateValue>(new Date(2026, 11, 18));
+  return (
+    <DatePicker value={date} onValueChange={setDate} today={new Date(2026, 11, 10)}>
+      <DatePicker.Sphere />
+    </DatePicker>
+  );
+}
+```
+
+</ComponentPreview>
+
+Use it to choose a day for a booking, a due date or a filter, or a span of days with `mode="range"`. The weeks of the month are on a drum: wheel it, drag it or use the arrow keys to turn it, and press a day to choose it. The weekday header stays where it is, so every day stays in its column as the weeks go past.
+
+The search is the pill bent round the top. It reads "18 dec", "next fri", "tomorrow" and dates written as `2026-12-18`; press Enter to choose what it found. The months are on the orbit to the right and the years on the lower left, and the chosen day or stay is named under the ball. Today has a blue ring.
+
+It needs a square of about 380 pixels. Where there is less height, use `DatePicker.Fan`; in a form, `DatePicker.Panel`; in a toolbar, `DatePicker.Strip`.
+
+## Installation
+
+<Tabs items={['CLI', 'npm', 'Manual']}>
+
+<Tab value="CLI">
+
+<InstallTabs kind="dlx" packages="shadcn@latest add https://panelui.dev/r/web/date-picker.json" />
+
+The source is copied into `components/panelui/`, where you can edit it.
+
+</Tab>
+
+<Tab value="npm">
+
+<InstallTabs kind="add" packages="panelui-web" />
+
+Import from `panelui-web/date-picker` instead of `@/components/panelui/date-picker`. Tailwind needs one line to read the package's classes, which is on the [installation page](/docs/web/installation#from-npm).
+
+</Tab>
+
+<Tab value="Manual">
+
+<Steps>
+
+<Step>
+
+Install the packages it uses:
+
+<InstallTabs kind="add" packages="@base-ui/react tailwind-variants" />
+
+</Step>
+
+<Step>
+
+Copy the source into `components/panelui/date-picker/`, one file for each below:
+
+<RegistrySource name="date-picker" />
+
+</Step>
+
+</Steps>
+
+</Tab>
+
+</Tabs>
+
+## Usage
+
+```tsx
+import { DatePicker } from "@/components/panelui/date-picker"
+```
+
+```tsx
+<DatePicker value={date} onValueChange={setDate}>
+  <DatePicker.Field placeholder="Pick a date">
+    <DatePicker.Trigger />
+  </DatePicker.Field>
+  <DatePicker.Content>
+    <DatePicker.Sphere />
+  </DatePicker.Content>
+</DatePicker>
+```
+
+## Composition
+
+```tsx
+<DatePicker>
+  <DatePicker.Field>
+    <DatePicker.Trigger />
+  </DatePicker.Field>
+  <DatePicker.Content>
+    <DatePicker.Sphere />
+  </DatePicker.Content>
+</DatePicker>
+```
+
+- **`DatePicker.Field`** — A line showing the chosen day or stay, with a calendar at its start and the trigger at its end.
+- **`DatePicker.Trigger`** — The button that opens the picker: a chevron in a field, a calendar anywhere else.
+- **`DatePicker.Content`** — The layer the picker is in, which draws nothing of its own. `side` and `align` place it.
+- **`DatePicker.Sphere`** — The weeks on a drum on a ball, with the search, the months, the years and the chosen day on circles round it. It can be put straight on a page.
+- **`DatePicker.Fan`** — Two weeks on half a wheel rising out of a field, with the weekday by each day and a Today button.
+- **`DatePicker.Panel`** — A month grid with arrows to the months either side, and `presets` as buttons under it.
+- **`DatePicker.Strip`** — A week in a row, each day growing as the pointer nears it, with a trigger at its end.
+
+## Examples
+
+### Range
+
+`mode="range"` takes a start and an end: the first press sets the start and the second the end, and the days between are tinted. The value is `{ from, to }`, and the name under the ball counts the nights.
+
+<ComponentPreview name="date-picker/range" height={440}>
+
+```tsx lineNumbers
+'use client';
+
+import { useState } from 'react';
+import { DatePicker, type DateValue } from '@/components/panelui/date-picker';
+
+export default function DatePickerRange() {
+  const [stay, setStay] = useState<DateValue>({ from: new Date(2026, 11, 18), to: new Date(2026, 11, 23) });
+  return (
+    <DatePicker mode="range" value={stay} onValueChange={setStay} today={new Date(2026, 11, 10)}>
+      <DatePicker.Sphere />
+    </DatePicker>
+  );
+}
+```
+
+</ComponentPreview>
+
+### From a field
+
+A `Trigger` in the field opens the sphere in a `Content`, under the field.
+
+<ComponentPreview name="date-picker/field" height={200}>
+
+```tsx lineNumbers
+'use client';
+
+import { useState } from 'react';
+import { DatePicker, type DateValue } from '@/components/panelui/date-picker';
+
+export default function DatePickerFieldDemo() {
+  const [date, setDate] = useState<DateValue>(null);
+  return (
+    <div className="w-full max-w-72">
+      <DatePicker value={date} onValueChange={setDate}>
+        <DatePicker.Field placeholder="Pick a date">
+          <DatePicker.Trigger />
+        </DatePicker.Field>
+        <DatePicker.Content>
+          <DatePicker.Sphere />
+        </DatePicker.Content>
+      </DatePicker>
+    </div>
+  );
+}
+```
+
+</ComponentPreview>
+
+### Fan
+
+`DatePicker.Fan` puts two weeks on half a wheel above a field, for where there is less height. Today sets the day to today.
+
+<ComponentPreview name="date-picker/fan" height={340}>
+
+```tsx lineNumbers
+'use client';
+
+import { DatePicker } from '@/components/panelui/date-picker';
+
+export default function DatePickerFanDemo() {
+  return (
+    <DatePicker defaultValue={new Date(2026, 11, 18)} today={new Date(2026, 11, 10)}>
+      <DatePicker.Fan />
+    </DatePicker>
+  );
+}
+```
+
+</ComponentPreview>
+
+### Panel
+
+`DatePicker.Panel` is the month grid a form expects. `presets` adds buttons for the days people usually want.
+
+<ComponentPreview name="date-picker/panel" height={420}>
+
+```tsx lineNumbers
+'use client';
+
+import { DatePicker } from '@/components/panelui/date-picker';
+
+const today = new Date(2026, 11, 10);
+
+export default function DatePickerPanelDemo() {
+  return (
+    <DatePicker defaultValue={new Date(2026, 11, 18)} today={today}>
+      <DatePicker.Panel
+        presets={[
+          { label: 'Today', value: today },
+          { label: 'Tomorrow', value: new Date(2026, 11, 11) },
+          { label: 'Next week', value: new Date(2026, 11, 17) },
+        ]}
+      />
+    </DatePicker>
+  );
+}
+```
+
+</ComponentPreview>
+
+### Strip
+
+`DatePicker.Strip` shows the chosen week in a row, for a toolbar or the head of a schedule. The calendar at its end opens a `Content` given alongside it.
+
+<ComponentPreview name="date-picker/strip" height={200}>
+
+```tsx lineNumbers
+'use client';
+
+import { DatePicker } from '@/components/panelui/date-picker';
+
+export default function DatePickerStripDemo() {
+  return (
+    <DatePicker defaultValue={new Date(2026, 11, 18)} today={new Date(2026, 11, 10)}>
+      <DatePicker.Strip />
+      <DatePicker.Content>
+        <DatePicker.Sphere />
+      </DatePicker.Content>
+    </DatePicker>
+  );
+}
+```
+
+</ComponentPreview>
+
+## API Reference
+
+### DatePicker
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `mode` | `'single' \| 'range'` | `'single'` | Choose one day or a span. Default `single`. |
+| `value` | `DateValue` | — | The held day or range; `null` means none. |
+| `defaultValue` | `DateValue` | `null` | The initial day or range when the caller does not hold it. |
+| `onValueChange` | `(value: DateValue) => void` | — | Called whenever a day or range changes. |
+| `min` | `Date` | — | The earliest day that can be chosen. |
+| `max` | `Date` | — | The latest day that can be chosen. |
+| `isDisabled` | `(date: Date) => boolean` | — | Further days that cannot be chosen. |
+| `today` | `Date` | — | The current day, for marking and relative searches. Default the actual day. |
+| `weekStartsOn` | `0 \| 1` | `1` | First weekday, Sunday or Monday. Default Monday. |
+| `locale` | `string` | `'en-GB'` | Locale for month and weekday names. Digits remain Latin. Default `en-GB`. |
+| `open` | `boolean` | — | Whether the popover is open when held by the caller. |
+| `defaultOpen` | `boolean` | `false` | Initial open state when not held. |
+| `onOpenChange` | `Popover.Root.Props['onOpenChange']` | — | Called when the popover opens or closes. |
+
+### DatePicker.Field
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `placeholder` | `string` | — | Text shown until a day is chosen. |
+
+### DatePicker.Trigger
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `className` | `string` | — | Extra classes for the calendar button. |
+
+### DatePicker.Content
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `side` | `Popover.Positioner.Props['side']` | `'top'` | Side of the trigger. Default top. |
+| `align` | `Popover.Positioner.Props['align']` | `'end'` | Alignment along that side. Default end. |
+| `sideOffset` | `number` | `10` | Gap from the trigger in pixels. Default 10. |
+| `over` | `boolean` | `false` | Centre the content over its trigger. |
+| `container` | `Popover.Portal.Props['container']` | — | Portal container. Default document body. |
+| `className` | `string` | — | Extra classes for the popup. |
+
+### DatePicker.Sphere
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `className` | `string` | — | Extra classes for the 380 by 380 sphere. |
+
+### DatePicker.Fan
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `className` | `string` | — | Extra classes for the half wheel. |
+
+### DatePicker.Panel
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `presets` | `{ label: string; value: Date }[]` | — | Optional day shortcuts under the grid. |
+| `className` | `string` | — | Extra classes for the card. |
+
+### DatePicker.Strip
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `className` | `string` | — | Extra classes for the week strip. |
+
+Every part also takes the props of the element it renders, and a `className`.
+
+## Notes
+
+### Keyboard
+
+On the drum, the left and right arrows move a day, the up and down arrows a week, and Page Up and Page Down a month; the drum turns to follow, and Enter chooses. In the search, Enter chooses what was typed.
+
+### Accessibility
+
+The drum is a calendar group named by its month, and the day the keyboard is on is announced as it moves. The panel is a grid of day buttons.
+
+### Limits
+
+`min`, `max` and `isDisabled` stop days from being chosen, whichever part they are pressed in.
+
+### Language
+
+Month and weekday names come from `locale` through the browser's own date formatting, with Latin digits. `weekStartsOn` puts Sunday or Monday first.
+
+### Server Components
+
+`DatePicker` is a client component. In a file that starts with `"use client"`, write its parts with a dot, as on this page. A Server Component cannot read `DatePicker.Field` off the import, so each part is also exported by name: `DatePickerField` is `DatePicker.Field`, and so on for the others.
+
+```tsx
+import { DatePicker, DatePickerField, DatePickerTrigger, DatePickerContent, DatePickerSphere, DatePickerFan, DatePickerPanel, DatePickerStrip } from "@/components/panelui/date-picker"
+```

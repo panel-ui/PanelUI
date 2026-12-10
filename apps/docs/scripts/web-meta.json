@@ -882,5 +882,35 @@
       "category": "forms",
       "title": "Emoji Picker"
     }
+  ],
+  "color-picker": [
+    "ColorPicker",
+    "A colour disc as a ball, with the value, the swatches, the shades and the colour's name on circles round it.",
+    "react color picker component hex rgb hsl oklch swatches eyedropper",
+    {
+      "addedIn": "0.21.0",
+      "category": "forms",
+      "title": "Color Picker"
+    }
+  ],
+  "date-picker": [
+    "DatePicker",
+    "A month on a drum that turns on a ball, with the search, the months and the years on circles round it.",
+    "react date picker component calendar range date range picker",
+    {
+      "addedIn": "0.21.0",
+      "category": "forms",
+      "title": "Date Picker"
+    }
+  ],
+  "time-picker": [
+    "TimePicker",
+    "Hours and minutes on two drums that turn on a ball, with the parts of the day round it.",
+    "react time picker component clock hours minutes am pm",
+    {
+      "addedIn": "0.21.0",
+      "category": "forms",
+      "title": "Time Picker"
+    }
   ]
 }

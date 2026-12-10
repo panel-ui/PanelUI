@@ -1,0 +1,304 @@
+---
+title: Time Picker
+description: Hours and minutes on two drums that turn on a ball, with the parts of the day round it.
+status: new
+---
+
+<ComponentPreview name="time-picker/overview" height={440}>
+
+```tsx lineNumbers
+'use client';
+
+import { useState } from 'react';
+import { TimePicker } from '@/components/panelui/time-picker';
+
+export default function TimePickerOverview() {
+  const [time, setTime] = useState('09:40');
+  return (
+    <TimePicker value={time} onValueChange={setTime} now={new Date(2026, 11, 17, 17, 20)}>
+      <TimePicker.Sphere />
+    </TimePicker>
+  );
+}
+```
+
+</ComponentPreview>
+
+Use it to choose a time for a reminder, a meeting or an alarm. Hours and minutes are two drums on a ball: wheel, drag or use the arrow keys on either one, and the chosen time is large in the band across the middle. The minutes move by `step`, five by default.
+
+The time can be typed in the pill bent round the top: "9:40", "18:30" or "9.40pm". Morning, afternoon, evening and night are on the orbit to the right, each jumping to a usual hour, and AM and PM are on the lower left. Under the ball it says which day the time falls on and how far away it is.
+
+It needs a square of about 380 pixels. For booking slots, use `TimePicker.Fan`; in a form, `TimePicker.Wheel`.
+
+## Installation
+
+<Tabs items={['CLI', 'npm', 'Manual']}>
+
+<Tab value="CLI">
+
+<InstallTabs kind="dlx" packages="shadcn@latest add https://panelui.dev/r/web/time-picker.json" />
+
+The source is copied into `components/panelui/`, where you can edit it.
+
+</Tab>
+
+<Tab value="npm">
+
+<InstallTabs kind="add" packages="panelui-web" />
+
+Import from `panelui-web/time-picker` instead of `@/components/panelui/time-picker`. Tailwind needs one line to read the package's classes, which is on the [installation page](/docs/web/installation#from-npm).
+
+</Tab>
+
+<Tab value="Manual">
+
+<Steps>
+
+<Step>
+
+Install the packages it uses:
+
+<InstallTabs kind="add" packages="@base-ui/react tailwind-variants" />
+
+</Step>
+
+<Step>
+
+Copy the source into `components/panelui/time-picker/`, one file for each below:
+
+<RegistrySource name="time-picker" />
+
+</Step>
+
+</Steps>
+
+</Tab>
+
+</Tabs>
+
+## Usage
+
+```tsx
+import { TimePicker } from "@/components/panelui/time-picker"
+```
+
+```tsx
+<TimePicker value={time} onValueChange={setTime}>
+  <TimePicker.Field>
+    <TimePicker.Trigger />
+  </TimePicker.Field>
+  <TimePicker.Content>
+    <TimePicker.Sphere />
+  </TimePicker.Content>
+</TimePicker>
+```
+
+## Composition
+
+```tsx
+<TimePicker>
+  <TimePicker.Field>
+    <TimePicker.Trigger />
+  </TimePicker.Field>
+  <TimePicker.Content>
+    <TimePicker.Sphere />
+  </TimePicker.Content>
+</TimePicker>
+```
+
+- **`TimePicker.Field`** — A line showing the time, with a clock at its start and the trigger at its end. The time can be typed in it.
+- **`TimePicker.Trigger`** — The button that opens the picker: a chevron, or what it is given.
+- **`TimePicker.Content`** — The layer the picker is in, which draws nothing of its own. `side` and `align` place it.
+- **`TimePicker.Sphere`** — The hour and minute drums on a ball, with the typed time, the parts of the day, AM and PM and how far away the time is on circles round it.
+- **`TimePicker.Fan`** — Slots at `step` on half a wheel rising out of a field, with the step in the middle. Slots `isDisabled` turns away are struck through.
+- **`TimePicker.Wheel`** — Hour, minute and AM/PM columns that snap, in a card.
+
+## Examples
+
+### 24-hour
+
+`hourCycle={24}` counts the hours from 0 to 23 and leaves out AM and PM.
+
+<ComponentPreview name="time-picker/hour-cycle" height={440}>
+
+```tsx lineNumbers
+'use client';
+
+import { useState } from 'react';
+import { TimePicker } from '@/components/panelui/time-picker';
+
+export default function TimePickerHourCycle() {
+  const [time, setTime] = useState('18:30');
+  return (
+    <TimePicker hourCycle={24} value={time} onValueChange={setTime} now={new Date(2026, 11, 18, 9, 20)}>
+      <TimePicker.Sphere />
+    </TimePicker>
+  );
+}
+```
+
+</ComponentPreview>
+
+### From a field
+
+A `Trigger` in the field opens the sphere in a `Content`. Typing in the field sets the time when Enter is pressed.
+
+<ComponentPreview name="time-picker/field" height={200}>
+
+```tsx lineNumbers
+'use client';
+
+import { useState } from 'react';
+import { TimePicker } from '@/components/panelui/time-picker';
+
+export default function TimePickerFieldDemo() {
+  const [time, setTime] = useState('09:40');
+  return (
+    <div className="w-full max-w-72">
+      <TimePicker value={time} onValueChange={setTime}>
+        <TimePicker.Field>
+          <TimePicker.Trigger />
+        </TimePicker.Field>
+        <TimePicker.Content>
+          <TimePicker.Sphere />
+        </TimePicker.Content>
+      </TimePicker>
+    </div>
+  );
+}
+```
+
+</ComponentPreview>
+
+### Fan
+
+`TimePicker.Fan` lays slots at `step` round half a wheel, for booking. `isDisabled` strikes through the ones that are taken, and they cannot be chosen. Drag across it or wheel it for earlier and later slots.
+
+<ComponentPreview name="time-picker/fan" height={340}>
+
+```tsx lineNumbers
+'use client';
+
+import { TimePicker } from '@/components/panelui/time-picker';
+
+const taken = new Set(['08:30', '10:00']);
+
+export default function TimePickerFanDemo() {
+  return (
+    <TimePicker
+      defaultValue="09:00"
+      step={15}
+      isDisabled={(time) => taken.has(time)}
+      now={new Date(2026, 11, 18, 7, 30)}
+    >
+      <TimePicker.Fan />
+    </TimePicker>
+  );
+}
+```
+
+</ComponentPreview>
+
+### Wheel
+
+`TimePicker.Wheel` is three snapping columns in a card, for a form. Wheel, drag or use the arrow keys on each, or type the digits.
+
+<ComponentPreview name="time-picker/wheel" height={300}>
+
+```tsx lineNumbers
+'use client';
+
+import { TimePicker } from '@/components/panelui/time-picker';
+
+export default function TimePickerWheelDemo() {
+  return (
+    <TimePicker defaultValue="09:40">
+      <TimePicker.Wheel />
+    </TimePicker>
+  );
+}
+```
+
+</ComponentPreview>
+
+## API Reference
+
+### TimePicker
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `value` | `string \| null` | — | Chosen time in 24-hour HH:MM form. `null` means none. |
+| `defaultValue` | `string \| null` | — | Initial time when the picker is uncontrolled. |
+| `onValueChange` | `(value: string) => void` | — | Called with each accepted HH:MM value. |
+| `step` | `number` | `5` | Minutes between minute drum rows and fan slots. Default `5`. |
+| `hourCycle` | `12 \| 24` | `12` | The hour display, either 12 or 24. Default `12`. |
+| `min` | `string` | — | Earliest selectable HH:MM time. |
+| `max` | `string` | — | Latest selectable HH:MM time. |
+| `isDisabled` | `(time: string) => boolean` | — | Returns true for a time that cannot be chosen. |
+| `now` | `Date` | — | Clock used for the relative name. Default the current time. |
+| `open` | `boolean` | — | Whether the content is open when controlled. |
+| `defaultOpen` | `boolean` | `false` | Whether the content begins open when uncontrolled. |
+| `onOpenChange` | `Popover.Root.Props['onOpenChange']` | — | Called when the content opens or closes. |
+
+### TimePicker.Trigger
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `className` | `string` | — | Additional classes for the button. |
+
+### TimePicker.Content
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `side` | `Popover.Positioner.Props['side']` | `'top'` | Which side of the trigger opens. Default `top`. |
+| `align` | `Popover.Positioner.Props['align']` | `'end'` | Alignment along that side. Default `end`. |
+| `sideOffset` | `number` | `10` | Gap from the trigger, in pixels. Default `10`. |
+| `over` | `boolean` | `false` | Centre the content over the trigger. Default `false`. |
+| `container` | `Popover.Portal.Props['container']` | — | Where the popup is mounted. |
+| `className` | `string` | — | Additional classes for the popup. |
+
+### TimePicker.Sphere
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `placeholder` | `string` | `'Pick a time'` | Hint in the arc when the time is empty. |
+
+### TimePicker.Fan
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `className` | `string` | — | Additional classes for the fan. |
+
+### TimePicker.Wheel
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `className` | `string` | — | Additional classes for the wheel card. |
+
+Every part also takes the props of the element it renders, and a `className`.
+
+## Notes
+
+### Keyboard
+
+On a drum, the up and down arrows move it a value and the left and right arrows go to the other drum. In the pill and the field, Enter sets what was typed.
+
+### Accessibility
+
+Each drum and column is a spin button, named Hours, Minutes or AM or PM, with its value.
+
+### Value
+
+The value is always written `HH:MM` on a 24-hour clock, whatever `hourCycle` shows, so it can be stored and compared as it is. `min`, `max` and `isDisabled` keep times from being chosen, and the drums pass over them.
+
+### Now
+
+The name under the ball measures from `now`, which is the current time unless it is given.
+
+### Server Components
+
+`TimePicker` is a client component. In a file that starts with `"use client"`, write its parts with a dot, as on this page. A Server Component cannot read `TimePicker.Field` off the import, so each part is also exported by name: `TimePickerField` is `TimePicker.Field`, and so on for the others.
+
+```tsx
+import { TimePicker, TimePickerField, TimePickerTrigger, TimePickerContent, TimePickerSphere, TimePickerFan, TimePickerWheel } from "@/components/panelui/time-picker"
+```

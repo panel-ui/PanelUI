@@ -25,6 +25,6 @@
     "type": "skill-md",
     "description": "Build React web UIs with PanelUI's web collection — adding its components from the shadcn registry or from npm, colouring them from the theme, and composing them into framed panels. Applies when working in a React project that has shadcn/ui set up with a @panelui registry or has panelui-web installed, when the user mentions PanelUI on the web, or when they ask for a dotted globe, a KPI card, a kanban board, a node graph, an activity grid or a feedback dialog in React.",
     "path": "/skills/panelui-web/SKILL.md",
-    "digest": "sha256:3b4059c7be1aad4e147a28c0ee450bff4755faad318110203ef548ee260585f0"
+    "digest": "sha256:7e44ad68b6b77e27c2eb5398d03ebcf391f19bc9b16c2d042c27849f77308e67"
   }
 ]

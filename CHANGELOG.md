@@ -9,6 +9,22 @@ fix that leaves the API alone.
 
 Releases before 0.40.0 predate this file and are recorded only in the commit history.
 
+## [1.8.0] — 2026-12-14
+
+A new component, Micro: a status pill for work that keeps running while the reader uses the app.
+
+### Added
+
+- **Micro.** A small pill that floats at the top or bottom of the screen and opens in place to
+  show a task's details. Use it for an upload, work waiting for a connection or a send that
+  failed: keep one Micro mounted per task and change its summary as the task moves, so the
+  reader sees one pill update rather than a stack of toasts. `Micro.Summary` takes an icon, a
+  label and a short reading; pressing it opens the pill to the width of the screen and shows
+  `Micro.Content`, with `Micro.Progress`, `Micro.Description` and `Micro.Actions`. `tone` colours
+  the icon and the progress fill, `visible` brings the pill in and out, and `floating={false}`
+  lays it out in place instead. A screen reader hears each new label as the task changes, and
+  reduced motion swaps the springs for fades. Requested in #330.
+
 ## [1.7.1] — 2026-12-09
 
 ### Fixed

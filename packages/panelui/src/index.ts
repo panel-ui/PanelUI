@@ -1533,6 +1533,23 @@ export {
   type TimelineOrientation,
 } from './components/timeline';
 export {
+  Micro,
+  MicroSummary,
+  MicroContent,
+  MicroDescription,
+  MicroProgress,
+  MicroActions,
+  MicroAction,
+  type MicroProps,
+  type MicroSummaryProps,
+  type MicroContentProps,
+  type MicroProgressProps,
+  type MicroActionsProps,
+  type MicroActionProps,
+  type MicroTone,
+  type MicroPlacement,
+} from './components/micro';
+export {
   Toast,
   ToastViewport,
   toast,

@@ -1270,6 +1270,22 @@
     "docsPath": "components/meter"
   },
   {
+    "name": "micro",
+    "type": "registry:ui",
+    "kind": "ui",
+    "group": "components",
+    "stability": "stable",
+    "description": "A status pill that stays on screen and opens in place to show a task's details.",
+    "registryDependencies": [
+      "button",
+      "cn",
+      "icons",
+      "portal",
+      "text"
+    ],
+    "docsPath": "components/micro"
+  },
+  {
     "name": "mirror-area-chart",
     "type": "registry:ui",
     "kind": "chart",

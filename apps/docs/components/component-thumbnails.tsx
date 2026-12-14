@@ -695,6 +695,26 @@ const popover = (
   </div>
 );
 
+const micro = (
+  <div className="flex w-48 flex-col items-center gap-2.5">
+    <Plate className="flex-row items-center gap-2 rounded-full px-3 py-2">
+      <div className="size-2 shrink-0 rounded-full bg-fd-primary" />
+      <Bar className="w-14" />
+      <Bar className="w-5" faint />
+    </Plate>
+    <Plate className="w-full gap-2 rounded-2xl p-3">
+      <Stack className="flex-row items-center gap-2">
+        <div className="size-2 shrink-0 rounded-full bg-fd-primary" />
+        <Bar className="w-16" />
+      </Stack>
+      <div className="h-1 w-full overflow-hidden rounded-full bg-fd-muted">
+        <div className="h-full w-2/3 rounded-full bg-fd-primary" />
+      </div>
+      <Bar className="w-24" faint />
+    </Plate>
+  </div>
+);
+
 const toast = (
   <Plate className="w-48 flex-row items-center gap-2.5 p-3">
     <div className="size-2 shrink-0 rounded-full bg-fd-primary" />
@@ -2444,6 +2464,7 @@ const THUMBNAILS: Record<string, ReactNode> = {
   dialog,
   drawer,
   popover,
+  micro,
   toast,
   tooltip,
 

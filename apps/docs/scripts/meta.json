@@ -1000,6 +1000,15 @@
       "updatedIn": "0.80.0"
     }
   ],
+  "micro": [
+    "Micro",
+    "A status pill that stays on screen and opens in place to show a task's details.",
+    "react native dynamic island status pill",
+    {
+      "addedIn": "1.8.0",
+      "category": "overlays"
+    }
+  ],
   "toast": [
     "Toast",
     "Transient notification queue with swipe to dismiss.",

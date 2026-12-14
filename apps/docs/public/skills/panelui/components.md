@@ -2,7 +2,7 @@
 
 Generated from the library's own TypeScript — do not edit by hand.
 
-143 component modules. The **Reference** column links to a file in this skill holding that
+144 component modules. The **Reference** column links to a file in this skill holding that
 component's anatomy, every prop with its type and default, its variants, its compound parts and a
 worked example. **Read it before using a component you have not used in this session** — the props
 there are read from the source, and anything you remember is a guess.
@@ -68,6 +68,7 @@ There is no need to fetch anything over the network. If you would rather, the sa
 | `Dialog` | Modal dialog with a backdrop and footer actions. | [dialog](./components/dialog.md) |
 | `Drawer` | A panel that comes in from an edge of the screen and covers the app until dismissed. | [drawer](./components/drawer.md) |
 | `Feedback` | Dialog whose body is a well to write in, with the actions in the band around it. | [feedback](./components/feedback.md) |
+| `Micro` | A status pill that stays on screen and opens in place to show a task's details. | [micro](./components/micro.md) |
 | `Popover` | Panel anchored to the element that opened it. | [popover](./components/popover.md) |
 | `Toast` | Transient notification queue with swipe to dismiss. | [toast](./components/toast.md) |
 | `Tooltip` | A small label that names the control under your finger. | [tooltip](./components/tooltip.md) |

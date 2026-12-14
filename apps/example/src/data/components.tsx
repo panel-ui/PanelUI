@@ -17,11 +17,13 @@ const load13 = () => import('./demos/chunk-13');
 const load14 = () => import('./demos/chunk-14');
 const load15 = () => import('./demos/chunk-15');
 const load16 = () => import('./demos/chunk-16');
+const load17 = () => import('./demos/chunk-17');
 
 const LOADERS: Record<string, () => Promise<ComponentEntry | undefined>> = {
   'file-upload': () =>
     load16().then((module) => module.ENTRIES_BY_SLUG['file-upload']),
   camera: () => load10().then((module) => module.ENTRIES_BY_SLUG['camera']),
+  micro: () => load17().then((module) => module.ENTRIES_BY_SLUG['micro']),
   'week-strip': () => load16().then((module) => module.ENTRIES_BY_SLUG['week-strip']),
   'week-hours-grid': () =>
     load16().then((module) => module.ENTRIES_BY_SLUG['week-hours-grid']),

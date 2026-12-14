@@ -69,6 +69,7 @@ export const COMPONENTS = [
   {"slug":"message","name":"Message","summary":"Chat turn with avatar, bubble and metadata"},
   {"slug":"message-scroller","name":"MessageScroller","summary":"Scroll behaviour a chat transcript needs"},
   {"slug":"meter","name":"Meter","summary":"A measurement on a fixed scale, coloured by where it falls"},
+  {"slug":"micro","name":"Micro","summary":"A status pill that stays on screen and opens in place to show details"},
   {"slug":"mirror-area-chart","name":"MirrorAreaChart","summary":"Two readings of one timeline, one above a baseline and one below it"},
   {"slug":"number-input","name":"NumberInput","summary":"Numeric field stepped by buttons or typed"},
   {"slug":"otp-input","name":"OtpInput","summary":"One-time-code field, one cell per digit"},

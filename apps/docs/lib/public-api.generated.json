@@ -1,11 +1,11 @@
 {
   "version": 1,
   "counts": {
-    "exports": 1520,
-    "values": 377,
-    "types": 1143,
-    "modules": 171,
-    "components": 143,
+    "exports": 1535,
+    "values": 384,
+    "types": 1151,
+    "modules": 172,
+    "components": 144,
     "hooks": 13
   },
   "groups": {
@@ -3038,6 +3038,73 @@
           },
           {
             "name": "MeterThreshold",
+            "kind": "type"
+          }
+        ]
+      },
+      {
+        "source": "components/micro/index.tsx",
+        "slug": "micro",
+        "category": "components",
+        "symbols": [
+          {
+            "name": "Micro",
+            "kind": "value"
+          },
+          {
+            "name": "MicroSummary",
+            "kind": "value"
+          },
+          {
+            "name": "MicroContent",
+            "kind": "value"
+          },
+          {
+            "name": "MicroDescription",
+            "kind": "value"
+          },
+          {
+            "name": "MicroProgress",
+            "kind": "value"
+          },
+          {
+            "name": "MicroActions",
+            "kind": "value"
+          },
+          {
+            "name": "MicroAction",
+            "kind": "value"
+          },
+          {
+            "name": "MicroProps",
+            "kind": "type"
+          },
+          {
+            "name": "MicroSummaryProps",
+            "kind": "type"
+          },
+          {
+            "name": "MicroContentProps",
+            "kind": "type"
+          },
+          {
+            "name": "MicroProgressProps",
+            "kind": "type"
+          },
+          {
+            "name": "MicroActionsProps",
+            "kind": "type"
+          },
+          {
+            "name": "MicroActionProps",
+            "kind": "type"
+          },
+          {
+            "name": "MicroTone",
+            "kind": "type"
+          },
+          {
+            "name": "MicroPlacement",
             "kind": "type"
           }
         ]

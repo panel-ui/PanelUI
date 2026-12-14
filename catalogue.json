@@ -69,6 +69,7 @@
     "message",
     "message-scroller",
     "meter",
+    "micro",
     "mirror-area-chart",
     "number-input",
     "otp-input",
@@ -232,17 +233,17 @@
     }
   ],
   "counts": {
-    "componentModules": 143,
-    "packageComponentExports": 143,
-    "documentedComponents": 143,
-    "exampleEntries": 143,
+    "componentModules": 144,
+    "packageComponentExports": 144,
+    "documentedComponents": 144,
+    "exampleEntries": 144,
     "registry": {
-      "componentItems": 143,
+      "componentItems": 144,
       "blockItems": 4,
       "supportItems": 39,
-      "totalItems": 186,
+      "totalItems": 187,
       "byType": {
-        "registry:ui": 161,
+        "registry:ui": 162,
         "registry:hook": 13,
         "registry:lib": 7,
         "registry:theme": 1,

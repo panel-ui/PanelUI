@@ -1,0 +1,269 @@
+---
+title: Micro
+description: A status pill that stays on screen and opens in place to show a task's details.
+status: new
+---
+
+<PreviewVideo
+  src="/previews/micro.mp4"
+  poster="/previews/micro-poster.jpg"
+  alt="Micro — a report sending in the background: the pill opens to show progress, turns amber when offline, red with Retry when it fails, then green when the report is received, and leaves."
+  width={720}
+  height={1566}
+/>
+
+Use it for a task that carries on while the reader keeps using the app — an upload, work queued while offline, a send that failed — so its state stays in view and can be acted on without going back to the screen that started it.
+
+Keep one Micro mounted per task and change its summary as the task moves. The pill updates in place instead of stacking messages. The app decides when it appears and leaves, through `visible`.
+
+Pressing the summary opens the pill to the width of the screen and shows `Micro.Content`: a progress bar, a line of detail and the actions that apply. Pressing it again, or pressing an action, closes it.
+
+For a one-off message that leaves on its own, such as "Draft saved", use [Toast](/docs/components/toast).
+
+## Installation
+
+Micro ships with the library — no separate install.
+
+```tsx
+import { Micro, UploadIcon, ClockIcon, AlertTriangleIcon, CheckCircleIcon, Spinner } from 'panelui-native';
+```
+
+Or copy the source into your project, to own and edit it:
+
+```bash
+npx panelui-cli@latest add micro
+```
+
+## Usage
+
+```tsx
+const [expanded, setExpanded] = useState(false);
+
+<Micro tone="info" expanded={expanded} onExpandedChange={setExpanded}>
+  <Micro.Summary icon={<UploadIcon />} label="Sending report" detail="68%" />
+  <Micro.Content>
+    <Micro.Progress value={68} />
+    <Micro.Description>3 of 5 photos sent</Micro.Description>
+    <Micro.Actions>
+      <Micro.Action onPress={openReport}>View report</Micro.Action>
+    </Micro.Actions>
+  </Micro.Content>
+</Micro>
+```
+
+## Composition
+
+```tsx
+<Micro>
+  <Micro.Summary />
+  <Micro.Content>
+    <Micro.Progress />
+    <Micro.Description />
+    <Micro.Actions>
+      <Micro.Action />
+    </Micro.Actions>
+  </Micro.Content>
+</Micro>
+```
+
+- **`Micro.Summary`** — See props below.
+- **`Micro.Content`** — See props below.
+- **`Micro.Description`** — See props below.
+- **`Micro.Progress`** — See props below.
+- **`Micro.Actions`** — See props below.
+- **`Micro.Action`** — See props below.
+
+## Examples
+
+### A task that changes state
+
+Keep the same Micro mounted and swap its summary and tone as the task moves. The pill resizes in place.
+
+```tsx
+<Micro tone={offline ? 'warning' : 'info'} expanded={expanded} onExpandedChange={setExpanded}>
+  <Micro.Summary
+    icon={offline ? <ClockIcon /> : <Spinner size="sm" />}
+    label={offline ? 'Saved on this phone' : 'Sending report'}
+    detail={`${sent}/${total}`}
+  />
+  <Micro.Content>
+    <Micro.Progress value={sent} max={total} />
+    <Micro.Description>
+      {offline ? 'It sends on its own when you are back online.' : `${sent} of ${total} photos sent`}
+    </Micro.Description>
+  </Micro.Content>
+</Micro>
+```
+
+### A failure with Retry
+
+`destructive` colours the icon. Each `Micro.Action` closes the pill after its press; pass `collapse={false}` to keep it open.
+
+```tsx
+<Micro tone="destructive" expanded={expanded} onExpandedChange={setExpanded}>
+  <Micro.Summary icon={<AlertTriangleIcon />} label="Report not sent" />
+  <Micro.Content>
+    <Micro.Description>The connection dropped after 4 of 5 photos.</Micro.Description>
+    <Micro.Actions>
+      <Micro.Action variant="ghost" onPress={keepOnPhone}>Keep on phone</Micro.Action>
+      <Micro.Action onPress={retry}>Retry</Micro.Action>
+    </Micro.Actions>
+  </Micro.Content>
+</Micro>
+```
+
+### Showing and hiding it
+
+`visible` brings the pill in and takes it away with a short spring. Hide it a moment after the task finishes, so the success state is seen.
+
+```tsx
+useEffect(() => {
+  if (!done) return;
+  const timer = setTimeout(() => setVisible(false), 2500);
+  return () => clearTimeout(timer);
+}, [done]);
+
+<Micro visible={visible} tone="success">
+  <Micro.Summary icon={<CheckCircleIcon />} label="Report received" />
+</Micro>
+```
+
+### In place
+
+`floating={false}` lays the pill out where it is written, such as in a header, instead of over the screen. `placement="bottom"` floats it above the bottom edge instead of below the top.
+
+```tsx
+<Micro floating={false} tone="warning">
+  <Micro.Summary icon={<ClockIcon />} label="2 reports waiting" />
+</Micro>
+```
+
+## Versions
+
+### Sending a report
+
+One pill follows a report with photos through sending, waiting offline, failing and retrying, and leaves a moment after the report is received.
+
+<PreviewVideo
+  src="/previews/micro.mp4"
+  poster="/previews/micro-poster.jpg"
+  alt="Micro — Sending a report: one pill moves from sending to offline, failed with Retry, and received."
+  width={720}
+  height={1566}
+/>
+
+```tsx
+<Micro visible={visible} tone={TONES[stage]} expanded={expanded} onExpandedChange={setExpanded}>
+  <Micro.Summary icon={summary.icon} label={summary.label} detail={summary.detail} />
+  <Micro.Content>
+    {stage === 'sending' || stage === 'offline' ? <Micro.Progress value={sent} max={total} /> : null}
+    <Micro.Description>{description}</Micro.Description>
+    {stage === 'failed' ? (
+      <Micro.Actions>
+        <Micro.Action variant="ghost" onPress={() => setVisible(false)}>Keep on phone</Micro.Action>
+        <Micro.Action onPress={() => setStage('sending')}>Retry</Micro.Action>
+      </Micro.Actions>
+    ) : null}
+  </Micro.Content>
+</Micro>
+```
+
+## Variants
+
+### `tone`
+
+- `default` *(default)*
+- `info`
+- `success`
+- `warning`
+- `destructive`
+
+```tsx
+<Micro tone="default">…</Micro>
+<Micro tone="info">…</Micro>
+<Micro tone="success">…</Micro>
+<Micro tone="warning">…</Micro>
+<Micro tone="destructive">…</Micro>
+```
+
+## API Reference
+
+### Micro
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `className` | `string` | — |  |
+| `visible` | `boolean` | `true` | Whether it is on screen. It springs in and out as this changes. Default `true`. |
+| `expanded` | `boolean` | — | Whether the details are open, when the app holds it. |
+| `defaultExpanded` | `boolean` | `false` | Whether the details start open, when the app does not hold it. Default `false`. |
+| `onExpandedChange` | `(expanded: boolean) => void` | — | Called with the new state when the summary is pressed or an action closes it. |
+| `tone` | `MicroTone` | `'default'` | What the state means: colours the summary's icon and the progress fill. `default` uses the text colour and the primary fill. |
+| `placement` | `MicroPlacement` | `'top'` | The edge it floats at. Ignored when `floating` is `false`. Default `top`. |
+| `floating` | `boolean` | `true` | Float over the screen in a portal, inside the safe area. Pass `false` to lay it out where it is written, such as in a header. Default `true`. |
+| `offset` | `number` | `12` | Extra distance from the edge, in points, on top of the safe area. Default `12`. |
+
+### Micro.Summary
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `className` | `string` | — |  |
+| `icon` | `ReactNode` | — | A glyph or a spinner at the start. PanelUI icons take the tone's colour. |
+| `label` | `ReactNode` | — | What the task is doing now: "Sending report", "Saved on this phone". |
+| `detail` | `ReactNode` | — | A short reading at the end: "68%", "3 left". |
+| `accessibilityHint` | `string` | — | What a screen reader says pressing it does. Defaults to "Shows details" or "Hides details"; pass your own in an app that is not in English. |
+| `announce` | `boolean` | `true` | Announce a new string `label` to a screen reader as it changes. Default `true`. |
+
+### Micro.Content
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `className` | `string` | — |  |
+
+### Micro.Progress
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `className` | `string` | — |  |
+| `value` | `number` | — | How much is done, from `0` to `max`. |
+| `max` | `number` | `100` | What `value` counts up to. Default `100`. |
+| `accessibilityLabel` | `string` | `'Progress'` | What a screen reader calls it. Default "Progress". |
+
+### Micro.Actions
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `className` | `string` | — |  |
+
+### Micro.Action
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `collapse` | `boolean` | `true` | Close the details after the press, so the reader can carry on. Default `true`. |
+
+Every part also accepts the underlying React Native props (`ViewProps` or `TextProps`) and a `className` for Tailwind utilities.
+
+## Notes
+
+### Floating
+
+A floating Micro renders through the portal that `PanelUIProvider` mounts, so it sits above the screen's content and above navigation headers. Only the pill takes touches; the rest of the screen stays usable. `offset` adds distance from the edge on top of the safe-area inset.
+
+Put it in the screen that owns the task, or in a layout above your screens if the task should stay visible while the reader navigates.
+
+### Tones
+
+`tone` colours the summary icon and the progress fill: `info` for work in progress, `warning` for work waiting, `destructive` for a failure and `success` when it is done. `default` uses the text colour and the primary fill. PanelUI icons pick the tone up on their own; another icon needs the colour passed to it.
+
+### Accessibility
+
+The summary is a button that reports whether the pill is expanded, with a hint of "Shows details" or "Hides details". Pass `accessibilityHint` in an app that is not in English. When a string `label` changes, it is announced, so a screen-reader user hears the task move without looking for the pill; pass `announce={false}` to turn that off. `Micro.Progress` is a progress bar with its value and `max`.
+
+With reduced motion on, the pill fades in and out and changes size without the spring.
+
+## Public exports
+
+{/* Generated by scripts/build-api-reference.mjs. Do not edit. */}
+
+**Values:** `Micro`, `MicroSummary`, `MicroContent`, `MicroDescription`, `MicroProgress`, `MicroActions`, `MicroAction`
+
+**Types:** `MicroProps`, `MicroSummaryProps`, `MicroContentProps`, `MicroProgressProps`, `MicroActionsProps`, `MicroActionProps`, `MicroTone`, `MicroPlacement`

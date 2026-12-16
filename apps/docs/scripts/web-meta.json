@@ -520,7 +520,7 @@
     "Categories compared by length, grouped or stacked.",
     "react bar chart component grouped stacked",
     {
-      "updatedIn": "0.17.0",
+      "updatedIn": "0.22.0",
       "addedIn": "0.13.0",
       "category": "charts",
       "title": "Bar Chart"
@@ -898,6 +898,7 @@
     "A month on a drum that turns on a ball, with the search, the months and the years on circles round it.",
     "react date picker component calendar range date range picker",
     {
+      "updatedIn": "0.22.0",
       "addedIn": "0.21.0",
       "category": "forms",
       "title": "Date Picker"

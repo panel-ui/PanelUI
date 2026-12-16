@@ -9,6 +9,17 @@ fix that leaves the API alone.
 
 Releases before 0.40.0 predate this file and are recorded only in the commit history.
 
+## [1.9.0] — 2026-12-16
+
+### Added
+
+- **Toast `reduceMotion`.** A toast's fade over its slide used to come only from the system
+  Reduce Motion setting. `reduceMotion: true` on `toast.show()` gives one toast the same fade,
+  with no slide and no scale, while the setting is off; the system setting still applies to every
+  toast. Use it for a toast that must not move while it appears, such as while a screen reader is
+  running: VoiceOver can keep a sliding toast's frames where they were mid-animation, which puts
+  its focus ring off the toast. Requested in #333.
+
 ## [1.8.0] — 2026-12-14
 
 A new component, Micro: a status pill for work that keeps running while the reader uses the app.

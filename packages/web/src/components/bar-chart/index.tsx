@@ -177,6 +177,23 @@ interface SeriesEntry {
   dotGap: number;
 }
 
+/** The readout's points in the order `sort` asks for. Sorting is stable, so ties keep series order. */
+function orderReadout<T extends { datum: BarRow }>(
+  points: readonly T[],
+  sort: BarChartTooltipSort,
+  keys: readonly string[]
+): T[] {
+  const bySeries = [...points].sort((a, b) => keys.indexOf(a.datum.series) - keys.indexOf(b.datum.series));
+  if (sort === 'series') return bySeries;
+  const compare =
+    sort === 'value'
+      ? (a: BarChartTooltipRow, b: BarChartTooltipRow) => b.value - a.value
+      : sort;
+  return bySeries.sort((a, b) =>
+    compare({ key: a.datum.series, value: a.datum.value }, { key: b.datum.series, value: b.datum.value })
+  );
+}
+
 /** How a bar is filled: solid colour, or a grid of dots. */
 export type BarChartTexture = 'solid' | 'dots';
 
@@ -188,7 +205,7 @@ interface Slots {
   grid?: { rows: number; dashArray: string; opacity: number };
   xAxis?: Pick<BarChartXAxisProps, 'ticks' | 'format'>;
   yAxis?: { ticks: number; format: BarChartYAxisProps['format'] };
-  tooltip?: { className: string | undefined; latest: { current: Pick<BarChartTooltipProps, 'formatValue' | 'formatX' | 'labels'> } };
+  tooltip?: { className: string | undefined; latest: { current: Pick<BarChartTooltipProps, 'formatValue' | 'formatX' | 'labels' | 'sort'> } };
   skeleton?: { bars: number | undefined; duration: number };
 }
 
@@ -544,12 +561,12 @@ const BarChartRoot = forwardRef<BarChartHandle, BarChartProps & RenderProp<'div'
           use: chartTooltip,
           className: tooltip.className,
           content(points: readonly ChartPoint<BarRow, number, number>[]) {
-            const { formatValue, formatX, labels } = tooltip.latest.current;
+            const { formatValue, formatX, labels, sort = 'series' } = tooltip.latest.current;
             const first = points[0]?.datum;
             const datum = first ? data[first.index] : undefined;
             return {
               title: datum ? (formatX ? formatX(datum) : labelOf(first!.index)) : '',
-              rows: points.map(({ datum: row, color }) => ({
+              rows: orderReadout(points, sort, keys).map(({ datum: row, color }) => ({
                 label: labels?.[row.series] ?? row.series,
                 value: formatValue ? formatValue(row.value, row.series) : compactNumber(row.value),
                 color,
@@ -959,7 +976,26 @@ function BarChartYAxis({ ticks = 4, format }: BarChartYAxisProps) {
 }
 BarChartYAxis.displayName = 'BarChart.YAxis';
 
+/** One row of the readout, as a `sort` comparator receives it. */
+export interface BarChartTooltipRow {
+  /** The series key. */
+  key: string;
+  value: number;
+}
+
+/**
+ * The order of the readout's rows. `series` keeps the order the series are
+ * declared in, as the legend lists them. `value` puts the largest first.
+ */
+export type BarChartTooltipSort = 'series' | 'value' | ((a: BarChartTooltipRow, b: BarChartTooltipRow) => number);
+
 export interface BarChartTooltipProps {
+  /**
+   * The order of the rows. Defaults to `series`, the order the series are
+   * declared in, so a row keeps its place from one band to the next. Pass
+   * `value` for the largest first, or a comparator.
+   */
+  sort?: BarChartTooltipSort;
   /** Format one series' value. Defaults to a compact number. */
   formatValue?: (value: number, key: string) => string;
   /** Format the readout's heading from the row. Defaults to the value at xDataKey. */
@@ -976,9 +1012,9 @@ export interface BarChartTooltipProps {
  * press elsewhere or Escape. The whole plot is the hit area, because a readout
  * you have to land on a thin bar to summon is one nobody finds.
  */
-function BarChartTooltip({ formatValue, formatX, labels, className }: BarChartTooltipProps) {
+function BarChartTooltip({ sort, formatValue, formatX, labels, className }: BarChartTooltipProps) {
   const { setSlot } = useChart('BarChart.Tooltip');
-  const latest = useLatest({ formatValue, formatX, labels });
+  const latest = useLatest({ sort, formatValue, formatX, labels });
   useEffect(() => {
     setSlot('tooltip', { className, latest });
     return () => setSlot('tooltip', undefined);

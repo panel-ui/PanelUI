@@ -49,7 +49,7 @@ The value axis always includes zero, because a bar cropped at the bottom misstat
 - `BarChart.XAxis` — Category labels under the bands. Labels are dropped when the bands are too narrow to fit them. Draws nothing on a horizontal chart.
 - `BarChart.YAxis` — Value labels on the grid lines, in round numbers, with room made for them. On a horizontal chart it draws the category names instead.
 - `BarChart.Legend` — A swatch and a name per series, over the top corner of the plot. On a chart with a header, use the header's `legend` prop instead.
-- `BarChart.Tooltip` — The readout, and what drives it. It covers the plot, so the pointer does not have to land on a bar. `labels` names the series in it.
+- `BarChart.Tooltip` — The readout, and what drives it. It covers the plot, so the pointer does not have to land on a bar. `labels` names the series in it, and `sort` sets the order of its rows.
 
 ## Props
 
@@ -123,6 +123,7 @@ The value axis always includes zero, because a bar cropped at the bottom misstat
 
 | Prop | Type | Default | What it does |
 | --- | --- | --- | --- |
+| `sort` | `BarChartTooltipSort` | — | The order of the rows. Defaults to `series`, the order the series are declared in, so a row keeps its place from one band to the next. Pass `value` for the largest first, or a comparator. |
 | `formatValue` | `(value: number, key: string) => string` | — | Format one series' value. Defaults to a compact number. |
 | `formatX` | `(datum: BarChartDatum) => string` | — | Format the readout's heading from the row. Defaults to the value at xDataKey. |
 | `labels` | `Record<string, string>` | — | Prettier names for the series keys, as the legend takes. |
@@ -165,6 +166,8 @@ The chart adds about 60 KB of gzipped JavaScript to a page that uses it. A page 
 #### Reading a band
 
 With a `Tooltip`, hovering a band reads it. A click or a tap pins the reading until the next press elsewhere, or Escape. On a touch screen a sideways drag reads the bands it crosses, and a vertical drag scrolls the page.
+
+The readout lists the series in the order they are declared, as the legend does, so each keeps its row from one band to the next. Pass `sort="value"` to put the largest first, or a comparator that takes two `{ key, value }` rows.
 
 `onActiveIndexChange` fires when the band changes, not on every frame, so it can drive a readout outside the chart, as the first example does. Inside the chart, `useBarChart` gives the same band.
 

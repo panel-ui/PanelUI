@@ -1040,6 +1040,8 @@ export {
   type BarChartXAxisProps,
   type BarChartYAxisProps,
   type BarChartTooltipProps,
+  type BarChartTooltipRow,
+  type BarChartTooltipSort,
   type BarChartLegendProps,
 } from './components/bar-chart';
 

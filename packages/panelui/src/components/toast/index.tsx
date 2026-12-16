@@ -354,7 +354,8 @@ function ToastSlot({
   const placement = item.placement ?? 'bottom';
   const translateY = useSharedValue(0);
   const scale = useSharedValue(1);
-  const reducedMotion = useReducedMotion();
+  const systemReducedMotion = useReducedMotion();
+  const reducedMotion = systemReducedMotion || !!item.reduceMotion;
   const hide = useCallback(() => toastStore.hide(item.id), [item.id]);
 
   // Drop this toast's measurement when it leaves, so the map cannot grow

@@ -34,6 +34,13 @@ export interface ToastOptions {
   duration?: number;
   /** Fully custom rendering. Receives the same handle as action callbacks. */
   component?: (handle: ToastHandle) => ReactNode;
+  /**
+   * Animate this toast as if Reduce Motion were on: it fades in and out where
+   * it rests, with no slide and no scale. The system setting still applies when
+   * this is off. Use it when the toast must not move while it appears, for
+   * example while a screen reader is running.
+   */
+  reduceMotion?: boolean;
 }
 
 export interface ToastItem extends ToastOptions {

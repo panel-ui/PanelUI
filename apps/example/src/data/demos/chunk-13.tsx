@@ -1409,6 +1409,43 @@ function ToastHideAllVersion() {
   );
 }
 
+function ToastReduceMotionVersion() {
+  const { toast } = useToast();
+
+  return (
+    <ToastVersion>
+      {/* The same toast twice, so the difference is the motion alone. */}
+      <Button
+        variant="outline"
+        onPress={() =>
+          toast.show({
+            variant: 'info',
+            label: 'Fades in place',
+            description: 'No slide and no scale on the way in or out.',
+            placement: 'top',
+            reduceMotion: true,
+          })
+        }
+      >
+        Fade in place
+      </Button>
+      <Button
+        variant="ghost"
+        onPress={() =>
+          toast.show({
+            variant: 'info',
+            label: 'Slides in',
+            description: 'The default motion, for comparison.',
+            placement: 'top',
+          })
+        }
+      >
+        Slide in
+      </Button>
+    </ToastVersion>
+  );
+}
+
 function ToastCustomVersion() {
   const { toast } = useToast();
 
@@ -1744,6 +1781,13 @@ export const ENTRIES: ComponentEntry[] = [
         fullPage: true,
         description: 'Clearing the whole queue at once, whatever is in it.',
         render: () => <ToastHideAllVersion />,
+      },
+      {
+        label: 'Reduced motion',
+        id: 'reduce-motion',
+        fullPage: true,
+        description: 'One toast that fades in place while the system setting is off.',
+        render: () => <ToastReduceMotionVersion />,
       },
       {
         label: 'Custom component',

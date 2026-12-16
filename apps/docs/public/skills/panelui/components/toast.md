@@ -92,6 +92,8 @@ Toasts stack as an overlapping deck: the newest is fully visible and the ones be
 
 Auto-dismiss durations count visible foreground time: countdowns pause while the app is inactive or in the background, then resume where they left off. `toast.hide(id)` dismisses one, `toast.hideAll()` clears the queue. A `duration` of `0` keeps a toast up until it is dismissed.
 
+With Reduce Motion on, toasts fade in and out where they rest instead of sliding. Pass `reduceMotion: true` to get the same fade for one toast while the setting is off. Use it while a screen reader is running: VoiceOver can place its focus where a sliding toast was mid-animation rather than where it stopped.
+
 ---
 
 Full page, with every example: https://panelui.dev/docs/components/toast

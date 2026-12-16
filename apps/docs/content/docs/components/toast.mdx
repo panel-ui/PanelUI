@@ -183,6 +183,23 @@ Clearing the whole queue at once, whatever is in it. Use it when the thing the t
 toast.hideAll();
 ```
 
+### Reduced motion
+
+A toast that fades in place, with no slide and no scale, while the system Reduce Motion setting is off. The system setting still applies to every toast; `reduceMotion` only adds to it.
+
+Use it for a toast that must not move while it appears. Passing it while a screen reader is on keeps VoiceOver's focus ring on the toast rather than where the slide started.
+
+```tsx
+const screenReaderOn = await AccessibilityInfo.isScreenReaderEnabled();
+
+toast.show({
+  variant: 'info',
+  label: 'Fades in place',
+  placement: 'top',
+  reduceMotion: screenReaderOn,
+});
+```
+
 ### Custom component
 
 The toast drawn entirely by the caller. The deck still owns its timing, its position and its swipe; `component` only replaces what is inside. `hide` is handed in so a control of your own can dismiss it.
@@ -267,6 +284,8 @@ Every part also accepts the underlying React Native props (`ViewProps` or `TextP
 Toasts stack as an overlapping deck: the newest is fully visible and the ones behind peek out, with anything past the third fading rather than accumulating. Swiping toward the edge the toast entered from dismisses it; dragging the other way rubber-bands.
 
 Auto-dismiss durations count visible foreground time: countdowns pause while the app is inactive or in the background, then resume where they left off. `toast.hide(id)` dismisses one, `toast.hideAll()` clears the queue. A `duration` of `0` keeps a toast up until it is dismissed.
+
+With Reduce Motion on, toasts fade in and out where they rest instead of sliding. Pass `reduceMotion: true` to get the same fade for one toast while the setting is off. Use it while a screen reader is running: VoiceOver can place its focus where a sliding toast was mid-animation rather than where it stopped.
 
 ## Public exports
 

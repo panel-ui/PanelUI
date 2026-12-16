@@ -14,7 +14,7 @@
     "Action": "Trailing action button. Dismisses the toast after its own `onPress`.",
     "Close": "Icon-only dismiss button."
   },
-  "notes": "Toasts stack as an overlapping deck: the newest is fully visible and the ones behind peek out, with anything past the third fading rather than accumulating. Swiping toward the edge the toast entered from dismisses it; dragging the other way rubber-bands.\n\nAuto-dismiss durations count visible foreground time: countdowns pause while the app is inactive or in the background, then resume where they left off. `toast.hide(id)` dismisses one, `toast.hideAll()` clears the queue. A `duration` of `0` keeps a toast up until it is dismissed.",
+  "notes": "Toasts stack as an overlapping deck: the newest is fully visible and the ones behind peek out, with anything past the third fading rather than accumulating. Swiping toward the edge the toast entered from dismisses it; dragging the other way rubber-bands.\n\nAuto-dismiss durations count visible foreground time: countdowns pause while the app is inactive or in the background, then resume where they left off. `toast.hide(id)` dismisses one, `toast.hideAll()` clears the queue. A `duration` of `0` keeps a toast up until it is dismissed.\n\nWith Reduce Motion on, toasts fade in and out where they rest instead of sliding. Pass `reduceMotion: true` to get the same fade for one toast while the setting is off. Use it while a screen reader is running: VoiceOver can place its focus where a sliding toast was mid-animation rather than where it stopped.",
   "anatomy": "<Toast>\n  <Toast.Indicator />\n  <Toast.Content>\n    <Toast.Title>…</Toast.Title>\n    <Toast.Description>…</Toast.Description>\n  </Toast.Content>\n  <Toast.Action>…</Toast.Action>\n  <Toast.Close />\n</Toast>",
   "examples": [
     {
@@ -59,6 +59,11 @@
       "title": "Hide all",
       "description": "Clearing the whole queue at once, whatever is in it. Use it when the thing the toasts were about has gone — a screen the user has left, a job they cancelled.",
       "code": "toast.hideAll();"
+    },
+    {
+      "title": "Reduced motion",
+      "description": "A toast that fades in place, with no slide and no scale, while the system Reduce Motion setting is off. The system setting still applies to every toast; `reduceMotion` only adds to it.\n\nUse it for a toast that must not move while it appears. Passing it while a screen reader is on keeps VoiceOver's focus ring on the toast rather than where the slide started.",
+      "code": "const screenReaderOn = await AccessibilityInfo.isScreenReaderEnabled();\n\ntoast.show({\n  variant: 'info',\n  label: 'Fades in place',\n  placement: 'top',\n  reduceMotion: screenReaderOn,\n});"
     },
     {
       "title": "Custom component",

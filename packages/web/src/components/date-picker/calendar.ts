@@ -107,3 +107,10 @@ export function follow(value: number, velocity: number, goal: number, stiffness:
   }
   return { value: x, velocity: v };
 }
+
+/** The same day of the month `count` months on, pulled back to the month's last day where it has fewer. */
+export function addMonths(date: Date, count: number): Date {
+  const target = new Date(date.getFullYear(), date.getMonth() + count, 1);
+  const last = new Date(target.getFullYear(), target.getMonth() + 1, 0).getDate();
+  return new Date(target.getFullYear(), target.getMonth(), Math.min(date.getDate(), last));
+}

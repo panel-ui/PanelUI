@@ -50,6 +50,7 @@ import {
 import { tv } from 'tailwind-variants';
 import {
   addDays,
+  addMonths,
   day,
   drumPosition,
   follow,
@@ -118,6 +119,8 @@ interface PickerContextValue {
   today: Date;
   weekStartsOn: 0 | 1;
   locale: string;
+  min?: Date;
+  max?: Date;
 }
 
 const PickerContext = createContext<PickerContextValue | null>(null);
@@ -206,7 +209,7 @@ function DatePickerRoot({
     [allowed, mode, value, held, onValueChange],
   );
   return (
-    <PickerContext.Provider value={{ mode, value, choose, allowed, today: current, weekStartsOn, locale }}>
+    <PickerContext.Provider value={{ mode, value, choose, allowed, today: current, weekStartsOn, locale, min, max }}>
       <Popover.Root
         open={open}
         onOpenChange={(next, details) => {
@@ -828,79 +831,410 @@ function DatePickerFan({ className, ...props }: DatePickerFanProps) {
 }
 DatePickerFan.displayName = 'DatePicker.Fan';
 
+/** Text the Panel reads out, for translating. Each has an English default. */
+export interface DatePickerPanelLabels {
+  /** The arrow back a month. Default `Previous month`. */
+  previousMonth?: string;
+  /** The arrow on a month. Default `Next month`. */
+  nextMonth?: string;
+  /** The arrow back a year, over the months. Default `Previous year`. */
+  previousYear?: string;
+  /** The arrow on a year, over the months. Default `Next year`. */
+  nextYear?: string;
+  /** The arrow back a page, over the years. Default `Earlier years`. */
+  previousYears?: string;
+  /** The arrow on a page, over the years. Default `Later years`. */
+  nextYears?: string;
+  /** Added to the heading's name: it opens the years. Default `choose a year`. */
+  chooseYear?: string;
+  /** Added to the year heading's name: it goes back to the days. Default `back to the days`. */
+  backToDays?: string;
+}
+
+const PANEL_LABELS: Required<DatePickerPanelLabels> = {
+  previousMonth: 'Previous month',
+  nextMonth: 'Next month',
+  previousYear: 'Previous year',
+  nextYear: 'Next year',
+  previousYears: 'Earlier years',
+  nextYears: 'Later years',
+  chooseYear: 'choose a year',
+  backToDays: 'back to the days',
+};
+
+/** Years on one page of the year view: five rows of four. */
+const YEAR_PAGE = 20;
+
 export interface DatePickerPanelProps extends React.ComponentProps<'div'> {
   /** Optional day shortcuts under the grid. */
   presets?: { label: string; value: Date }[];
+  /** Text the Panel reads out, for a locale other than English. */
+  labels?: DatePickerPanelLabels;
   /** Extra classes for the card. */
   className?: string;
 }
-function DatePickerPanel({ presets = [], className, ...props }: DatePickerPanelProps) {
-  const picker = usePicker('DatePicker.Panel');
-  const [month, setMonth] = useState(
-    () =>
-      new Date(
-        (selectedOf(picker.value) ?? picker.today).getFullYear(),
-        (selectedOf(picker.value) ?? picker.today).getMonth(),
-        1,
-      ),
-  );
-  const weeks = weeksOfMonth(month, picker.weekStartsOn);
+
+type PanelView = 'days' | 'months' | 'years';
+
+function PanelArrow({
+  back,
+  label,
+  disabled,
+  onClick,
+}: {
+  back?: boolean;
+  label: string;
+  disabled?: boolean;
+  onClick: () => void;
+}) {
   return (
-    <div data-slot="date-picker-panel" className={pickerVariants().panel({ className })} {...props}>
-      <div className="mb-2 flex items-center justify-between">
+    <button
+      type="button"
+      aria-label={label}
+      disabled={disabled}
+      onClick={onClick}
+      className="flex size-7 items-center justify-center rounded-full text-muted-foreground outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-40"
+    >
+      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" className="size-4 rtl:-scale-x-100">
+        <path
+          d={back ? 'M15 6C15 6 9 10.419 9 12C9 13.581 15 18 15 18' : 'M9 6C9 6 15 10.419 15 12C15 13.581 9 18 9 18'}
+          stroke="currentColor"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeWidth="1.5"
+        />
+      </svg>
+    </button>
+  );
+}
+
+/**
+ * A month as a grid, with a year view and a month view behind its heading.
+ * The days are one tab stop: the arrow keys move a day or a week, Home and
+ * End go to the ends of the week, Page Up and Page Down a month, and with
+ * Shift a year. Days that cannot be chosen are stepped over.
+ */
+function DatePickerPanel({ presets = [], labels, className, ...props }: DatePickerPanelProps) {
+  const picker = usePicker('DatePicker.Panel');
+  const text = { ...PANEL_LABELS, ...labels };
+  const selected = selectedOf(picker.value);
+  const [view, setView] = useState<PanelView>('days');
+  const [active, setActive] = useState(() => day(selected ?? picker.today));
+  const body = useRef<HTMLDivElement>(null);
+  // Set when the panel itself moved the focus target, so the effect below follows it with the focus.
+  const moved = useRef(false);
+
+  // A day chosen elsewhere, such as typed into the field, brings its month here.
+  const selectedTime = selected?.getTime();
+  useEffect(() => {
+    if (selectedTime !== undefined) setActive(new Date(selectedTime));
+  }, [selectedTime]);
+
+  useEffect(() => {
+    if (!moved.current) return;
+    moved.current = false;
+    body.current?.querySelector<HTMLElement>('[tabindex="0"]')?.focus();
+  });
+
+  const go = (next: Date, nextView: PanelView = view) => {
+    moved.current = true;
+    setActive(next);
+    setView(nextView);
+  };
+
+  const { min, max } = picker;
+  const yearOut = (year: number) => (!!min && year < min.getFullYear()) || (!!max && year > max.getFullYear());
+  const monthOut = (year: number, month: number) =>
+    (!!min && year * 12 + month < min.getFullYear() * 12 + min.getMonth()) ||
+    (!!max && year * 12 + month > max.getFullYear() * 12 + max.getMonth());
+  const inBounds = (date: Date) => (!min || day(date) >= day(min)) && (!max || day(date) <= day(max));
+
+  const month = new Date(active.getFullYear(), active.getMonth(), 1);
+  const weeks = weeksOfMonth(month, picker.weekStartsOn);
+  const caption = formatDate(month, picker.locale, { month: 'long', year: 'numeric' });
+  // The tab stop: the active day, or the first day of the month that can be chosen.
+  const inMonth = weeks.flat().filter((date) => date.getMonth() === month.getMonth());
+  const stop = picker.allowed(active) ? active : inMonth.find((date) => picker.allowed(date));
+
+  /** The next day `step` reaches that can be chosen, or `from` when there is none before the bounds. */
+  const seek = (from: Date, step: (date: Date) => Date) => {
+    let date = step(from);
+    for (let i = 0; i < 400 && inBounds(date); i += 1) {
+      if (picker.allowed(date)) return date;
+      date = step(date);
+    }
+    return from;
+  };
+
+  const onDayKey = (event: React.KeyboardEvent<HTMLElement>) => {
+    const rtl = getComputedStyle(event.currentTarget).direction === 'rtl';
+    const from = stop ?? active;
+    const weekStart = startOfWeek(from, picker.weekStartsOn);
+    let next: Date | undefined;
+    switch (event.key) {
+      case 'ArrowLeft':
+        next = seek(from, (date) => addDays(date, rtl ? 1 : -1));
+        break;
+      case 'ArrowRight':
+        next = seek(from, (date) => addDays(date, rtl ? -1 : 1));
+        break;
+      case 'ArrowUp':
+        next = seek(from, (date) => addDays(date, -7));
+        break;
+      case 'ArrowDown':
+        next = seek(from, (date) => addDays(date, 7));
+        break;
+      case 'Home':
+        next = picker.allowed(weekStart) ? weekStart : from;
+        break;
+      case 'End':
+        next = picker.allowed(addDays(weekStart, 6)) ? addDays(weekStart, 6) : from;
+        break;
+      case 'PageUp':
+      case 'PageDown': {
+        const count = (event.key === 'PageUp' ? -1 : 1) * (event.shiftKey ? 12 : 1);
+        const target = addMonths(from, count);
+        next = picker.allowed(target) ? target : seek(target, (date) => addDays(date, count < 0 ? -1 : 1));
+        if (!inBounds(next)) next = from;
+        break;
+      }
+      default:
+        return;
+    }
+    event.preventDefault();
+    go(next);
+  };
+
+  /** Arrow keys over the month and year views: a cell across, a row up or down, and a page. */
+  const onCellKey = (
+    event: React.KeyboardEvent<HTMLElement>,
+    columns: number,
+    page: number,
+    unit: 'month' | 'year',
+  ) => {
+    const rtl = getComputedStyle(event.currentTarget).direction === 'rtl';
+    const by = {
+      ArrowLeft: rtl ? 1 : -1,
+      ArrowRight: rtl ? -1 : 1,
+      ArrowUp: -columns,
+      ArrowDown: columns,
+      PageUp: -page,
+      PageDown: page,
+    }[event.key];
+    if (event.key === 'Escape') {
+      // Back to the days rather than closing the popover round the panel.
+      event.preventDefault();
+      event.stopPropagation();
+      go(active, 'days');
+      return;
+    }
+    if (by === undefined) return;
+    event.preventDefault();
+    const next = addMonths(active, unit === 'year' ? by * 12 : by);
+    if (unit === 'year' ? yearOut(next.getFullYear()) : monthOut(next.getFullYear(), next.getMonth())) return;
+    go(next);
+  };
+
+  const pageStart = active.getFullYear() - (((active.getFullYear() % YEAR_PAGE) + YEAR_PAGE) % YEAR_PAGE);
+  const cell =
+    'flex h-10 items-center justify-center rounded-full text-[13px] tabular-nums outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-40';
+
+  let heading: ReactNode;
+  let content: ReactNode;
+  if (view === 'days') {
+    heading = (
+      <>
+        <PanelArrow
+          back
+          label={text.previousMonth}
+          disabled={monthOut(month.getFullYear(), month.getMonth() - 1)}
+          onClick={() => setActive((old) => addMonths(old, -1))}
+        />
         <button
           type="button"
-          aria-label="Previous month"
-          onClick={() => setMonth((old) => monthAt(old, -1))}
-          className="flex size-7 items-center justify-center rounded-full text-muted-foreground hover:bg-muted"
+          data-slot="date-picker-panel-caption"
+          aria-label={`${caption}, ${text.chooseYear}`}
+          onClick={() => go(active, 'years')}
+          className="inline-flex h-7 items-center gap-1 rounded-full px-2.5 text-[14px] font-semibold outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
         >
-          ‹
+          {caption}
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" className="size-3.5 text-muted-foreground">
+            <path
+              d="M18 9C18 9 13.581 15 12 15C10.419 15 6 9 6 9"
+              stroke="currentColor"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth="1.5"
+            />
+          </svg>
         </button>
-        <span className="text-[14px] font-semibold">
-          {formatDate(month, picker.locale, { month: 'long', year: 'numeric' })}
-        </span>
-        <button
-          type="button"
-          aria-label="Next month"
-          onClick={() => setMonth((old) => monthAt(old, 1))}
-          className="flex size-7 items-center justify-center rounded-full text-muted-foreground hover:bg-muted"
-        >
-          ›
-        </button>
-      </div>
-      <div className="mb-[2px] grid grid-cols-7 text-center text-[11px] font-medium text-muted-foreground">
-        {weeks[0]!.map((date, i) => (
-          <span key={i} className="py-1">
-            {formatDate(date, picker.locale, { weekday: 'short' }).slice(0, 2)}
-          </span>
+        <PanelArrow
+          label={text.nextMonth}
+          disabled={monthOut(month.getFullYear(), month.getMonth() + 1)}
+          onClick={() => setActive((old) => addMonths(old, 1))}
+        />
+      </>
+    );
+    content = (
+      <div role="grid" aria-label={caption} onKeyDown={onDayKey}>
+        <div role="row" className="mb-[2px] grid grid-cols-7 text-center text-[11px] font-medium text-muted-foreground">
+          {weeks[0]!.map((date, i) => (
+            <span
+              key={i}
+              role="columnheader"
+              aria-label={formatDate(date, picker.locale, { weekday: 'long' })}
+              className="py-1"
+            >
+              {formatDate(date, picker.locale, { weekday: 'short' }).slice(0, 2)}
+            </span>
+          ))}
+        </div>
+        {weeks.map((week, row) => (
+          <div key={row} role="row" className="grid grid-cols-7">
+            {week.map((date, i) => {
+              const state = mark(date, picker);
+              const other = date.getMonth() !== month.getMonth();
+              return (
+                <div key={i} role="gridcell" aria-selected={state.chosen || state.between}>
+                  <button
+                    data-slot="date-picker-panel-day"
+                    type="button"
+                    tabIndex={sameDay(date, stop) ? 0 : -1}
+                    disabled={!picker.allowed(date)}
+                    aria-label={formatDate(date, picker.locale, {
+                      weekday: 'long',
+                      day: 'numeric',
+                      month: 'long',
+                      year: 'numeric',
+                    })}
+                    aria-pressed={state.chosen}
+                    aria-current={state.today ? 'date' : undefined}
+                    onClick={() => {
+                      setActive(date);
+                      picker.choose(date);
+                    }}
+                    className={pickerVariants().panelDay({
+                      className: `w-full ${state.chosen ? (picker.mode === 'range' ? 'bg-info text-primary-foreground font-semibold' : 'bg-primary text-primary-foreground font-semibold') : state.between ? 'bg-info/16 text-info' : other ? 'text-muted-foreground opacity-50' : date.getDay() === 0 || date.getDay() === 6 ? 'text-muted-foreground' : ''} ${state.today && !state.chosen ? 'ring-[1.5px] ring-info' : ''}`,
+                    })}
+                  >
+                    {date.getDate()}
+                  </button>
+                </div>
+              );
+            })}
+          </div>
         ))}
       </div>
+    );
+  } else if (view === 'years') {
+    const years = Array.from({ length: YEAR_PAGE }, (_, i) => pageStart + i);
+    heading = (
+      <>
+        <PanelArrow
+          back
+          label={text.previousYears}
+          disabled={yearOut(pageStart - 1)}
+          onClick={() => setActive((old) => addMonths(old, -12 * YEAR_PAGE))}
+        />
+        <span className="text-[14px] font-semibold tabular-nums" aria-live="polite">
+          {pageStart} – {pageStart + YEAR_PAGE - 1}
+        </span>
+        <PanelArrow
+          label={text.nextYears}
+          disabled={yearOut(pageStart + YEAR_PAGE)}
+          onClick={() => setActive((old) => addMonths(old, 12 * YEAR_PAGE))}
+        />
+      </>
+    );
+    content = (
       <div
-        role="grid"
-        aria-label={formatDate(month, picker.locale, { month: 'long', year: 'numeric' })}
-        className="grid grid-cols-7"
+        role="listbox"
+        aria-label={text.chooseYear}
+        className="grid h-[228px] grid-cols-4 content-center gap-y-1"
+        onKeyDown={(event) => onCellKey(event, 4, YEAR_PAGE, 'year')}
       >
-        {weeks.flat().map((date, i) => {
-          const state = mark(date, picker);
-          const other = date.getMonth() !== month.getMonth();
+        {years.map((year) => {
+          const chosen = selected?.getFullYear() === year;
           return (
             <button
-              key={i}
-              data-slot="date-picker-panel-day"
+              key={year}
               type="button"
-              disabled={!picker.allowed(date)}
-              aria-label={formatDate(date, picker.locale)}
-              aria-pressed={state.chosen}
-              onClick={() => picker.choose(date)}
-              className={pickerVariants().panelDay({
-                className: `${state.chosen ? (picker.mode === 'range' ? 'bg-info text-primary-foreground font-semibold' : 'bg-primary text-primary-foreground font-semibold') : state.between ? 'bg-info/16 text-info' : other ? 'text-muted-foreground opacity-50' : date.getDay() === 0 || date.getDay() === 6 ? 'text-muted-foreground' : ''} ${state.today && !state.chosen ? 'ring-[1.5px] ring-info' : ''}`,
-              })}
+              role="option"
+              data-slot="date-picker-panel-year"
+              aria-selected={chosen}
+              tabIndex={year === active.getFullYear() ? 0 : -1}
+              disabled={yearOut(year)}
+              onClick={() => go(addMonths(active, (year - active.getFullYear()) * 12), 'months')}
+              className={`${cell} ${chosen ? 'bg-primary font-semibold text-primary-foreground hover:bg-primary' : year === picker.today.getFullYear() ? 'ring-[1.5px] ring-info' : ''}`}
             >
-              {date.getDate()}
+              {year}
             </button>
           );
         })}
       </div>
+    );
+  } else {
+    const year = active.getFullYear();
+    heading = (
+      <>
+        <PanelArrow
+          back
+          label={text.previousYear}
+          disabled={yearOut(year - 1)}
+          onClick={() => setActive((old) => addMonths(old, -12))}
+        />
+        <button
+          type="button"
+          data-slot="date-picker-panel-caption"
+          aria-label={`${year}, ${text.backToDays}`}
+          onClick={() => go(active, 'days')}
+          className="inline-flex h-7 items-center rounded-full px-2.5 text-[14px] font-semibold tabular-nums outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          {year}
+        </button>
+        <PanelArrow
+          label={text.nextYear}
+          disabled={yearOut(year + 1)}
+          onClick={() => setActive((old) => addMonths(old, 12))}
+        />
+      </>
+    );
+    content = (
+      <div
+        role="listbox"
+        aria-label={String(year)}
+        className="grid h-[228px] grid-cols-3 content-center gap-y-2"
+        onKeyDown={(event) => onCellKey(event, 3, 12, 'month')}
+      >
+        {Array.from({ length: 12 }, (_, index) => {
+          const date = new Date(year, index, 1);
+          const chosen = selected?.getFullYear() === year && selected.getMonth() === index;
+          const current = picker.today.getFullYear() === year && picker.today.getMonth() === index;
+          return (
+            <button
+              key={index}
+              type="button"
+              role="option"
+              data-slot="date-picker-panel-month"
+              aria-selected={chosen}
+              aria-label={formatDate(date, picker.locale, { month: 'long', year: 'numeric' })}
+              tabIndex={index === active.getMonth() ? 0 : -1}
+              disabled={monthOut(year, index)}
+              onClick={() => go(addMonths(active, index - active.getMonth()), 'days')}
+              className={`${cell} ${chosen ? 'bg-primary font-semibold text-primary-foreground hover:bg-primary' : current ? 'ring-[1.5px] ring-info' : ''}`}
+            >
+              {formatDate(date, picker.locale, { month: 'short' })}
+            </button>
+          );
+        })}
+      </div>
+    );
+  }
+
+  return (
+    <div data-slot="date-picker-panel" className={pickerVariants().panel({ className })} {...props}>
+      <div className="mb-2 flex items-center justify-between">{heading}</div>
+      <div ref={body}>{content}</div>
       {presets.length > 0 && (
         <div data-slot="date-picker-presets" className="mt-[10px] flex flex-wrap gap-[6px] border-t pt-[10px]">
           {presets.map((preset, i) => (
@@ -910,9 +1244,10 @@ function DatePickerPanel({ presets = [], className, ...props }: DatePickerPanelP
               disabled={!picker.allowed(preset.value)}
               onClick={() => {
                 picker.choose(preset.value);
-                setMonth(new Date(preset.value.getFullYear(), preset.value.getMonth(), 1));
+                setActive(day(preset.value));
+                setView('days');
               }}
-              className="rounded-full border bg-muted px-[10px] py-[5px] text-[12px] disabled:opacity-50"
+              className="rounded-full border bg-muted px-[10px] py-[5px] text-[12px] outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
             >
               {preset.label}
             </button>

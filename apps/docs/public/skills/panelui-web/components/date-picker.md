@@ -47,7 +47,7 @@ It needs a square of about 380 pixels. Where there is less height, use `DatePick
 - `DatePicker.Content` — The layer the picker is in, which draws nothing of its own. `side` and `align` place it.
 - `DatePicker.Sphere` — The weeks on a drum on a ball, with the search, the months, the years and the chosen day on circles round it. It can be put straight on a page.
 - `DatePicker.Fan` — Two weeks on half a wheel rising out of a field, with the weekday by each day and a Today button.
-- `DatePicker.Panel` — A month grid with arrows to the months either side, and `presets` as buttons under it.
+- `DatePicker.Panel` — A month grid with arrows to the months either side, and `presets` as buttons under it. Its heading opens a page of years and then the months of the chosen year. `labels` translates the text it reads out.
 - `DatePicker.Strip` — A week in a row, each day growing as the pointer nears it, with a trigger at its end.
 
 ## Props
@@ -112,6 +112,7 @@ Every part also takes the props of the element it renders, and a `className`.
 | Prop | Type | Default | What it does |
 | --- | --- | --- | --- |
 | `presets` | `{ label: string; value: Date }[]` | — | Optional day shortcuts under the grid. |
+| `labels` | `DatePickerPanelLabels` | — | Text the Panel reads out, for a locale other than English. |
 | `className` | `string` | — | Extra classes for the card. |
 
 #### `DatePickerStripProps`
@@ -130,9 +131,11 @@ Every part also takes the props of the element it renders, and a `className`.
 
 On the drum, the left and right arrows move a day, the up and down arrows a week, and Page Up and Page Down a month; the drum turns to follow, and Enter chooses. In the search, Enter chooses what was typed.
 
+In the panel the days are one tab stop. The arrows move a day or a week, Home and End go to the start and end of the week, Page Up and Page Down move a month, and Shift with Page Up or Page Down a year. Days that cannot be chosen are skipped, and Enter or Space chooses. Over the years and the months the arrows move a cell, Page Up and Page Down a page, and Escape goes back to the days. In a right-to-left page the left and right arrows swap.
+
 #### Accessibility
 
-The drum is a calendar group named by its month, and the day the keyboard is on is announced as it moves. The panel is a grid of day buttons.
+The drum is a calendar group named by its month, and the day the keyboard is on is announced as it moves. The panel is a grid of rows of days under named weekday headers, with today marked as the current date.
 
 #### Limits
 
@@ -140,7 +143,7 @@ The drum is a calendar group named by its month, and the day the keyboard is on 
 
 #### Language
 
-Month and weekday names come from `locale` through the browser's own date formatting, with Latin digits. `weekStartsOn` puts Sunday or Monday first.
+Month and weekday names come from `locale` through the browser's own date formatting, with Latin digits. `weekStartsOn` puts Sunday or Monday first. The panel's arrow and heading names are in English by default; pass `labels` to translate them.
 
 ## Example
 

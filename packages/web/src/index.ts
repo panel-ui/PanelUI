@@ -1903,6 +1903,7 @@ export {
   type DatePickerSphereProps,
   type DatePickerFanProps,
   type DatePickerPanelProps,
+  type DatePickerPanelLabels,
   type DatePickerStripProps,
   type DateRange,
   type DateValue,

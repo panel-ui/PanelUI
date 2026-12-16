@@ -13,7 +13,7 @@
     "Content": "The layer the picker is in, which draws nothing of its own. `side` and `align` place it.",
     "Sphere": "The weeks on a drum on a ball, with the search, the months, the years and the chosen day on circles round it. It can be put straight on a page.",
     "Fan": "Two weeks on half a wheel rising out of a field, with the weekday by each day and a Today button.",
-    "Panel": "A month grid with arrows to the months either side, and `presets` as buttons under it.",
+    "Panel": "A month grid with arrows to the months either side, and `presets` as buttons under it. Its heading opens a page of years and then the months of the chosen year. `labels` translates the text it reads out.",
     "Strip": "A week in a row, each day growing as the pointer nears it, with a trigger at its end."
   },
   "extraImports": [],
@@ -38,7 +38,7 @@
     },
     {
       "title": "Panel",
-      "description": "`DatePicker.Panel` is the month grid a form expects. `presets` adds buttons for the days people usually want.",
+      "description": "`DatePicker.Panel` is the month grid a form expects. `presets` adds buttons for the days people usually want.\n\nPress the month's name to reach a date years away, such as a birth date: it opens a page of twenty years, a year opens its months, and a month opens its days.",
       "demo": "panel",
       "height": 420
     },
@@ -49,5 +49,5 @@
       "height": 200
     }
   ],
-  "notes": "### Keyboard\n\nOn the drum, the left and right arrows move a day, the up and down arrows a week, and Page Up and Page Down a month; the drum turns to follow, and Enter chooses. In the search, Enter chooses what was typed.\n\n### Accessibility\n\nThe drum is a calendar group named by its month, and the day the keyboard is on is announced as it moves. The panel is a grid of day buttons.\n\n### Limits\n\n`min`, `max` and `isDisabled` stop days from being chosen, whichever part they are pressed in.\n\n### Language\n\nMonth and weekday names come from `locale` through the browser's own date formatting, with Latin digits. `weekStartsOn` puts Sunday or Monday first."
+  "notes": "### Keyboard\n\nOn the drum, the left and right arrows move a day, the up and down arrows a week, and Page Up and Page Down a month; the drum turns to follow, and Enter chooses. In the search, Enter chooses what was typed.\n\nIn the panel the days are one tab stop. The arrows move a day or a week, Home and End go to the start and end of the week, Page Up and Page Down move a month, and Shift with Page Up or Page Down a year. Days that cannot be chosen are skipped, and Enter or Space chooses. Over the years and the months the arrows move a cell, Page Up and Page Down a page, and Escape goes back to the days. In a right-to-left page the left and right arrows swap.\n\n### Accessibility\n\nThe drum is a calendar group named by its month, and the day the keyboard is on is announced as it moves. The panel is a grid of rows of days under named weekday headers, with today marked as the current date.\n\n### Limits\n\n`min`, `max` and `isDisabled` stop days from being chosen, whichever part they are pressed in.\n\n### Language\n\nMonth and weekday names come from `locale` through the browser's own date formatting, with Latin digits. `weekStartsOn` puts Sunday or Monday first. The panel's arrow and heading names are in English by default; pass `labels` to translate them."
 }

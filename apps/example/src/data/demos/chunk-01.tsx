@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { View } from "react-native";
 import { Accordion, Alert, AnimatedBadge, Attachment, Avatar, AreaChart, Badge, SparklesIcon, BarChart, BubbleChart, Button, CandlestickChart, Card, ClockIcon, ListChecksIcon, PackageIcon, PencilIcon, PyramidChart, FileIcon, Frame, ImageIcon, Item, Text, Textarea, XIcon, Tooltip } from "panelui-native";
+import { Image as ExpoImage } from 'expo-image';
 import type { ComponentEntry } from '../component-types';
 
 /** Stable remote portraits for the Avatar demos. */
@@ -8,6 +9,13 @@ const AVATARS = [
   'https://i.pravatar.cc/150?img=12',
   'https://i.pravatar.cc/150?img=32',
   'https://i.pravatar.cc/150?img=47',
+];
+
+/** A blurhash per portrait above, encoded from the pictures themselves. */
+const AVATAR_BLURHASHES = [
+  'U2A0?#M{00~q9F?bIU00-;t7_3Rj00M{RjRj',
+  'UkKnJ8n%?vt7~qof%Nxux]bHM{WBx]ayn%ae',
+  'UACY{?M{00kD~VofD*WB01t6^*WBV@WBx]kC',
 ];
 
 function AttachmentStatesDemo() {
@@ -1498,6 +1506,41 @@ export const ENTRIES: ComponentEntry[] = [
             <Avatar size="sm" source={{ uri: AVATARS[0] }} fallback="AB" />
             <Avatar source={{ uri: AVATARS[1] }} fallback="CD" />
             <Avatar size="lg" source={{ uri: AVATARS[2] }} fallback="EF" />
+          </View>
+        ),
+      },
+      {
+        label: 'With expo-image',
+        render: () => (
+          <View className="flex-row items-end gap-3">
+            {AVATARS.map((uri, index) => (
+              <Avatar
+                key={uri}
+                size="lg"
+                source={{ uri }}
+                fallback={String.fromCharCode(65 + index)}
+                renderImage={({ source, style, onError }) => (
+                  <ExpoImage
+                    source={source}
+                    style={style}
+                    onError={onError}
+                    placeholder={{ blurhash: AVATAR_BLURHASHES[index] }}
+                    cachePolicy="memory-disk"
+                    recyclingKey={uri}
+                    transition={200}
+                  />
+                )}
+              />
+            ))}
+            {/* A dead address still falls back to the initials. */}
+            <Avatar
+              size="lg"
+              source={{ uri: 'https://example.invalid/missing.jpg' }}
+              fallback="XY"
+              renderImage={({ source, style, onError }) => (
+                <ExpoImage source={source} style={style} onError={onError} />
+              )}
+            />
           </View>
         ),
       },

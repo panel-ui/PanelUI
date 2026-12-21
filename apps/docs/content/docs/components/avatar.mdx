@@ -77,6 +77,33 @@ The fallback shows while the image is missing **and** if it fails to load, so a 
 <Avatar fallback="OL" />
 ```
 
+### Another image component
+
+`renderImage` draws the picture with an image component of your choice, such as `expo-image` for a blurhash placeholder, a shared memory and disk cache, or `recyclingKey` in recycled list rows. The avatar keeps the circle, the sizes, the fallback, the badge and the group.
+
+Pass `style` and `onError` through. `style` fills and rounds the picture, because a third-party image does not read `className`. `onError` shows the initials when the picture fails. `imageProps` is ignored while `renderImage` is set.
+
+PanelUI does not depend on `expo-image`; install it in your app.
+
+```tsx
+import { Image } from 'expo-image';
+
+<Avatar
+  source={{ uri: member.avatarUrl }}
+  fallback={member.initials}
+  renderImage={({ source, style, onError }) => (
+    <Image
+      source={source}
+      style={style}
+      onError={onError}
+      placeholder={{ blurhash: member.avatarBlurhash }}
+      cachePolicy="memory-disk"
+      recyclingKey={member.avatarUrl}
+    />
+  )}
+/>
+```
+
 ### A presence dot
 
 `Avatar.Badge` hangs off an unclipped wrapper, so it is not cut in half by the avatar’s rounding.
@@ -169,6 +196,14 @@ The fallback shows while the image is missing **and** if it fails to load, so a 
 
 ## API Reference
 
+### Avatar.ImageRender
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `source` | `ImageURISource \| ImageURISource[] \| ImageRequireSource` | — | The `source` passed to the avatar. A list of sources arrives as a plain array, because image libraries type their `source` as one and reject the read-only array React Native allows. |
+| `style` | `ImageStyle` | — | Fills and rounds the picture to the circle. Pass it to the image's `style`. |
+| `onError` | `(event?: unknown) => void` | — | Call it when the picture fails to load. The avatar then shows `fallback` for this source, as it does for its own image. |
+
 ### Avatar
 
 | Prop | Type | Default | Description |
@@ -176,7 +211,8 @@ The fallback shows while the image is missing **and** if it fails to load, so a 
 | `className` | `string` | — |  |
 | `source` | `ImageSourcePropType` | — | Image source; falls back to initials when missing or on load error. |
 | `fallback` | `string` | — | Fallback text, e.g. initials ("KA"). |
-| `imageProps` | `Omit<ImageProps, 'source'>` | — |  |
+| `imageProps` | `Omit<ImageProps, 'source'>` | — | Props for the built-in image. Ignored when `renderImage` is set. |
+| `renderImage` | `(props: AvatarImageRenderProps) => ReactElement` | — | Draws the picture with another image component, such as `expo-image` for a blurhash placeholder, a shared cache or `recyclingKey` in lists. Called only while there is a source that has not failed. Pass `style` and `onError` through, so the picture fills the circle and a broken one still falls back to the initials. |
 
 ### Avatar.Badge
 
@@ -198,7 +234,7 @@ Every part also accepts the underlying React Native props (`ViewProps` or `TextP
 
 ## Notes
 
-When an image fails, Avatar shows the fallback for that exact source. Changing the URI, request headers, or asset retries with the new source; a consumer `imageProps.onError` is called after the fallback state is secured.
+When an image fails, Avatar shows the fallback for that exact source. Changing the URI, request headers, or asset retries with the new source; a consumer `imageProps.onError` is called after the fallback state is secured. With `renderImage`, the `onError` it receives does the same job, so pass it to the image.
 
 A plain avatar renders as one clipped node. Adding children wraps it in an unclipped container so a corner badge is not cut in half by the circular mask.
 
@@ -212,4 +248,4 @@ Each face in a group gets a ring in the page background, so the stack reads as s
 
 **Values:** `Avatar`
 
-**Types:** `AvatarProps`, `AvatarBadgeProps`, `AvatarGroupProps`
+**Types:** `AvatarProps`, `AvatarImageRenderProps`, `AvatarBadgeProps`, `AvatarGroupProps`

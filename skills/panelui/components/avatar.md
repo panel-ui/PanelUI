@@ -31,6 +31,14 @@ import { Avatar } from 'panelui-native';
 
 ### Props
 
+#### `AvatarImageRenderProps`
+
+| Prop | Type | Default | What it does |
+| --- | --- | --- | --- |
+| `source` | `ImageURISource \| ImageURISource[] \| ImageRequireSource` | **required** | The `source` passed to the avatar. A list of sources arrives as a plain array, because image libraries type their `source` as one and reject the read-only array React Native allows. |
+| `style` | `ImageStyle` | **required** | Fills and rounds the picture to the circle. Pass it to the image's `style`. |
+| `onError` | `(event?: unknown) => void` | **required** | Call it when the picture fails to load. The avatar then shows `fallback` for this source, as it does for its own image. |
+
 #### `AvatarProps`
 
 Extends `ViewProps, VariantProps<typeof avatarVariants>`.
@@ -40,7 +48,8 @@ Extends `ViewProps, VariantProps<typeof avatarVariants>`.
 | `className` | `string` | — | — |
 | `source` | `ImageSourcePropType` | — | Image source; falls back to initials when missing or on load error. |
 | `fallback` | `string` | — | Fallback text, e.g. initials ("KA"). |
-| `imageProps` | `Omit<ImageProps, 'source'>` | — | — |
+| `imageProps` | `Omit<ImageProps, 'source'>` | — | Props for the built-in image. Ignored when `renderImage` is set. |
+| `renderImage` | `(props: AvatarImageRenderProps) => ReactElement` | — | Draws the picture with another image component, such as `expo-image` for a blurhash placeholder, a shared cache or `recyclingKey` in lists. Called only while there is a source that has not failed. Pass `style` and `onError` through, so the picture fills the circle and a broken one still falls back to the initials. |
 
 #### `AvatarBadgeProps`
 
@@ -76,7 +85,7 @@ The fallback shows while the image is missing **and** if it fails to load, so a 
 
 ### Notes
 
-When an image fails, Avatar shows the fallback for that exact source. Changing the URI, request headers, or asset retries with the new source; a consumer `imageProps.onError` is called after the fallback state is secured.
+When an image fails, Avatar shows the fallback for that exact source. Changing the URI, request headers, or asset retries with the new source; a consumer `imageProps.onError` is called after the fallback state is secured. With `renderImage`, the `onError` it receives does the same job, so pass it to the image.
 
 A plain avatar renders as one clipped node. Adding children wraps it in an unclipped container so a corner badge is not cut in half by the circular mask.
 

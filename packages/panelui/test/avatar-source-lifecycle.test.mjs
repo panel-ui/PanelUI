@@ -30,3 +30,16 @@ test('Avatar owns fallback state while composing the consumer error handler', as
   assert.match(source, /\{\.\.\.imageProps\}[\s\S]{0,100}onError=/);
   assert.match(source, /failedSource !== sourceIdentity/);
 });
+
+test('renderImage draws the picture only for a live source and owns the same fallback', async () => {
+  const source = await readFile(
+    new URL('../src/components/avatar/index.tsx', import.meta.url),
+    'utf8'
+  );
+  // The fallback branch comes first, so a missing or failed source never reaches renderImage.
+  assert.match(source, /!showImage \? \([\s\S]{0,120}fallbackSlot[\s\S]{0,80}\) : renderImage \?/);
+  // Its onError records the failure for this exact source, as the built-in image does.
+  assert.match(source, /renderImage\(\{[\s\S]{0,200}onError: \(\) => setFailedSource\(sourceIdentity\)/);
+  // The style fills and rounds the picture without className.
+  assert.match(source, /AVATAR_IMAGE_STYLE: ImageStyle = \{[\s\S]{0,200}position: 'absolute'[\s\S]{0,200}borderRadius: 9999/);
+});

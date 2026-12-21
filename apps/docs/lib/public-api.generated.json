@@ -1,9 +1,9 @@
 {
   "version": 1,
   "counts": {
-    "exports": 1535,
+    "exports": 1536,
     "values": 384,
-    "types": 1151,
+    "types": 1152,
     "modules": 172,
     "components": 144,
     "hooks": 13
@@ -346,6 +346,10 @@
           },
           {
             "name": "AvatarProps",
+            "kind": "type"
+          },
+          {
+            "name": "AvatarImageRenderProps",
             "kind": "type"
           },
           {

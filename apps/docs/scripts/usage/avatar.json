@@ -6,7 +6,7 @@
     "Badge": "Overlay pinned to the top-right — an unread count or a presence dot.",
     "Group": "A row of avatars, each overlapping the one after it, with the people who did not fit counted at the end."
   },
-  "notes": "When an image fails, Avatar shows the fallback for that exact source. Changing the URI, request headers, or asset retries with the new source; a consumer `imageProps.onError` is called after the fallback state is secured.\n\nA plain avatar renders as one clipped node. Adding children wraps it in an unclipped container so a corner badge is not cut in half by the circular mask.\n\n`Avatar.Group` keeps people in the order they were written and exposes each visible person, followed by the `+N` overflow summary, as a list item. Explicit stacking order puts the first face on top without reversing assistive-technology traversal. This logical order is preserved in both LTR and RTL layouts.\n\nEach face in a group gets a ring in the page background, so the stack reads as separate people on any surface. The fill behind the initials is opaque for the same reason: a face that slides over another hides it rather than letting it show through. Pass `overlap` to change how far they slide under each other — `0` closes the stack up into a plain row.",
+  "notes": "When an image fails, Avatar shows the fallback for that exact source. Changing the URI, request headers, or asset retries with the new source; a consumer `imageProps.onError` is called after the fallback state is secured. With `renderImage`, the `onError` it receives does the same job, so pass it to the image.\n\nA plain avatar renders as one clipped node. Adding children wraps it in an unclipped container so a corner badge is not cut in half by the circular mask.\n\n`Avatar.Group` keeps people in the order they were written and exposes each visible person, followed by the `+N` overflow summary, as a list item. Explicit stacking order puts the first face on top without reversing assistive-technology traversal. This logical order is preserved in both LTR and RTL layouts.\n\nEach face in a group gets a ring in the page background, so the stack reads as separate people on any surface. The fill behind the initials is opaque for the same reason: a face that slides over another hides it rather than letting it show through. Pass `overlap` to change how far they slide under each other — `0` closes the stack up into a plain row.",
   "anatomy": "<Avatar>\n  <Avatar.Badge>…</Avatar.Badge>\n</Avatar>\n\n<Avatar.Group>\n  <Avatar />\n</Avatar.Group>",
   "examples": [
     {
@@ -19,6 +19,11 @@
         "width": 1179,
         "height": 408
       }
+    },
+    {
+      "title": "Another image component",
+      "description": "`renderImage` draws the picture with an image component of your choice, such as `expo-image` for a blurhash placeholder, a shared memory and disk cache, or `recyclingKey` in recycled list rows. The avatar keeps the circle, the sizes, the fallback, the badge and the group.\n\nPass `style` and `onError` through. `style` fills and rounds the picture, because a third-party image does not read `className`. `onError` shows the initials when the picture fails. `imageProps` is ignored while `renderImage` is set.\n\nPanelUI does not depend on `expo-image`; install it in your app.",
+      "code": "import { Image } from 'expo-image';\n\n<Avatar\n  source={{ uri: member.avatarUrl }}\n  fallback={member.initials}\n  renderImage={({ source, style, onError }) => (\n    <Image\n      source={source}\n      style={style}\n      onError={onError}\n      placeholder={{ blurhash: member.avatarBlurhash }}\n      cachePolicy=\"memory-disk\"\n      recyclingKey={member.avatarUrl}\n    />\n  )}\n/>"
     },
     {
       "title": "A presence dot",

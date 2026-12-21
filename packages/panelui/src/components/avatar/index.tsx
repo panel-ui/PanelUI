@@ -11,7 +11,10 @@ import {
   Image,
   View,
   type ImageProps,
+  type ImageRequireSource,
   type ImageSourcePropType,
+  type ImageStyle,
+  type ImageURISource,
   type ViewProps,
 } from 'react-native';
 import { tv, type VariantProps } from 'tailwind-variants';
@@ -59,23 +62,79 @@ const avatarVariants = tv({
   },
 });
 
+/**
+ * The same box as the `image` slot, as a style object.
+ *
+ * A picture drawn by another image library cannot read `className`, so the
+ * render prop hands it this instead: it fills the circle edge to edge and is
+ * rounded itself, for the reason the slot's comment gives.
+ */
+const AVATAR_IMAGE_STYLE: ImageStyle = {
+  position: 'absolute',
+  top: 0,
+  right: 0,
+  bottom: 0,
+  left: 0,
+  width: '100%',
+  height: '100%',
+  borderRadius: 9999,
+};
+
+/** What `renderImage` receives to draw the picture inside the circle. */
+export interface AvatarImageRenderProps {
+  /**
+   * The `source` passed to the avatar. A list of sources arrives as a plain
+   * array, because image libraries type their `source` as one and reject the
+   * read-only array React Native allows.
+   */
+  source: ImageURISource | ImageURISource[] | ImageRequireSource;
+  /** Fills and rounds the picture to the circle. Pass it to the image's `style`. */
+  style: ImageStyle;
+  /**
+   * Call it when the picture fails to load. The avatar then shows `fallback`
+   * for this source, as it does for its own image.
+   */
+  onError: (event?: unknown) => void;
+}
+
 export interface AvatarProps extends ViewProps, VariantProps<typeof avatarVariants> {
   className?: string;
   /** Image source; falls back to initials when missing or on load error. */
   source?: ImageSourcePropType;
   /** Fallback text, e.g. initials ("KA"). */
   fallback?: string;
+  /** Props for the built-in image. Ignored when `renderImage` is set. */
   imageProps?: Omit<ImageProps, 'source'>;
+  /**
+   * Draws the picture with another image component, such as `expo-image` for
+   * a blurhash placeholder, a shared cache or `recyclingKey` in lists.
+   *
+   * Called only while there is a source that has not failed. Pass `style` and
+   * `onError` through, so the picture fills the circle and a broken one still
+   * falls back to the initials.
+   */
+  renderImage?: (props: AvatarImageRenderProps) => ReactElement;
 }
 
 const AvatarRoot = forwardRef<ViewRef, AvatarProps>(
-  ({ className, size, source, fallback, imageProps, children, ...props }, ref) => {
+  (
+    { className, size, source, fallback, imageProps, renderImage, children, ...props },
+    ref
+  ) => {
     const [failedSource, setFailedSource] = useState<string>();
     const { root, image, fallback: fallbackSlot } = avatarVariants({ size });
     const sourceIdentity = avatarSourceIdentity(source);
     const showImage = !!source && failedSource !== sourceIdentity;
 
-    const face = showImage ? (
+    const face = !showImage ? (
+      <Text className={fallbackSlot()}>{fallback ?? '?'}</Text>
+    ) : renderImage ? (
+      renderImage({
+        source: source as AvatarImageRenderProps['source'],
+        style: AVATAR_IMAGE_STYLE,
+        onError: () => setFailedSource(sourceIdentity),
+      })
+    ) : (
       <Image
         className={image()}
         {...imageProps}
@@ -85,8 +144,6 @@ const AvatarRoot = forwardRef<ViewRef, AvatarProps>(
           imageProps?.onError?.(event);
         }}
       />
-    ) : (
-      <Text className={fallbackSlot()}>{fallback ?? '?'}</Text>
     );
 
     // The plain avatar is a single clipped node.

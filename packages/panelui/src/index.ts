@@ -87,6 +87,7 @@ export {
 export {
   Avatar,
   type AvatarProps,
+  type AvatarImageRenderProps,
   type AvatarBadgeProps,
   type AvatarGroupProps,
 } from './components/avatar';

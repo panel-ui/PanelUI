@@ -604,6 +604,18 @@ CI catches drift, types and tests. It does not catch these, so they are the revi
 - **Docs prose**, against the guide rules above, and the props table, anatomy and variants against
   what the diff actually changed.
 
+### Credit everyone who opens an issue or a pull request
+
+The README ends with two rows of avatars. Every person who works on the repository goes in one of them:
+
+- **Contributors**: anyone who has authored a pull request (`gh pr list --author <login> --state all`).
+- **Issue reporters**: anyone who has opened an issue and has authored no pull request.
+
+When you handle a new issue or PR, check the author against both rows. If they are missing, append
+them to the end of the right row in the same `<a><img …png?size=112 width="56" height="56"></a>`
+markup, in the same change as the work. When a reporter later lands a PR, move them to Contributors.
+This rule is the one to update whenever the arrangement changes.
+
 `updatedIn` in `apps/docs/scripts/meta.json` is bookkeeping for the release, not the merge — set
 it after the version bump, never while landing the PR.
 

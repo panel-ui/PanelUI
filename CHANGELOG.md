@@ -9,6 +9,19 @@ fix that leaves the API alone.
 
 Releases before 0.40.0 predate this file and are recorded only in the commit history.
 
+## [1.10.0] — 2026-12-21
+
+### Added
+
+- **Avatar `renderImage`.** Avatar used to draw its picture with React Native's `Image` and
+  nothing else, so an app that loads its pictures through `expo-image` lost its blurhash
+  placeholders, its shared memory and disk cache, and `recyclingKey` in recycled list rows as
+  soon as it used Avatar. `renderImage` draws the picture with any image component. It receives
+  the `source`, a `style` that fills and rounds the picture to the circle (third-party images do
+  not read `className`), and an `onError` that falls back to the initials, so the sizes, the
+  fallback, `Avatar.Badge` and `Avatar.Group` all keep working. PanelUI takes no dependency on
+  `expo-image`. Requested in #335.
+
 ## [1.9.0] — 2026-12-16
 
 ### Added

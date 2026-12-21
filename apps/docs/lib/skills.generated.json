@@ -18,7 +18,7 @@
     "type": "skill-md",
     "description": "Build React Native and Expo UIs with PanelUI — adding components, theming, composing overlays and forms, and debugging why something is unstyled. Applies when working in an Expo or React Native project that has panelui-native installed or a panelui.json, when the user mentions PanelUI, or when they ask for a bottom sheet, dialog, chart, chat transcript, form or any other screen UI in React Native.",
     "path": "/skills/panelui/SKILL.md",
-    "digest": "sha256:e82fd010757ccf0290cb2cd2bab3a3f558ccc3388438fb6d5b5bb3f50beded83"
+    "digest": "sha256:6a73d99ad9a6db4a40738e26b2741b9c6dcfad59da13984ef2ceae60044ef88b"
   },
   {
     "name": "panelui-web",

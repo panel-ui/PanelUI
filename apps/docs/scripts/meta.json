@@ -41,7 +41,7 @@
     "User image with an initials fallback, a badge overlay, and a stack for a group of them.",
     "react native avatar",
     {
-      "updatedIn": "0.76.0",
+      "updatedIn": "1.10.0",
       "category": "media"
     }
   ],

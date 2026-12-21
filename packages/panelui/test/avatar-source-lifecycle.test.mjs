@@ -37,9 +37,32 @@ test('renderImage draws the picture only for a live source and owns the same fal
     'utf8'
   );
   // The fallback branch comes first, so a missing or failed source never reaches renderImage.
-  assert.match(source, /!showImage \? \([\s\S]{0,120}fallbackSlot[\s\S]{0,80}\) : renderImage \?/);
+  assert.match(source, /!showImage \? \([\s\S]{0,120}fallbackSlot[\s\S]{0,300}\) : renderImage \?/);
   // Its onError records the failure for this exact source, as the built-in image does.
   assert.match(source, /renderImage\(\{[\s\S]{0,200}onError: \(\) => setFailedSource\(sourceIdentity\)/);
   // The style fills and rounds the picture without className.
   assert.match(source, /AVATAR_IMAGE_STYLE: ImageStyle = \{[\s\S]{0,200}position: 'absolute'[\s\S]{0,200}borderRadius: 9999/);
+});
+
+test('the fallback stays inside the circle at large text sizes', async () => {
+  const source = await readFile(
+    new URL('../src/components/avatar/index.tsx', import.meta.url),
+    'utf8'
+  );
+  assert.match(source, /AVATAR_FALLBACK_MAX_FONT_SCALE = 1\.353;/);
+  // One fallback element serves both the initials and Avatar.Group's +N.
+  assert.equal(source.match(/className=\{fallbackSlot\(\)\}/g)?.length, 1);
+  assert.match(
+    source,
+    /className=\{fallbackSlot\(\)\}\s+numberOfLines=\{1\}\s+adjustsFontSizeToFit\s+minimumFontScale=\{0\.5\}\s+maxFontSizeMultiplier=\{AVATAR_FALLBACK_MAX_FONT_SCALE\}/
+  );
+  assert.match(source, /fallback: 'max-w-full px-1 text-center /);
+});
+
+test('the +N count centres in the part of its circle that is not covered', async () => {
+  const source = await readFile(
+    new URL('../src/components/avatar/index.tsx', import.meta.url),
+    'utf8'
+  );
+  assert.match(source, /accessibilityLabel=\{`\$\{overflow\} more`\}[\s\S]{0,400}style=\{\{ paddingStart: slide \}\}/);
 });

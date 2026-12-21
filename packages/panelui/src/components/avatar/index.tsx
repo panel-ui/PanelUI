@@ -28,6 +28,13 @@ import {
 import { avatarSourceIdentity } from './avatar-source';
 import type { ViewRef } from '../../primitives/refs';
 
+/**
+ * The largest text scale the fallback follows: iOS's biggest size before the
+ * accessibility range. The circle does not grow with the text, so past this the
+ * initials would outgrow it. Screen readers still read the avatar's label.
+ */
+const AVATAR_FALLBACK_MAX_FONT_SCALE = 1.353;
+
 const avatarVariants = tv({
   slots: {
     /*
@@ -47,7 +54,12 @@ const avatarVariants = tv({
      * reads as the picture being bent out of the circle.
      */
     image: 'absolute inset-0 h-full w-full rounded-full',
-    fallback: 'font-medium text-muted-foreground',
+    /*
+     * Padded and centred so the text has a definite width to fit inside: the
+     * circle is a fixed size, and initials or a `+N` count that run wider
+     * than it shrink to fit on one line rather than being cut off by it.
+     */
+    fallback: 'max-w-full px-1 text-center font-medium text-muted-foreground',
   },
   variants: {
     size: {
@@ -127,7 +139,15 @@ const AvatarRoot = forwardRef<ViewRef, AvatarProps>(
     const showImage = !!source && failedSource !== sourceIdentity;
 
     const face = !showImage ? (
-      <Text className={fallbackSlot()}>{fallback ?? '?'}</Text>
+      <Text
+        className={fallbackSlot()}
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        minimumFontScale={0.5}
+        maxFontSizeMultiplier={AVATAR_FALLBACK_MAX_FONT_SCALE}
+      >
+        {fallback ?? '?'}
+      </Text>
     ) : renderImage ? (
       renderImage({
         source: source as AvatarImageRenderProps['source'],
@@ -272,6 +292,10 @@ const AvatarGroup = forwardRef<ViewRef, AvatarGroupProps>(
             fallback={`+${overflow}`}
             accessibilityLabel={`${overflow} more`}
             className="border-2 border-background"
+            // The face before it covers this much of its start edge, so the
+            // count centres in the part that shows instead of losing its `+`
+            // underneath. The fallback then shrinks to fit what is left.
+            style={{ paddingStart: slide }}
           />
         ),
       });

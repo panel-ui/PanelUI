@@ -87,6 +87,8 @@ The fallback shows while the image is missing **and** if it fails to load, so a 
 
 When an image fails, Avatar shows the fallback for that exact source. Changing the URI, request headers, or asset retries with the new source; a consumer `imageProps.onError` is called after the fallback state is secured. With `renderImage`, the `onError` it receives does the same job, so pass it to the image.
 
+The circle is a fixed size, so the initials and `Avatar.Group`'s `+N` follow the system text size only up to the largest standard size (1.353×), not into the accessibility sizes, and shrink to fit on one line when they would run wider than the circle. A screen reader reads the avatar's `accessibilityLabel` at any size, so give each avatar one with the person's name.
+
 A plain avatar renders as one clipped node. Adding children wraps it in an unclipped container so a corner badge is not cut in half by the circular mask.
 
 `Avatar.Group` keeps people in the order they were written and exposes each visible person, followed by the `+N` overflow summary, as a list item. Explicit stacking order puts the first face on top without reversing assistive-technology traversal. This logical order is preserved in both LTR and RTL layouts.

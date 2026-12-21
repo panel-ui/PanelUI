@@ -9,6 +9,19 @@ fix that leaves the API alone.
 
 Releases before 0.40.0 predate this file and are recorded only in the commit history.
 
+## [1.10.1] — 2026-12-21
+
+### Fixed
+
+- **Avatar initials at large text sizes.** The circle is a fixed size, but the fallback text
+  followed the system text size without limit, so at the accessibility sizes the initials and
+  `Avatar.Group`'s `+N` were cut off by the circle. They now follow the text size up to the
+  largest standard size (1.353×) and shrink to fit on one line when they would run wider. A
+  screen reader still reads the avatar's `accessibilityLabel` at any size. Reported in #336.
+- **`Avatar.Group`'s `+N` lost its `+`.** The face before the count slides over its start edge,
+  and in a small group the centred count sat partly underneath it, so `+37` read as `37`. The
+  count now centres in the part of its circle that shows.
+
 ## [1.10.0] — 2026-12-21
 
 ### Added

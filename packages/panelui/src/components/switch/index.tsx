@@ -85,11 +85,7 @@ export interface SwitchProps
   extends VariantProps<typeof switchVariants>,
     Pick<PressableProps, 'accessibilityLabel' | 'accessibilityHint' | 'accessibilityLabelledBy'> {
   className?: string;
-  /**
-   * Extra classes for the thumb. Use it when the theme's `primary` is too light
-   * for the default white thumb to show on the active track, as in a dark theme
-   * with a white `primary`. Ignored in `native` mode.
-   */
+  /** Extra classes for the thumb. Ignored in `native` mode. */
   thumbClassName?: string;
   value: boolean;
   onValueChange?: (value: boolean) => void;

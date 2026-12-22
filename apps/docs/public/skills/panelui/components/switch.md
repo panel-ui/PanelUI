@@ -28,7 +28,7 @@ Extends `VariantProps<typeof switchVariants>, Pick<PressableProps, 'accessibilit
 | Prop | Type | Default | What it does |
 | --- | --- | --- | --- |
 | `className` | `string` | — | — |
-| `thumbClassName` | `string` | — | Extra classes for the thumb. Use it when the theme's `primary` is too light for the default white thumb to show on the active track, as in a dark theme with a white `primary`. Ignored in `native` mode. |
+| `thumbClassName` | `string` | — | Extra classes for the thumb. Ignored in `native` mode. |
 | `value` | `boolean` | **required** | — |
 | `onValueChange` | `(value: boolean) => void` | — | — |
 | `disabled` | `boolean` | — | — |

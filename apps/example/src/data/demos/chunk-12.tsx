@@ -37,7 +37,7 @@ function SwitchDemo() {
   );
 }
 
-function ThumbColourSwitchDemo() {
+function ThumbColorSwitchDemo() {
   const [enabled, setEnabled] = useState(true);
   return (
     <Switch
@@ -1865,7 +1865,7 @@ export const ENTRIES: ComponentEntry[] = [
           </View>
         ),
       },
-      { label: 'Thumb colour', render: () => <ThumbColourSwitchDemo /> },
+      { label: 'Thumb colour', render: () => <ThumbColorSwitchDemo /> },
       { label: 'Haptics', render: () => <HapticSwitchDemo /> },
       { label: 'Native', render: () => <NativeSwitchDemo /> },
     ],

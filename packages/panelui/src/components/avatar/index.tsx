@@ -15,6 +15,7 @@ import {
   type ImageSourcePropType,
   type ImageStyle,
   type ImageURISource,
+  type TextStyle,
   type ViewProps,
 } from 'react-native';
 import { tv, type VariantProps } from 'tailwind-variants';
@@ -34,6 +35,19 @@ import type { ViewRef } from '../../primitives/refs';
  * initials would outgrow it. Screen readers still read the avatar's label.
  */
 const AVATAR_FALLBACK_MAX_FONT_SCALE = 1.353;
+
+/**
+ * The font's own line box instead of the one the size class brings with it.
+ *
+ * Android scales a set line height with the system text size past
+ * `maxFontSizeMultiplier`, and does not shrink it with the font. Once it is
+ * taller than the circle no font size fits, so the text ends up at the
+ * smallest one there is.
+ */
+const AVATAR_FALLBACK_STYLE: TextStyle = {
+  lineHeight: undefined,
+  includeFontPadding: false,
+};
 
 const avatarVariants = tv({
   slots: {
@@ -55,11 +69,14 @@ const avatarVariants = tv({
      */
     image: 'absolute inset-0 h-full w-full rounded-full',
     /*
-     * Padded and centred so the text has a definite width to fit inside: the
+     * Inset and centred so the text has a definite width to fit inside: the
      * circle is a fixed size, and initials or a `+N` count that run wider
      * than it shrink to fit on one line rather than being cut off by it.
+     *
+     * A margin, not padding: Android fits the text to the width of its view
+     * with the padding included, then wraps it inside the padding.
      */
-    fallback: 'max-w-full px-1 text-center font-medium text-muted-foreground',
+    fallback: 'max-w-full mx-1 text-center font-medium text-muted-foreground',
   },
   variants: {
     size: {
@@ -141,6 +158,7 @@ const AvatarRoot = forwardRef<ViewRef, AvatarProps>(
     const face = !showImage ? (
       <Text
         className={fallbackSlot()}
+        style={AVATAR_FALLBACK_STYLE}
         numberOfLines={1}
         adjustsFontSizeToFit
         minimumFontScale={0.5}

@@ -54,9 +54,12 @@ test('the fallback stays inside the circle at large text sizes', async () => {
   assert.equal(source.match(/className=\{fallbackSlot\(\)\}/g)?.length, 1);
   assert.match(
     source,
-    /className=\{fallbackSlot\(\)\}\s+numberOfLines=\{1\}\s+adjustsFontSizeToFit\s+minimumFontScale=\{0\.5\}\s+maxFontSizeMultiplier=\{AVATAR_FALLBACK_MAX_FONT_SCALE\}/
+    /className=\{fallbackSlot\(\)\}\s+style=\{AVATAR_FALLBACK_STYLE\}\s+numberOfLines=\{1\}\s+adjustsFontSizeToFit\s+minimumFontScale=\{0\.5\}\s+maxFontSizeMultiplier=\{AVATAR_FALLBACK_MAX_FONT_SCALE\}/
   );
-  assert.match(source, /fallback: 'max-w-full px-1 text-center /);
+  // Android fits the text to its view's width, padding included, so the inset is a margin.
+  assert.match(source, /fallback: 'max-w-full mx-1 text-center /);
+  // Android neither caps nor shrinks a set line height, so the size class's is dropped.
+  assert.match(source, /AVATAR_FALLBACK_STYLE: TextStyle = \{\s+lineHeight: undefined,/);
 });
 
 test('the +N count centres in the part of its circle that is not covered', async () => {

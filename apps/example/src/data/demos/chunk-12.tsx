@@ -37,6 +37,18 @@ function SwitchDemo() {
   );
 }
 
+function ThumbColourSwitchDemo() {
+  const [enabled, setEnabled] = useState(true);
+  return (
+    <Switch
+      accessibilityLabel="Thumb colour"
+      thumbClassName={enabled ? 'bg-primary-foreground' : undefined}
+      value={enabled}
+      onValueChange={setEnabled}
+    />
+  );
+}
+
 function HapticSwitchDemo() {
   const [wifi, setWifi] = useState(true);
   const [bluetooth, setBluetooth] = useState(false);
@@ -1853,6 +1865,7 @@ export const ENTRIES: ComponentEntry[] = [
           </View>
         ),
       },
+      { label: 'Thumb colour', render: () => <ThumbColourSwitchDemo /> },
       { label: 'Haptics', render: () => <HapticSwitchDemo /> },
       { label: 'Native', render: () => <NativeSwitchDemo /> },
     ],

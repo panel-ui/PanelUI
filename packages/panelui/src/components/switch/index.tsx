@@ -85,6 +85,12 @@ export interface SwitchProps
   extends VariantProps<typeof switchVariants>,
     Pick<PressableProps, 'accessibilityLabel' | 'accessibilityHint' | 'accessibilityLabelledBy'> {
   className?: string;
+  /**
+   * Extra classes for the thumb. Use it when the theme's `primary` is too light
+   * for the default white thumb to show on the active track, as in a dark theme
+   * with a white `primary`. Ignored in `native` mode.
+   */
+  thumbClassName?: string;
   value: boolean;
   onValueChange?: (value: boolean) => void;
   disabled?: boolean;
@@ -93,7 +99,7 @@ export interface SwitchProps
    * optional `@expo/ui` package; without it this prop does nothing.
    *
    * **Theme tokens do not apply** — the platform draws the control, so
-   * `className` and `size` are ignored.
+   * `className`, `thumbClassName` and `size` are ignored.
    */
   native?: boolean;
   /** Names the control to assistive technology; native mode also draws it. */
@@ -131,6 +137,7 @@ export const Switch = forwardRef<ViewRef, SwitchProps>(
   (
     {
       className,
+      thumbClassName,
       value,
       onValueChange,
       disabled,
@@ -203,7 +210,7 @@ export const Switch = forwardRef<ViewRef, SwitchProps>(
     const track = (
       <View className={slots.track({ className })}>
         <Animated.View style={activeTrackStyle} className={slots.activeTrack()} />
-        <Animated.View style={thumbStyle} className={slots.thumb()} />
+        <Animated.View style={thumbStyle} className={slots.thumb({ className: thumbClassName })} />
       </View>
     );
 

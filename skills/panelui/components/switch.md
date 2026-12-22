@@ -28,10 +28,11 @@ Extends `VariantProps<typeof switchVariants>, Pick<PressableProps, 'accessibilit
 | Prop | Type | Default | What it does |
 | --- | --- | --- | --- |
 | `className` | `string` | — | — |
+| `thumbClassName` | `string` | — | Extra classes for the thumb. Use it when the theme's `primary` is too light for the default white thumb to show on the active track, as in a dark theme with a white `primary`. Ignored in `native` mode. |
 | `value` | `boolean` | **required** | — |
 | `onValueChange` | `(value: boolean) => void` | — | — |
 | `disabled` | `boolean` | — | — |
-| `native` | `boolean` | — | Render the platform's own switch instead of this one. Requires the optional `@expo/ui` package; without it this prop does nothing. **Theme tokens do not apply** — the platform draws the control, so `className` and `size` are ignored. |
+| `native` | `boolean` | — | Render the platform's own switch instead of this one. Requires the optional `@expo/ui` package; without it this prop does nothing. **Theme tokens do not apply** — the platform draws the control, so `className`, `thumbClassName` and `size` are ignored. |
 | `label` | `string` | — | Names the control to assistive technology; native mode also draws it. |
 | `haptics` | `boolean` | — | Tick the haptic engine each time the switch is flipped — a toggle you feel click rather than one that merely slides. Needs the optional `expo-haptics`, and is silent without it. Ignored in `native` mode, where the platform control owns its own feedback. |
 | `interactive` | `boolean` | `true` | Set to `false` to draw only the track, with no press and no role of its own. Use it when a whole row is the switch: the row is the one `Pressable` with `accessibilityRole="switch"`, and a second switch inside it would be announced twice and take two Tab stops. |
@@ -56,7 +57,7 @@ Pass `haptics` to tick the platform's haptic engine each time the switch is flip
 
 Pass `native` to render the platform's own switch instead — SwiftUI on iOS, Jetpack Compose on Android. It needs the optional `@expo/ui` package and is a silent no-op without it.
 
-**Theme tokens do not apply in native mode**: the platform draws the control with its own colours and metrics, so `className` and most styling props are ignored. The native switch gains a `label` prop the styled one does not have.
+**Theme tokens do not apply in native mode**: the platform draws the control with its own colours and metrics, so `className`, `thumbClassName` and most styling props are ignored. The native switch gains a `label` prop the styled one does not have.
 
 See [Native rendering](/docs/native) for the full prop-by-prop breakdown.
 

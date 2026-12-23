@@ -9,6 +9,25 @@ fix that leaves the API alone.
 
 Releases before 0.40.0 predate this file and are recorded only in the commit history.
 
+## [1.11.0] — 2026-12-23
+
+### Added
+
+- **Switch `thumbClassName`.** The thumb is white and `className` reaches only the track, so in a
+  theme whose `primary` is close to white the thumb disappeared once the switch was on.
+  `thumbClassName` recolours it, and can follow the value:
+  `thumbClassName={enabled ? 'bg-primary-foreground' : undefined}`. The default is still white,
+  and `native` mode ignores it, because the platform draws that switch. Added in #339.
+
+### Fixed
+
+- **Avatar initials on Android at larger text sizes.** In a small avatar, initials could lose a
+  letter from a text scale of 1.3, and at 2.0 they shrank to a dot in every size but `xl`. They
+  now stay whole and readable at every text size. Reported in #337, fixed in #338.
+- **`Avatar.Group`'s `+N` was too small to read.** Since 1.10.1 the count in a small group had
+  about 10 points to fit in, so `+37` shrank to under half its size on iOS and could be cut off on
+  Android. It now has all of the space the face before it leaves uncovered.
+
 ## [1.10.1] — 2026-12-21
 
 ### Fixed

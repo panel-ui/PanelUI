@@ -2,7 +2,7 @@
   "slug": "switch",
   "intro": "An on/off toggle, animated on the UI thread.\n\nUse it for a setting that takes effect immediately. When the value is part of a form that gets submitted, use [Checkbox](/docs/components/checkbox) — a switch implies the change has already happened.",
   "usage": "<Switch value={enabled} onValueChange={setEnabled} />",
-  "notes": "Pass `haptics` to tick the platform's haptic engine each time the switch is flipped — the toggle clicks under the thumb rather than merely sliding. It needs the optional `expo-haptics` and is silent without it, and it is ignored in `native` mode, where the platform control owns its own feedback.\n\n### Native rendering\n\nPass `native` to render the platform's own switch instead — SwiftUI on iOS, Jetpack Compose on Android. It needs the optional `@expo/ui` package and is a silent no-op without it.\n\n**Theme tokens do not apply in native mode**: the platform draws the control with its own colours and metrics, so `className` and most styling props are ignored. The native switch gains a `label` prop the styled one does not have.\n\nSee [Native rendering](/docs/native) for the full prop-by-prop breakdown.",
+  "notes": "Pass `haptics` to tick the platform's haptic engine each time the switch is flipped — the toggle clicks under the thumb rather than merely sliding. It needs the optional `expo-haptics` and is silent without it, and it is ignored in `native` mode, where the platform control owns its own feedback.\n\n### Native rendering\n\nPass `native` to render the platform's own switch instead — SwiftUI on iOS, Jetpack Compose on Android. It needs the optional `@expo/ui` package and is a silent no-op without it.\n\n**Theme tokens do not apply in native mode**: the platform draws the control with its own colours and metrics, so `className`, `thumbClassName` and most styling props are ignored. The native switch gains a `label` prop the styled one does not have.\n\nSee [Native rendering](/docs/native) for the full prop-by-prop breakdown.",
   "examples": [
     {
       "title": "In a settings row",
@@ -16,6 +16,11 @@
       "title": "Haptic toggle",
       "description": "`haptics` fires a light tick each time the switch flips, so the toggle feels like it clicks into place. It needs the optional `expo-haptics`, and is silent without it.",
       "code": "<Switch haptics value={enabled} onValueChange={setEnabled} />"
+    },
+    {
+      "title": "Thumb colour",
+      "description": "The thumb is white. When the theme's `primary` is close to white, as it often is in a dark theme, a white thumb disappears on the active track. `thumbClassName` recolours it, and can follow the value.",
+      "code": "<Switch\n  thumbClassName={enabled ? 'bg-primary-foreground' : undefined}\n  value={enabled}\n  onValueChange={setEnabled}\n/>"
     },
     {
       "title": "Native",

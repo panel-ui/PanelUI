@@ -352,6 +352,8 @@ Thank you to everyone who has shipped something here. If you would like to join 
   <a href="https://github.com/zenithexe" title="@zenithexe"><img src="https://github.com/zenithexe.png?size=112" width="56" height="56" alt="@zenithexe" /></a>
   <a href="https://github.com/techzealot" title="@techzealot"><img src="https://github.com/techzealot.png?size=112" width="56" height="56" alt="@techzealot" /></a>
   <a href="https://github.com/vsolano9" title="@vsolano9"><img src="https://github.com/vsolano9.png?size=112" width="56" height="56" alt="@vsolano9" /></a>
+  <a href="https://github.com/1RB" title="@1RB"><img src="https://github.com/1RB.png?size=112" width="56" height="56" alt="@1RB" /></a>
+  <a href="https://github.com/sahildave" title="@sahildave"><img src="https://github.com/sahildave.png?size=112" width="56" height="56" alt="@sahildave" /></a>
 </p>
 
 ### Issue reporters
@@ -375,7 +377,6 @@ A clear bug report is how most fixes here start. Thank you to everyone who took 
   <a href="https://github.com/Pok09" title="@Pok09"><img src="https://github.com/Pok09.png?size=112" width="56" height="56" alt="@Pok09" /></a>
   <a href="https://github.com/Cyberistic" title="@Cyberistic"><img src="https://github.com/Cyberistic.png?size=112" width="56" height="56" alt="@Cyberistic" /></a>
   <a href="https://github.com/aymkopi" title="@aymkopi"><img src="https://github.com/aymkopi.png?size=112" width="56" height="56" alt="@aymkopi" /></a>
-  <a href="https://github.com/techzealot" title="@techzealot"><img src="https://github.com/techzealot.png?size=112" width="56" height="56" alt="@techzealot" /></a>
   <a href="https://github.com/kirianL" title="@kirianL"><img src="https://github.com/kirianL.png?size=112" width="56" height="56" alt="@kirianL" /></a>
   <a href="https://github.com/goodParasyte" title="@goodParasyte"><img src="https://github.com/goodParasyte.png?size=112" width="56" height="56" alt="@goodParasyte" /></a>
   <a href="https://github.com/pras-wjy" title="@pras-wjy"><img src="https://github.com/pras-wjy.png?size=112" width="56" height="56" alt="@pras-wjy" /></a>

@@ -49,6 +49,9 @@ const AVATAR_FALLBACK_STYLE: TextStyle = {
   includeFontPadding: false,
 };
 
+/** Points the fallback keeps clear of the circle on each side: its `mx-1`. */
+const AVATAR_FALLBACK_INSET = 4;
+
 const avatarVariants = tv({
   slots: {
     /*
@@ -312,8 +315,10 @@ const AvatarGroup = forwardRef<ViewRef, AvatarGroupProps>(
             className="border-2 border-background"
             // The face before it covers this much of its start edge, so the
             // count centres in the part that shows instead of losing its `+`
-            // underneath. The fallback then shrinks to fit what is left.
-            style={{ paddingStart: slide }}
+            // underneath. The fallback's own inset counts towards the covered
+            // part: added to it, a small `+37` is left with 10 points of the
+            // circle and shrinks to half its size.
+            style={{ paddingStart: Math.max(slide - AVATAR_FALLBACK_INSET, 0) }}
           />
         ),
       });

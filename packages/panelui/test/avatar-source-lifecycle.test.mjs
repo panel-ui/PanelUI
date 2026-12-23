@@ -67,5 +67,11 @@ test('the +N count centres in the part of its circle that is not covered', async
     new URL('../src/components/avatar/index.tsx', import.meta.url),
     'utf8'
   );
-  assert.match(source, /accessibilityLabel=\{`\$\{overflow\} more`\}[\s\S]{0,400}style=\{\{ paddingStart: slide \}\}/);
+  assert.match(
+    source,
+    /accessibilityLabel=\{`\$\{overflow\} more`\}[\s\S]{0,600}style=\{\{ paddingStart: Math\.max\(slide - AVATAR_FALLBACK_INSET, 0\) \}\}/
+  );
+  // The inset subtracted there is the margin the fallback has: `mx-1` is 4 points.
+  assert.match(source, /AVATAR_FALLBACK_INSET = 4;/);
+  assert.match(source, /fallback: 'max-w-full mx-1 /);
 });

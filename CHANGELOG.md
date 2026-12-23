@@ -9,6 +9,17 @@ fix that leaves the API alone.
 
 Releases before 0.40.0 predate this file and are recorded only in the commit history.
 
+## [1.11.1] — 2026-12-23
+
+### Fixed
+
+- **Switch's thumb disappeared when on in the dark theme.** The thumb was white in both states,
+  and the dark theme's `primary` is `#f5f5f5`, so the two had a contrast of 1.09 to 1. When the
+  switch is on, the thumb now takes `primary-foreground`, the colour made to read on `primary`.
+  In the default dark theme and both Supabase themes that is a dark thumb; the default light
+  theme and the Linear themes look the same as before. When off, it is still white. Pass
+  `thumbClassName="bg-white"` to keep it white in both states. Follows from #339.
+
 ## [1.11.0] — 2026-12-23
 
 ### Added

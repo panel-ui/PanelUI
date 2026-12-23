@@ -929,7 +929,7 @@
     "Animated on/off toggle.",
     "react native switch",
     {
-      "updatedIn": "1.11.0",
+      "updatedIn": "1.11.1",
       "category": "forms"
     }
   ],

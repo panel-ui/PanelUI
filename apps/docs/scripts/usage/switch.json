@@ -19,8 +19,8 @@
     },
     {
       "title": "Thumb colour",
-      "description": "The thumb is white. When the theme's `primary` is close to white, as it often is in a dark theme, a white thumb disappears on the active track. `thumbClassName` recolours it, and can follow the value.",
-      "code": "<Switch\n  thumbClassName={enabled ? 'bg-primary-foreground' : undefined}\n  value={enabled}\n  onValueChange={setEnabled}\n/>"
+      "description": "The thumb is white when the switch is off. When it is on, the thumb takes the theme's `primary-foreground`, so it stays visible on a light `primary`.\n\n`thumbClassName` replaces either colour, and can follow the value. Here the thumb is grey while the switch is off. To keep it white in both states, pass `bg-white`.",
+      "code": "<Switch\n  thumbClassName={enabled ? undefined : 'bg-muted-foreground'}\n  value={enabled}\n  onValueChange={setEnabled}\n/>"
     },
     {
       "title": "Native",

@@ -2239,6 +2239,7 @@
     "stability": "stable",
     "description": "Animated on/off toggle.",
     "registryDependencies": [
+      "cn",
       "field",
       "haptics",
       "native",

@@ -42,7 +42,7 @@ function ThumbColorSwitchDemo() {
   return (
     <Switch
       accessibilityLabel="Thumb colour"
-      thumbClassName={enabled ? 'bg-primary-foreground' : undefined}
+      thumbClassName={enabled ? undefined : 'bg-muted-foreground'}
       value={enabled}
       onValueChange={setEnabled}
     />

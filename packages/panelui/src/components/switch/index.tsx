@@ -9,6 +9,7 @@ import Animated, {
 import { tv, type VariantProps } from 'tailwind-variants';
 import { useDirectionSign } from '../../hooks/use-direction';
 import { NativeHost, getNativeUI } from '../../native';
+import { cn } from '../../utils/cn';
 import { selectionTick } from '../../utils/haptics';
 import { useFieldLabelledBy } from '../field';
 import type { ViewRef } from '../../primitives/refs';
@@ -85,7 +86,12 @@ export interface SwitchProps
   extends VariantProps<typeof switchVariants>,
     Pick<PressableProps, 'accessibilityLabel' | 'accessibilityHint' | 'accessibilityLabelledBy'> {
   className?: string;
-  /** Extra classes for the thumb. Ignored in `native` mode. */
+  /**
+   * Extra classes for the thumb. Ignored in `native` mode.
+   *
+   * The thumb is white when off and `primary-foreground` when on. A colour
+   * passed here replaces both.
+   */
   thumbClassName?: string;
   value: boolean;
   onValueChange?: (value: boolean) => void;
@@ -206,7 +212,14 @@ export const Switch = forwardRef<ViewRef, SwitchProps>(
     const track = (
       <View className={slots.track({ className })}>
         <Animated.View style={activeTrackStyle} className={slots.activeTrack()} />
-        <Animated.View style={thumbStyle} className={slots.thumb({ className: thumbClassName })} />
+        <Animated.View
+          style={thumbStyle}
+          // On, the thumb sits on `primary`, so it takes the colour made to
+          // read there. White would vanish in a theme whose primary is light.
+          className={slots.thumb({
+            className: cn(value && 'bg-primary-foreground', thumbClassName),
+          })}
+        />
       </View>
     );
 

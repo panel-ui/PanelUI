@@ -28,7 +28,7 @@ Extends `VariantProps<typeof switchVariants>, Pick<PressableProps, 'accessibilit
 | Prop | Type | Default | What it does |
 | --- | --- | --- | --- |
 | `className` | `string` | — | — |
-| `thumbClassName` | `string` | — | Extra classes for the thumb. Ignored in `native` mode. |
+| `thumbClassName` | `string` | — | Extra classes for the thumb. Ignored in `native` mode. The thumb is white when off and `primary-foreground` when on. A colour passed here replaces both. |
 | `value` | `boolean` | **required** | — |
 | `onValueChange` | `(value: boolean) => void` | — | — |
 | `disabled` | `boolean` | — | — |

@@ -35,6 +35,7 @@ import Animated, {
   useAnimatedScrollHandler,
   useAnimatedStyle,
   useComposedEventHandler,
+  useDerivedValue,
   useReducedMotion,
   useSharedValue,
   withSpring,
@@ -824,14 +825,21 @@ function BottomSheetContent({
     transform: [{ translateY: translateY.value }],
   }));
 
-  const backdropStyle = useAnimatedStyle(() => ({
-    opacity: interpolate(
+  /*
+   * The scrim's own progress is derived from `translateY`, so the backdrop
+   * follows the sheet while it moves. Handing it to Scrim also keeps the
+   * scrim from playing its own entering/exiting fade: a second FadeOut on
+   * unmount starts from full opacity and flashes the backdrop back after the
+   * sheet has already left.
+   */
+  const backdropProgress = useDerivedValue(() =>
+    interpolate(
       translateY.value,
       [0, screenHeight],
       [1, 0],
       Extrapolation.CLAMP
-    ),
-  }));
+    )
+  );
 
   /*
    * How far a detached sheet floats above the bottom of the screen.
@@ -970,10 +978,10 @@ function BottomSheetContent({
             the screen behind it by half. Left to its own fade the scrim stayed
             fully dark until the sheet had gone, which reads as a dimmed screen
             with nothing on it. */}
-        <Animated.View style={[StyleSheet.absoluteFill, backdropStyle]}>
-          {/* Scrim draws the backdrop and its own fade; the Pressable over it
-              is what closes the sheet, since the scrim takes no touches. */}
-          <Scrim blur={blur} />
+        <View style={StyleSheet.absoluteFill}>
+          {/* The scrim follows the same progress; the Pressable over it is what
+              closes the sheet, since the scrim takes no touches. */}
+          <Scrim blur={blur} progress={backdropProgress} />
           <Pressable
             // A backdrop that does not close is not a control: hidden from screen
             // readers rather than announced as one that does nothing.
@@ -985,7 +993,7 @@ function BottomSheetContent({
             className="flex-1"
             onPress={dismissible ? close : undefined}
           />
-        </Animated.View>
+        </View>
         <GestureDetector gesture={pan}>
           <Animated.View
             /*

@@ -40,5 +40,13 @@ test('no entering layout animation owns the travel', () => {
 
 test('the backdrop and the sheet read the same value', () => {
   assert.match(sheet, /transform: \[\{ translateY: translateY\.value \}\]/);
-  assert.match(sheet, /opacity: interpolate\(\s*translateY\.value/);
+  assert.match(sheet, /useDerivedValue\(\(\) =>\s*interpolate\(\s*translateY\.value/);
+  assert.match(sheet, /<Scrim[^>]*progress=\{backdropProgress\}/);
+});
+
+test('the scrim does not play its own fade under the sheet', () => {
+  // Passing progress makes Scrim follow the sheet's translateY instead of its
+  // own entering/exiting FadeIn/FadeOut. Without it, FadeOut replays from full
+  // opacity on unmount and flashes the dimmed backdrop after the sheet is gone.
+  assert.doesNotMatch(sheet, /backdropStyle/);
 });

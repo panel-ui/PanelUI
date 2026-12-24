@@ -23,6 +23,10 @@ const sheet = await readFile(
   new URL('../src/components/bottom-sheet/index.tsx', import.meta.url),
   'utf8'
 );
+const scrim = await readFile(
+  new URL('../src/primitives/scrim.tsx', import.meta.url),
+  'utf8'
+);
 
 test('the sheet starts off screen rather than at rest', () => {
   assert.match(sheet, /useSharedValue\(reducedMotion \? 0 : screenHeight\)/);
@@ -49,4 +53,14 @@ test('the scrim does not play its own fade under the sheet', () => {
   // own entering/exiting FadeIn/FadeOut. Without it, FadeOut replays from full
   // opacity on unmount and flashes the dimmed backdrop after the sheet is gone.
   assert.doesNotMatch(sheet, /backdropStyle/);
+  const progressScrim = scrim.slice(scrim.indexOf('function ProgressScrim('));
+  assert.doesNotMatch(progressScrim, /\bexiting=/);
+  // The blur branch also has to fade itself: expo-blur's web filter keeps its
+  // saturation when intensity reaches zero, so without opacity it changes the
+  // background colour abruptly on unmount.
+  const blurBranch = progressScrim.slice(
+    progressScrim.indexOf("if (mode === 'blur' && AnimatedBlurView)"),
+    progressScrim.indexOf('</Animated.View>\n    );')
+  );
+  assert.match(blurBranch, /<Animated\.View style=\{\[StyleSheet\.absoluteFill, fade, style\]\}/);
 });

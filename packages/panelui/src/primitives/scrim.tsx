@@ -338,7 +338,7 @@ function ProgressScrim({
 
   if (mode === 'blur' && AnimatedBlurView) {
     return (
-      <View style={[StyleSheet.absoluteFill, style]} {...props}>
+      <Animated.View style={[StyleSheet.absoluteFill, fade, style]} {...props}>
         <AnimatedBlurView
           tint={tint}
           animatedProps={blurProps}
@@ -349,7 +349,7 @@ function ProgressScrim({
           style={[StyleSheet.absoluteFill, fade]}
           className="bg-black/10"
         />
-      </View>
+      </Animated.View>
     );
   }
 

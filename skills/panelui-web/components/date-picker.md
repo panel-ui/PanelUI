@@ -143,7 +143,7 @@ The drum is a calendar group named by its month, and the day the keyboard is on 
 
 #### Language
 
-Month and weekday names come from `locale` through the browser's own date formatting, with Latin digits. `weekStartsOn` puts Sunday or Monday first. The panel's arrow and heading names are in English by default; pass `labels` to translate them.
+Month and weekday names come from `locale` through the browser's own date formatting, with Latin digits. `weekStartsOn` puts Sunday or Monday first. The weekday names over the panel's columns are two letters in English. In other languages they are the locale's one-letter names where those are all different, as in Arabic, and its short names otherwise, as in Turkish. The panel's arrow and heading names are in English by default; pass `labels` to translate them.
 
 ## Example
 

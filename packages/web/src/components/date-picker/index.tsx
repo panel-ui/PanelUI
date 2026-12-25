@@ -59,6 +59,7 @@ import {
   parseDate,
   sameDay,
   startOfWeek,
+  weekdayHeads,
   weeksOfMonth,
 } from './calendar';
 
@@ -1078,14 +1079,14 @@ function DatePickerPanel({ presets = [], labels, className, ...props }: DatePick
     content = (
       <div role="grid" aria-label={caption} onKeyDown={onDayKey}>
         <div role="row" className="mb-[2px] grid grid-cols-7 text-center text-[11px] font-medium text-muted-foreground">
-          {weeks[0]!.map((date, i) => (
+          {weekdayHeads(weeks[0]!, picker.locale).map((head, i) => (
             <span
               key={i}
               role="columnheader"
-              aria-label={formatDate(date, picker.locale, { weekday: 'long' })}
-              className="py-1"
+              aria-label={formatDate(weeks[0]![i]!, picker.locale, { weekday: 'long' })}
+              className="truncate py-1"
             >
-              {formatDate(date, picker.locale, { weekday: 'short' }).slice(0, 2)}
+              {head}
             </span>
           ))}
         </div>

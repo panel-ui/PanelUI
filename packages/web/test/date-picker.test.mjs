@@ -7,9 +7,8 @@ const source = readFileSync(new URL('../src/components/date-picker/calendar.ts',
 const compiled = ts.transpileModule(source, {
   compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
 });
-const { addDays, drumPosition, formatDate, formatRange, parseDate, startOfWeek, weeksOfMonth } = await import(
-  `data:text/javascript,${encodeURIComponent(compiled.outputText)}`
-);
+const { addDays, drumPosition, formatDate, formatRange, parseDate, startOfWeek, weekdayHeads, weeksOfMonth } =
+  await import(`data:text/javascript,${encodeURIComponent(compiled.outputText)}`);
 
 test('December 2026 has five complete Monday weeks', () => {
   const weeks = weeksOfMonth(new Date(2026, 11, 18));
@@ -68,4 +67,29 @@ test('typed dates read whole names as well as short ones', async () => {
   assert.equal(parseDate('18 sep', today)?.getMonth(), 8);
   assert.equal(parseDate('next friday', today)?.getDate(), 11);
   assert.equal(parseDate('next fri', today)?.getDate(), 11);
+});
+
+test('weekday heads are two letters in English and the names of the locale elsewhere', () => {
+  const [monday] = weeksOfMonth(new Date(2026, 11, 18));
+  const [sunday] = weeksOfMonth(new Date(2026, 11, 18), 0);
+  assert.deepEqual(weekdayHeads(monday), ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su']);
+  assert.deepEqual(weekdayHeads(sunday, 'en-US'), ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa']);
+  // Cut to two letters, Monday was "Pz", which is how Sunday is written.
+  assert.deepEqual(weekdayHeads(monday, 'tr-TR'), ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz']);
+  assert.deepEqual(weekdayHeads(monday, 'de-DE'), ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So']);
+});
+
+test('weekday heads tell the seven days apart', () => {
+  const [week] = weeksOfMonth(new Date(2026, 11, 18));
+  // Cut to two letters, Arabic was the same article seven times over and the others repeated a name.
+  for (const locale of ['ar', 'he', 'hu', 'id', 'pt-BR', 'vi'])
+    assert.equal(new Set(weekdayHeads(week, locale)).size, 7, locale);
+});
+
+test('the panel heads its columns with the weekday heads', () => {
+  const panel = readFileSync(new URL('../src/components/date-picker/index.tsx', import.meta.url), 'utf8')
+    .split('function DatePickerPanel(')[1]
+    .split('DatePickerPanel.displayName')[0];
+  assert.ok(panel.includes('weekdayHeads(weeks[0]!, picker.locale)'));
+  assert.ok(!panel.includes('.slice(0, 2)'));
 });

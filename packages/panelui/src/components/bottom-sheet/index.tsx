@@ -442,6 +442,12 @@ export interface BottomSheetContentProps extends ViewProps {
    * nearer of `half` and `full`.
    */
   size?: 'auto' | 'half' | 'full' | number | `${number}%`;
+  /**
+   * What screen readers call the backdrop, which closes the sheet. Default
+   * "Close sheet". When `dismissible` is off the backdrop is hidden from them
+   * instead. Ignored by the native sheet, whose backdrop is the platform's.
+   */
+  closeLabel?: string;
   children?: ReactNode;
 }
 
@@ -488,6 +494,7 @@ function BottomSheetContent({
   detached = false,
   blur = false,
   size = 'auto',
+  closeLabel = 'Close sheet',
   children,
   ...props
 }: BottomSheetContentProps) {
@@ -981,7 +988,7 @@ function BottomSheetContent({
             accessibilityElementsHidden={!dismissible}
             importantForAccessibility={dismissible ? 'auto' : 'no-hide-descendants'}
             accessibilityRole={dismissible ? 'button' : undefined}
-            accessibilityLabel={dismissible ? "Close sheet" : undefined}
+            accessibilityLabel={dismissible ? closeLabel : undefined}
             className="flex-1"
             onPress={dismissible ? close : undefined}
           />

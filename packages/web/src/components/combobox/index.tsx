@@ -252,6 +252,25 @@ export interface ComboboxProps<Mode extends ComboboxMode = 'single'>
   listClassName?: string;
   /** Accessible name for the field. */
   accessibilityLabel?: string;
+  /** What the clear button is called. Default `Clear`. */
+  clearLabel?: string;
+  /** What the button that opens the list is called while it is closed. Default `Show options`. */
+  expandLabel?: string;
+  /** What that button is called while the list is open. Default `Hide options`. */
+  collapseLabel?: string;
+  /** What the group of chips is called. Default `Selected options`. */
+  selectedLabel?: string;
+  /** What a chip's ✕ is called, given the option's label. Default `Remove <label>`. */
+  removeLabel?: (label: string) => string;
+  /** How to remove a focused chip, read after its name. */
+  removeHint?: string;
+  /** How many options are chosen and how to reach their chips, read after the field's name. */
+  selectedHint?: (count: number) => string;
+  /**
+   * The line offering to add the typed text, with `allowCustomValue`. This one is on
+   * screen as well as read out. Default `Press Enter to add “<query>”`.
+   */
+  addMessage?: (query: string) => string;
   /** The input's id, so a `<label htmlFor>` can name it. */
   id?: string;
   /** Form field name, so the value is sent with the form. */
@@ -412,6 +431,15 @@ function ComboboxRoot<Mode extends ComboboxMode = 'single'>(allProps: ComboboxPr
     offset = 8,
     listClassName,
     accessibilityLabel,
+    clearLabel = 'Clear',
+    expandLabel = 'Show options',
+    collapseLabel = 'Hide options',
+    selectedLabel = 'Selected options',
+    removeLabel = (label) => `Remove ${label}`,
+    removeHint = 'Press Backspace or Delete to remove',
+    selectedHint = (count) =>
+      `${count} selected. From the start of the input, press Left Arrow to focus the selected options`,
+    addMessage = (query) => `Press Enter to add “${query}”`,
     id,
     name,
     form,
@@ -713,7 +741,7 @@ function ComboboxRoot<Mode extends ComboboxMode = 'single'>(allProps: ComboboxPr
       <BaseCombobox.Empty>
         <div className={slots.empty()}>
           {allowCustomValue && query.trim() && !exactMatch
-            ? `Press Enter to add “${query.trim()}”`
+            ? addMessage(query.trim())
             : emptyMessage}
         </div>
       </BaseCombobox.Empty>
@@ -750,9 +778,7 @@ function ComboboxRoot<Mode extends ComboboxMode = 'single'>(allProps: ComboboxPr
       aria-label={accessibilityLabel}
       aria-expanded={open}
       aria-description={
-        multiple && values.length > 0
-          ? `${values.length} selected. From the start of the input, press Left Arrow to focus the selected options`
-          : undefined
+        multiple && values.length > 0 ? selectedHint(values.length) : undefined
       }
       disabled={disabled}
       autoComplete="off"
@@ -771,11 +797,11 @@ function ComboboxRoot<Mode extends ComboboxMode = 'single'>(allProps: ComboboxPr
     <BaseCombobox.InputGroup data-slot="combobox-field" className={slots.field()}>
       <div className={slots.content()}>
         {multiple ? (
-          <BaseCombobox.Chips className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5" aria-label={values.length ? 'Selected options' : undefined}>
+          <BaseCombobox.Chips className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5" aria-label={values.length ? selectedLabel : undefined}>
             {values.map((entry) => (
-              <BaseCombobox.Chip key={entry} aria-description="Press Backspace or Delete to remove" className={slots.chip()}>
+              <BaseCombobox.Chip key={entry} aria-description={removeHint} className={slots.chip()}>
                 {labelOf(entry)}
-                <BaseCombobox.ChipRemove aria-label={`Remove ${labelOf(entry)}`} className={slots.chipRemove()}>
+                <BaseCombobox.ChipRemove aria-label={removeLabel(labelOf(entry))} className={slots.chipRemove()}>
                   <XIcon />
                 </BaseCombobox.ChipRemove>
               </BaseCombobox.Chip>
@@ -795,7 +821,7 @@ function ComboboxRoot<Mode extends ComboboxMode = 'single'>(allProps: ComboboxPr
           // region is a reading-order trap, so it stays out of the tab order —
           // as the primitive's own clear does.
           tabIndex={-1}
-          aria-label="Clear"
+          aria-label={clearLabel}
           className={slots.action()}
           onMouseDown={(event) => event.preventDefault()}
           onClick={clear}
@@ -807,7 +833,7 @@ function ComboboxRoot<Mode extends ComboboxMode = 'single'>(allProps: ComboboxPr
       {presentation === 'inline' ? (
         <button
           type="button"
-          aria-label={open ? 'Hide options' : 'Show options'}
+          aria-label={open ? collapseLabel : expandLabel}
           aria-expanded={open}
           disabled={disabled}
           className={slots.action()}
@@ -826,7 +852,7 @@ function ComboboxRoot<Mode extends ComboboxMode = 'single'>(allProps: ComboboxPr
         </button>
       ) : (
         <BaseCombobox.Trigger
-          aria-label={open ? 'Hide options' : 'Show options'}
+          aria-label={open ? collapseLabel : expandLabel}
           disabled={disabled}
           className={slots.action()}
           onClick={() => inputRef.current?.focus()}

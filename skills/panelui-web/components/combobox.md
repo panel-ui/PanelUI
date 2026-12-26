@@ -88,6 +88,14 @@ Use a select when the options are few enough to recognise by scrolling, and a co
 | `offset` | `number` | `8` | Gap between the field and the floating list, in pixels. Default `8`. |
 | `listClassName` | `string` | — | Extra classes for the list surface. |
 | `accessibilityLabel` | `string` | — | Accessible name for the field. |
+| `clearLabel` | `string` | `'Clear'` | What the clear button is called. Default `Clear`. |
+| `expandLabel` | `string` | `'Show options'` | What the button that opens the list is called while it is closed. Default `Show options`. |
+| `collapseLabel` | `string` | `'Hide options'` | What that button is called while the list is open. Default `Hide options`. |
+| `selectedLabel` | `string` | `'Selected options'` | What the group of chips is called. Default `Selected options`. |
+| `removeLabel` | `(label: string) => string` | `(label) => `Remove ${label}`` | What a chip's ✕ is called, given the option's label. Default `Remove <label>`. |
+| `removeHint` | `string` | `'Press Backspace or Delete to remove'` | How to remove a focused chip, read after its name. |
+| `selectedHint` | `(count: number) => string` | — | How many options are chosen and how to reach their chips, read after the field's name. |
+| `addMessage` | `(query: string) => string` | `(query) => `Press Enter to add “${query}”`` | The line offering to add the typed text, with `allowCustomValue`. This one is on screen as well as read out. Default `Press Enter to add “<query>”`. |
 | `id` | `string` | — | The input's id, so a `<label htmlFor>` can name it. |
 | `name` | `string` | — | Form field name, so the value is sent with the form. |
 | `form` | `string` | — | The form the field belongs to. |
@@ -129,6 +137,33 @@ An overlay list is as wide as the field by default. `contentWidth="content"` siz
 #### Keyboard
 
 The field is a combobox: typing filters, the arrow keys move through the options, Enter chooses the highlighted one, and Escape closes the list. Enter also takes the typed text when `allowCustomValue` is on and nothing matches it.
+
+#### Other languages
+
+Every word the field adds has a prop, so nothing is left in English on a page in another language. The defaults are English.
+
+| Prop | Default |
+| --- | --- |
+| `placeholder` | `Search` |
+| `emptyMessage` | `No matches` |
+| `loadingMessage` | `Searching` |
+| `clearLabel` | `Clear` |
+| `expandLabel`, `collapseLabel` | `Show options`, `Hide options` |
+| `selectedLabel` | `Selected options` |
+| `removeLabel(label)` | `Remove <label>` |
+| `removeHint` | `Press Backspace or Delete to remove` |
+| `selectedHint(count)` | `<count> selected. From the start of the input, press Left Arrow to focus the selected options` |
+| `addMessage(query)` | `Press Enter to add “<query>”` |
+
+```tsx
+<Combobox
+  mode="multiple"
+  clearable
+  clearLabel="Temizle"
+  selectedLabel="Seçilenler"
+  removeLabel={(label) => `${label} seçimini kaldır`}
+/>
+```
 
 #### Forms
 

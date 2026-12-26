@@ -74,9 +74,9 @@ test('every chart pan that starts on contact waits for a held press', async () =
       );
     }
   }
-  // Thirteen charts read values this way today. A count that falls means a
+  // Fourteen charts read values this way today. A count that falls means a
   // chain stopped matching, not that the charts stopped scrubbing.
-  assert.ok(checked >= 13, `expected at least 13 chart pans, found ${checked}`);
+  assert.ok(checked >= 14, `expected at least 14 chart pans, found ${checked}`);
 });
 
 test('the hold is a prop with a default on every chart that scrubs', async () => {

@@ -63,6 +63,7 @@ For data whose axes have no natural order, use a [Bar Chart](/docs/web/charts/ba
 | `domain` | `readonly [number, number]` | — | The values at the centre and at the outer ring. Defaults to zero and just above the largest value. |
 | `animationDuration` | `number` | `620` | Milliseconds for the shapes to grow. |
 | `compact` | `boolean` | `false` | Drop the room for axis labels, for a chart without them. |
+| `onActiveIndexChange` | `(index: number, datum: RadarChartDatum \| null) => void` | — | The axis being read, with its row, and `-1` with `null` when there is none. Fires when the axis changes, not on every move. For a readout outside the chart. |
 | `label` | `string` | — | Names the chart for screen readers. |
 | `labelForDatum` | `(datum: RadarChartDatum, index: number) => string` | — | Writes one axis for screen readers, for values with a unit. |
 
@@ -140,6 +141,8 @@ A row without a number for a series is left out of that series' outline, and the
 #### Reading an axis
 
 With `RadarChart.Tooltip`, hovering inside the rings reads the nearest axis. A click or a tap holds the reading until you press that axis again or press outside the rings. A touch drag does not read axes, so the page can still scroll.
+
+`onActiveIndexChange` reports the same axis, from the pointer or the keys, whether or not `RadarChart.Tooltip` is there. It fires when the axis changes, not on every move.
 
 #### Keyboard
 

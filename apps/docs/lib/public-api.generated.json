@@ -1,9 +1,9 @@
 {
   "version": 1,
   "counts": {
-    "exports": 1536,
+    "exports": 1537,
     "values": 384,
-    "types": 1152,
+    "types": 1153,
     "modules": 172,
     "components": 144,
     "hooks": 13
@@ -4322,6 +4322,10 @@
           },
           {
             "name": "RadarChartSeriesProps",
+            "kind": "type"
+          },
+          {
+            "name": "RadarChartTooltipProps",
             "kind": "type"
           },
           {

@@ -458,6 +458,7 @@ export {
   type RadarChartGridProps,
   type RadarChartAxisProps,
   type RadarChartSeriesProps,
+  type RadarChartTooltipProps,
   type RadarChartLegendProps,
   type RadarChartDatum,
   type RadarChartStatus,

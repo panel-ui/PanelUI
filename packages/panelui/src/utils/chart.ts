@@ -825,6 +825,21 @@ export function polarPoint(
 }
 
 /**
+ * The spoke nearest a point measured from the centre, or `-1` with fewer than
+ * three of them.
+ *
+ * However far out the point is, so pressing an axis's label reads that axis.
+ * Nearest by angle rather than by distance to the spoke's end, because the end
+ * is only drawn for one of the values on it.
+ */
+export function nearestSpoke(dx: number, dy: number, count: number): number {
+  'worklet';
+  if (count < 3) return -1;
+  const turn = Math.atan2(dx, -dy) / (Math.PI * 2);
+  return ((Math.round(turn * count) % count) + count) % count;
+}
+
+/**
  * A closed polygon through evenly spaced spokes.
  *
  * `values` are already scaled to 0…1 — the fraction of the full radius each

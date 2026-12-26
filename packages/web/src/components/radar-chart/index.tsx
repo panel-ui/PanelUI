@@ -208,6 +208,11 @@ export interface RadarChartProps extends Omit<ComponentProps<'div'>, 'ref'> {
   animationDuration?: number;
   /** Drop the room for axis labels, for a chart without them. */
   compact?: boolean;
+  /**
+   * The axis being read, with its row, and `-1` with `null` when there is none. Fires when
+   * the axis changes, not on every move. For a readout outside the chart.
+   */
+  onActiveIndexChange?: (index: number, datum: RadarChartDatum | null) => void;
   /** Names the chart for screen readers. */
   label?: string;
   /** Writes one axis for screen readers, for values with a unit. */
@@ -224,6 +229,7 @@ const RadarChartRoot = forwardRef<RadarChartHandle, RadarChartProps & RenderProp
     domain,
     animationDuration = 620,
     compact = false,
+    onActiveIndexChange,
     label,
     labelForDatum,
     className,
@@ -358,6 +364,14 @@ const RadarChartRoot = forwardRef<RadarChartHandle, RadarChartProps & RenderProp
   useEffect(() => {
     if (loading || count < 3 || active >= count) release();
   }, [loading, active, count, release]);
+
+  // Only a change of axis is news: new data under a held reading would loop a caller that keeps the row.
+  const reported = useRef(-1);
+  useEffect(() => {
+    if (reported.current === activeIndex) return;
+    reported.current = activeIndex;
+    onActiveIndexChange?.(activeIndex, data[activeIndex] ?? null);
+  }, [activeIndex, data, onActiveIndexChange]);
 
   const axisUnder = (clientX: number, clientY: number) => {
     const rect = plotRef.current?.getBoundingClientRect();

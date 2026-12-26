@@ -17,6 +17,7 @@ import { RadarChart } from 'panelui-native';
   <RadarChart.Axis />                         {/* the names round it */}
   <RadarChart.Series dataKey="you" />         {/* one profile */}
   <RadarChart.Series dataKey="team" fillOpacity={0} />
+  <RadarChart.Tooltip />                      {/* press and hold to read an axis */}
   <RadarChart.Legend />
 </RadarChart>
 ```
@@ -27,6 +28,7 @@ import { RadarChart } from 'panelui-native';
 - `RadarChart.Grid` — The scale, as rings. Polygonal by default; `circular` draws them as circles.
 - `RadarChart.Axis` — The axis names, placed around the outside and anchored by which side of the circle they are on.
 - `RadarChart.Series` — One profile. Filled by default; drop `fillOpacity` to `0` on the second and subsequent ones.
+- `RadarChart.Tooltip` — The press and hold that reads an axis: its spoke lit, a dot where each series crosses it, and the values in a readout. Without this part the chart does not read touches.
 - `RadarChart.Legend` — The series, named and coloured, in the bottom-left corner of the plot — which on a radar is empty by construction.
 
 ### Props
@@ -46,6 +48,7 @@ Extends `Omit<ViewProps, 'children'>`.
 | `domain` | `[number, number]` | — | Fix the scale instead of deriving it from the data. A radar almost always wants this: the shape only means something against a known maximum, and a scale that moves with the data makes two charts incomparable. |
 | `animationDuration` | `number` | `620` | Milliseconds for the reveal on mount. |
 | `compact` | `boolean` | `false` | Drop the room reserved for axis labels, for a radar with none. |
+| `onActiveIndexChange` | `(index: number, datum: RadarChartDatum \| null) => void` | — | The axis being read as it changes, with its row, and `-1` with `null` when the reading ends. For a readout outside the chart. Needs `RadarChart.Tooltip`, which is the part that reads the touch. |
 | `children` | `ReactNode` | — | — |
 | `accessibilityLabelForDatum` | `ChartAccessibilityProps<RadarChartDatum>['accessibilityLabelForDatum']` | — | Accessible data labels and optional activation for each axis row. |
 | `onAccessibilityDatumPress` | `ChartAccessibilityProps<RadarChartDatum>['onAccessibilityDatumPress']` | — | — |
@@ -79,6 +82,14 @@ Extends `Omit<ViewProps, 'children'>`.
 | `strokeWidth` | `number` | `2` | — |
 | `fillOpacity` | `number` | `0.18` | Opacity of the fill. Two filled polygons over each other make a third colour that means nothing, so drop it towards `0` — or to `0` — on the second and subsequent series. |
 | `showDots` | `boolean` | `false` | A dot at each vertex. Worth it on a radar with few axes. |
+
+#### `RadarChartTooltipProps`
+
+| Prop | Type | Default | What it does |
+| --- | --- | --- | --- |
+| `formatValue` | `(value: number, key: string) => string` | — | Format one series' value. Defaults to a compact number. |
+| `className` | `string` | — | — |
+| `activateAfterLongPress` | `number` | `180` | How long a press has to be held before the readout takes the touch, in milliseconds. Until then the touch belongs to whatever else wants it: a quick tap still reaches a button floating over the chart, and a swipe still scrolls the screen the chart sits in. Set `0` to read on contact, only for a chart with nothing over it and no scroll view around it. |
 
 #### `RadarChartHeaderProps`
 
@@ -121,6 +132,14 @@ Three axes is the minimum — two spokes are a line, not a shape — and past ab
 The shape travels rather than jumping. Each vertex is tweened from where it was to where it is going over 420ms, and a switch made part way through another one carries on from the outline actually on screen rather than snapping back to start again.
 
 Fixing `domain` matters most here. With a derived scale the rings move at the same moment the shape does, and a profile that got better looks identical to one that got worse.
+
+### Reading an axis
+
+`RadarChart.Tooltip` reads the axis nearest the finger, by angle, so pressing an axis's label reads that axis too. The readout sits on the other side of the centre, where the finger does not cover it.
+
+The press has to be held for 180 ms first. Until then a tap reaches a button drawn over the chart, and a swipe scrolls the screen. Pass `activateAfterLongPress` to change the wait, or `0` to read on contact.
+
+`onActiveIndexChange` fires when the axis changes, not on every move, and with `-1` and `null` when the finger lifts.
 
 ### The reveal
 

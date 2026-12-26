@@ -40,6 +40,7 @@ import {
   type ReactNode,
 } from 'react';
 import { StyleSheet, View, type LayoutChangeEvent, type ViewProps } from 'react-native';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Svg, {
   Circle,
   G,
@@ -50,6 +51,7 @@ import Svg, {
 } from 'react-native-svg';
 import Animated, {
   Easing,
+  runOnJS,
   useAnimatedProps,
   useDerivedValue,
   useReducedMotion,
@@ -62,6 +64,8 @@ import { Text } from '../../primitives/text';
 import { ChartAccessibilityData, type ChartAccessibilityProps } from '../../primitives/chart-accessibility';
 import { cn } from '../../utils/cn';
 import {
+  compactNumber,
+  nearestSpoke,
   polarPoint,
   radarPath,
   useSeriesColor,
@@ -100,6 +104,19 @@ const MORPH_DURATION = 420;
  */
 const DEFAULT_SIZE = 180;
 
+/** The readout's width, and how far from the centre it sits, as a share of the radius. */
+const TOOLTIP_WIDTH = 120;
+const TOOLTIP_AT = 0.5;
+
+/**
+ * How long the readout waits before claiming the touch, in milliseconds.
+ *
+ * Long enough that a tap reaches a button drawn over the chart and a swipe
+ * scrolls the screen, short enough that a deliberate press does not feel
+ * ignored.
+ */
+const DEFAULT_HOLD = 180;
+
 export type RadarChartStatus = 'loading' | 'ready';
 
 /** One row is one axis: its label, and one value per series. */
@@ -122,6 +139,11 @@ interface RadarChartContextValue {
   /** …and the innermost, which is usually but not always zero. */
   domainMin: SharedValue<number>;
   reveal: SharedValue<number>;
+  /** The values at the centre and at the outermost ring, before any tween. */
+  extent: [number, number];
+  /** The axis being read, or `-1`. */
+  activeIndex: number;
+  setActiveIndex: (index: number) => void;
   series: [string, string][];
   registerSeries: (key: string, color: string) => void;
   unregisterSeries: (key: string) => void;
@@ -212,6 +234,12 @@ export interface RadarChartProps extends Omit<ViewProps, 'children'> {
   animationDuration?: number;
   /** Drop the room reserved for axis labels, for a radar with none. */
   compact?: boolean;
+  /**
+   * The axis being read as it changes, with its row, and `-1` with `null` when
+   * the reading ends. For a readout outside the chart. Needs `RadarChart.Tooltip`,
+   * which is the part that reads the touch.
+   */
+  onActiveIndexChange?: (index: number, datum: RadarChartDatum | null) => void;
   children?: ReactNode;
   /** Accessible data labels and optional activation for each axis row. */
   accessibilityLabelForDatum?: ChartAccessibilityProps<RadarChartDatum>['accessibilityLabelForDatum'];
@@ -235,6 +263,7 @@ const RadarChartRoot = forwardRef<RadarChartHandle, RadarChartProps>(
       domain,
       animationDuration = REVEAL_DURATION,
       compact = false,
+      onActiveIndexChange,
       accessible,
       accessibilityLabel,
       accessibilityHint,
@@ -247,6 +276,7 @@ const RadarChartRoot = forwardRef<RadarChartHandle, RadarChartProps>(
   ) {
     const [size, setSize] = useState({ width: 0, height: 0 });
     const [series, setSeries] = useState<[string, string][]>([]);
+    const [reading, setReading] = useState(-1);
 
     const reveal = useSharedValue(0);
     const domainMin = useSharedValue(0);
@@ -303,6 +333,20 @@ const RadarChartRoot = forwardRef<RadarChartHandle, RadarChartProps>(
     }, [data, domain, seriesKeys]);
 
     const loading = status === 'loading';
+
+    // A row that has gone, or a chart back to loading, has nothing to read.
+    const activeIndex = !loading && data.length >= 3 && reading < data.length ? reading : -1;
+    useEffect(() => {
+      if (reading !== activeIndex) setReading(activeIndex);
+    }, [reading, activeIndex]);
+
+    // Reported once per change of axis. New data under a held finger is not one.
+    const reported = useRef(-1);
+    useEffect(() => {
+      if (reported.current === activeIndex) return;
+      reported.current = activeIndex;
+      onActiveIndexChange?.(activeIndex, data[activeIndex] ?? null);
+    }, [activeIndex, data, onActiveIndexChange]);
 
     useEffect(() => {
       if (loading) return;
@@ -368,6 +412,9 @@ const RadarChartRoot = forwardRef<RadarChartHandle, RadarChartProps>(
         domainMin,
         domainMax,
         reveal,
+        extent,
+        activeIndex,
+        setActiveIndex: setReading,
         series,
         registerSeries,
         unregisterSeries,
@@ -384,6 +431,8 @@ const RadarChartRoot = forwardRef<RadarChartHandle, RadarChartProps>(
         domainMin,
         domainMax,
         reveal,
+        extent,
+        activeIndex,
         series,
         registerSeries,
         unregisterSeries,
@@ -820,6 +869,162 @@ function RadarDot({
 }
 
 /* ------------------------------------------------------------------ *
+ * Tooltip — the gesture that reads an axis, and what it read.
+ * ------------------------------------------------------------------ */
+
+export interface RadarChartTooltipProps {
+  /** Format one series' value. Defaults to a compact number. */
+  formatValue?: (value: number, key: string) => string;
+  className?: string;
+  /**
+   * How long a press has to be held before the readout takes the touch, in
+   * milliseconds.
+   *
+   * Until then the touch belongs to whatever else wants it: a quick tap still
+   * reaches a button floating over the chart, and a swipe still scrolls the
+   * screen the chart sits in. Set `0` to read on contact, only for a chart with
+   * nothing over it and no scroll view around it.
+   */
+  activateAfterLongPress?: number;
+}
+
+/**
+ * The reading for the axis nearest the finger: its spoke lit, a dot where each
+ * series crosses it, and the values in a readout.
+ *
+ * The whole plot is the hit area, labels included, and the nearest axis is
+ * found by angle, so a finger never has to land on a line one point wide.
+ *
+ * The readout sits on the far side of the centre from the axis it names. The
+ * finger is on the near side, and would cover it there.
+ */
+function RadarChartTooltip({
+  formatValue,
+  className,
+  activateAfterLongPress = DEFAULT_HOLD,
+}: RadarChartTooltipProps) {
+  const {
+    data,
+    axisKey,
+    cx,
+    cy,
+    radius,
+    width,
+    height,
+    status,
+    extent,
+    series,
+    activeIndex,
+    setActiveIndex,
+  } = useChart('RadarChart.Tooltip');
+  const line = useToken('--color-muted-foreground', '#737373');
+  const ground = useToken('--color-background', '#ffffff');
+  const reading = useSharedValue(-1);
+  const [tall, setTall] = useState(0);
+  const count = data.length;
+
+  /*
+   * Declared inside the memo, next to its callers: a worklet may only call
+   * another worklet, and the rule is enforced by crashing rather than warning.
+   */
+  const pan = useMemo(() => {
+    const resolve = (x: number, y: number) => {
+      'worklet';
+      const next = nearestSpoke(x - cx, y - cy, count);
+      if (next === reading.value) return;
+      reading.value = next;
+      runOnJS(setActiveIndex)(next);
+    };
+
+    return Gesture.Pan()
+      // With a hold, only the timer may start the readout: a distance of 0 would
+      // activate on the first move event and take the touch from a Pressable above.
+      .minDistance(activateAfterLongPress > 0 ? 10_000 : 0)
+      .activateAfterLongPress(activateAfterLongPress)
+      .onStart((event) => {
+        'worklet';
+        resolve(event.x, event.y);
+      })
+      .onUpdate((event) => {
+        'worklet';
+        resolve(event.x, event.y);
+      })
+      .onFinalize(() => {
+        'worklet';
+        // Fires whether or not the readout ever took the touch.
+        if (reading.value === -1) return;
+        reading.value = -1;
+        runOnJS(setActiveIndex)(-1);
+      });
+  }, [cx, cy, count, reading, setActiveIndex, activateAfterLongPress]);
+
+  if (status === 'loading' || count < 3) return null;
+
+  const row = data[activeIndex];
+  const turn = activeIndex / count;
+  const rim = polarPoint(cx, cy, radius, turn);
+  const far = polarPoint(cx, cy, radius * TOOLTIP_AT, turn + 0.5);
+  const span = Math.max(extent[1] - extent[0], 1e-6);
+  const read = row
+    ? series.flatMap(([key, color]) => {
+        const value = row[key];
+        if (typeof value !== 'number' || Number.isNaN(value)) return [];
+        return [{ key, color, value, at: polarPoint(cx, cy, (radius * (value - extent[0])) / span, turn) }];
+      })
+    : [];
+
+  return (
+    <GestureDetector gesture={pan}>
+      {/* The drawing is not mirrored in a right-to-left layout, so neither is this. */}
+      <View style={[StyleSheet.absoluteFill, { direction: 'ltr' }]}>
+        {row ? (
+          <>
+            <Svg
+              width="100%"
+              height="100%"
+              style={[StyleSheet.absoluteFill, { pointerEvents: 'none' }]}
+            >
+              <Line x1={cx} y1={cy} x2={rim.x} y2={rim.y} stroke={line} strokeWidth={1} />
+              {read.map(({ key, color, at }) => (
+                <Circle key={key} cx={at.x} cy={at.y} r={4} fill={color} stroke={ground} strokeWidth={1.5} />
+              ))}
+            </Svg>
+            <View
+              onLayout={(event) => setTall(event.nativeEvent.layout.height)}
+              style={{
+                position: 'absolute',
+                pointerEvents: 'none',
+                width: TOOLTIP_WIDTH,
+                left: Math.max(0, Math.min(width - TOOLTIP_WIDTH, far.x - TOOLTIP_WIDTH / 2)),
+                top: Math.max(0, Math.min(height - tall, far.y - tall / 2)),
+              }}
+              className={cn(
+                'rounded-xl border border-border bg-popover px-2.5 py-1.5 shadow-lg',
+                className
+              )}
+            >
+              <Text size="xs" muted numberOfLines={1}>
+                {String(row[axisKey] ?? '')}
+              </Text>
+              {read.map(({ key, color, value }) => (
+                <View key={key} className="flex-row items-center gap-1.5">
+                  <View
+                    style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: color }}
+                  />
+                  <Text size="xs" weight="medium">
+                    {formatValue ? formatValue(value, key) : compactNumber(value)}
+                  </Text>
+                </View>
+              ))}
+            </View>
+          </>
+        ) : null}
+      </View>
+    </GestureDetector>
+  );
+}
+
+/* ------------------------------------------------------------------ *
  * Header and legend.
  * ------------------------------------------------------------------ */
 
@@ -924,6 +1129,7 @@ RadarChartRoot.displayName = 'RadarChart';
 RadarChartGrid.displayName = 'RadarChart.Grid';
 RadarChartAxis.displayName = 'RadarChart.Axis';
 RadarChartSeries.displayName = 'RadarChart.Series';
+RadarChartTooltip.displayName = 'RadarChart.Tooltip';
 RadarChartHeader.displayName = 'RadarChart.Header';
 RadarChartLegend.displayName = 'RadarChart.Legend';
 
@@ -932,6 +1138,7 @@ RadarChartLegend.displayName = 'RadarChart.Legend';
 (RadarChartGrid as { layer?: Layer }).layer = 'svg';
 (RadarChartAxis as { layer?: Layer }).layer = 'svg';
 (RadarChartSeries as { layer?: Layer }).layer = 'svg';
+(RadarChartTooltip as { layer?: Layer }).layer = 'overlay';
 (RadarChartHeader as { layer?: Layer }).layer = 'header';
 (RadarChartLegend as { layer?: Layer }).layer = 'overlay';
 
@@ -940,5 +1147,6 @@ export const RadarChart = Object.assign(RadarChartRoot, {
   Grid: RadarChartGrid,
   Axis: RadarChartAxis,
   Series: RadarChartSeries,
+  Tooltip: RadarChartTooltip,
   Legend: RadarChartLegend,
 });

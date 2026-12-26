@@ -432,6 +432,7 @@ export const WEB_DEMOS: Record<string, ComponentType> = {
   'radar-chart/domain': dynamic(() => import('./radar-chart/domain')),
   'radar-chart/overview': dynamic(() => import('./radar-chart/overview')),
   'radar-chart/profiles': dynamic(() => import('./radar-chart/profiles')),
+  'radar-chart/reading': dynamic(() => import('./radar-chart/reading')),
   'radar-chart/thumb': dynamic(() => import('./radar-chart/thumb')),
   'radio-group/cards': dynamic(() => import('./radio-group/cards')),
   'radio-group/cards-dither': dynamic(() => import('./radio-group/cards-dither')),

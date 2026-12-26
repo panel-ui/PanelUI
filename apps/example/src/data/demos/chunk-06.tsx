@@ -434,6 +434,51 @@ function RadarComparisonVersion() {
   );
 }
 
+function RadarReadingVersion() {
+  const [reading, setReading] = useState<RadarChartDatum | null>(null);
+  const you = Number(reading?.you ?? 0);
+  const team = Number(reading?.team ?? 0);
+
+  return (
+    <ChartScreen>
+      <Frame className="w-full">
+        <Frame.Header>
+          <Frame.Title>You vs the team</Frame.Title>
+          <Frame.Action>Press and hold</Frame.Action>
+        </Frame.Header>
+        <Frame.Panel>
+          <View className="px-4 pb-4 pt-2">
+            {/* The chart reports the axis it is reading, so the header says the
+                same thing as the readout without working it out again. */}
+            <RadarChart
+              data={RADAR_PROFILE}
+              domain={[0, 100]}
+              onActiveIndexChange={(_, datum) => setReading(datum)}
+            >
+              <RadarChart.Header
+                title={reading ? String(reading.axis) : 'All axes'}
+                value={reading ? `${you} of 100` : 'Hold to read'}
+                caption={
+                  reading
+                    ? you >= team
+                      ? `${you - team} ahead of the team`
+                      : `${team - you} behind the team`
+                    : 'Slide round to compare'
+                }
+              />
+              <RadarChart.Grid />
+              <RadarChart.Axis />
+              <RadarChart.Series dataKey="you" colorIndex={1} />
+              <RadarChart.Series dataKey="team" colorIndex={2} fillOpacity={0} />
+              <RadarChart.Tooltip />
+            </RadarChart>
+          </View>
+        </Frame.Panel>
+      </Frame>
+    </ChartScreen>
+  );
+}
+
 function RadarOutlineVersion() {
   return (
     <ChartScreen>
@@ -1561,6 +1606,13 @@ export const ENTRIES: ComponentEntry[] = [
         fullPage: true,
         description: 'Tabs under the chart change what it draws, and the outline travels.',
         render: () => <RadarSwitchVersion />,
+      },
+      {
+        label: 'Reading an axis',
+        id: 'reading',
+        fullPage: true,
+        description: 'Press and hold to read the nearest axis, with the reading repeated in the header.',
+        render: () => <RadarReadingVersion />,
       },
     ],
   },

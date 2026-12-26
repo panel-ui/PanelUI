@@ -339,10 +339,17 @@ function ProgressScrim({
   if (mode === 'blur' && AnimatedBlurView) {
     return (
       <View style={[StyleSheet.absoluteFill, style]} {...props}>
+        {/* On the web the blur is a CSS filter that also saturates, and it goes
+            on saturating at an intensity of zero, so it has to fade as well as
+            soften. The fade goes on the blur itself: opacity on a view around
+            it cuts it off from the page it samples, and the frost disappears
+            on the first frame instead of easing out. Native blurs reach
+            nothing at zero and lose their material under any opacity, so they
+            are left to the intensity alone. */}
         <AnimatedBlurView
           tint={tint}
           animatedProps={blurProps}
-          style={StyleSheet.absoluteFill}
+          style={[StyleSheet.absoluteFill, Platform.OS === 'web' ? fade : null]}
         />
         <Animated.View
           pointerEvents="none"

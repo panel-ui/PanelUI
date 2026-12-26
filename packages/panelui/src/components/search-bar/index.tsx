@@ -712,7 +712,11 @@ const SearchBarRoot = forwardRef<TextInputRef, SearchBarProps>(
            * on deliberately; a focus that has landed nowhere is one of this
            * search's own buttons taking it, which is what the recovery is for.
            */
-          const holder = TextInput.State.currentlyFocusedInput();
+          // react-native-web's TextInput.State has no currentlyFocusedInput.
+          const holder =
+            typeof TextInput.State.currentlyFocusedInput === 'function'
+              ? TextInput.State.currentlyFocusedInput()
+              : null;
           const elsewhere = holder != null && holder !== inputRef.current;
           if (!ending.current && keyboardUp.current && !elsewhere) {
             inputRef.current?.focus();

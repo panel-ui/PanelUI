@@ -99,6 +99,7 @@ import {
 import {
   AccessibilityInfo,
   findNodeHandle,
+  Platform,
   Pressable,
   View,
   type LayoutChangeEvent,
@@ -964,7 +965,8 @@ function QuestionnaireBody({
   // Move the reader onto the question that just arrived, so a screen reader
   // reads the new question rather than leaving focus where the button was.
   useEffect(() => {
-    if (!navigated.current) return;
+    // The web has no node handles, and asking for one there throws.
+    if (!navigated.current || Platform.OS === 'web') return;
     const node = paneRef.current;
     if (!node) return;
     const tag = findNodeHandle(node);

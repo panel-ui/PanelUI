@@ -668,7 +668,10 @@ function SelectRoot({
     focusTimer.current = setTimeout(() => {
       focusTimer.current = null;
       const node = triggerRef.current;
-      if (node) AccessibilityInfo.sendAccessibilityEvent(node, 'focus');
+      // react-native-web has no sendAccessibilityEvent, so this is native-only.
+      if (node && typeof AccessibilityInfo.sendAccessibilityEvent === 'function') {
+        AccessibilityInfo.sendAccessibilityEvent(node, 'focus');
+      }
     }, FOCUS_RETURN_DELAY);
   }, [chevron, onOpenChange]);
 

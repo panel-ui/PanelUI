@@ -60,6 +60,7 @@ import {
 import {
   AccessibilityInfo,
   findNodeHandle,
+  Platform,
   Pressable,
   TextInput,
   View,
@@ -1477,7 +1478,8 @@ function AIInputSheetBody({
   // Move the reader onto the screen that just arrived, rather than leaving
   // focus on the row that is no longer there.
   useEffect(() => {
-    if (!navigated.current) return;
+    // The web has no node handles, and asking for one there throws.
+    if (!navigated.current || Platform.OS === 'web') return;
     const node = paneRef.current;
     if (!node) return;
     const tag = findNodeHandle(node);

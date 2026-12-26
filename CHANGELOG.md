@@ -9,6 +9,32 @@ fix that leaves the API alone.
 
 Releases before 0.40.0 predate this file and are recorded only in the commit history.
 
+## [1.12.0] — 2026-12-26
+
+### Added
+
+- **RadarChart reports the axis being read.** `onActiveIndexChange` on `RadarChart` is called with
+  the index and the row of the axis under the finger, and with `-1` and `null` when reading ends,
+  so a header or a list outside the chart can follow it. Add the new `RadarChart.Tooltip` to read
+  the chart by touch: hold for a moment, then slide round to move from axis to axis. A quick swipe
+  still scrolls the page, and `activateAfterLongPress` sets how long the hold is. Requested in
+  #346.
+- **BottomSheet `closeLabel`.** The backdrop behind a sheet is a button that a screen reader calls
+  "Close sheet", in English in every app. `closeLabel` on `BottomSheet.Content` translates it, as it
+  already does on `Dialog.Content`. The default is unchanged. Reported in #344, added in #349.
+
+### Fixed
+
+- **The dim behind a BottomSheet flashed on closing.** The backdrop ran a fade of its own when the
+  sheet was removed, starting again from full strength after the sheet had already left. It now
+  follows the sheet's position all the way out, whether the sheet is dragged, tapped away or closed
+  from code. On the web, a blurred backdrop also fades with it rather than disappearing at once, in
+  the image viewer too. Reported in #347, fixed in #341.
+- **Select, SearchBar, Questionnaire and AIInput threw on the web.** Each used a focus function that
+  only exists on iOS and Android, so with React Native Web, closing a Select or leaving a SearchBar
+  raised an error, and moving to the next question of a Questionnaire crashed it. They now leave
+  those calls out on the web. Reported in #350, fixed in #351.
+
 ## [1.11.1] — 2026-12-23
 
 ### Fixed

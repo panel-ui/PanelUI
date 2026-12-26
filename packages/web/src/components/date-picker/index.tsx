@@ -59,6 +59,7 @@ import {
   parseDate,
   sameDay,
   startOfWeek,
+  weekdayHeads,
   weeksOfMonth,
 } from './calendar';
 
@@ -450,10 +451,9 @@ function DatePickerSphere({ className, ...props }: DatePickerSphereProps) {
   useEffect(() => setActive(selected), [selected.getTime()]);
   const middle = addDays(week, 3);
   const month = new Date(middle.getFullYear(), middle.getMonth(), 1);
-  const weekdays = Array.from({ length: 7 }, (_, col) =>
-    formatDate(addDays(startOfWeek(new Date(2026, 11, 7), picker.weekStartsOn), col), picker.locale, {
-      weekday: 'short',
-    }).slice(0, 2),
+  const weekdays = weekdayHeads(
+    Array.from({ length: 7 }, (_, col) => addDays(week, col)),
+    picker.locale,
   );
   const rows = Array.from({ length: 4 }, (_, i) => i - 1);
   const range = picker.mode === 'range' ? rangeOf(picker.value) : null;
@@ -550,6 +550,8 @@ function DatePickerSphere({ className, ...props }: DatePickerSphereProps) {
             textAnchor="middle"
             className="fill-muted-foreground text-[10.5px] font-semibold"
             opacity={addDays(week, col).getDay() % 6 === 0 ? 0.7 : 1}
+            // The columns are 27 apart, so a long name is drawn narrower rather than over the next one.
+            {...(label.length > 4 ? { textLength: 24, lengthAdjust: 'spacingAndGlyphs' as const } : {})}
           >
             {label}
           </text>
@@ -1078,14 +1080,14 @@ function DatePickerPanel({ presets = [], labels, className, ...props }: DatePick
     content = (
       <div role="grid" aria-label={caption} onKeyDown={onDayKey}>
         <div role="row" className="mb-[2px] grid grid-cols-7 text-center text-[11px] font-medium text-muted-foreground">
-          {weeks[0]!.map((date, i) => (
+          {weekdayHeads(weeks[0]!, picker.locale).map((head, i) => (
             <span
               key={i}
               role="columnheader"
-              aria-label={formatDate(date, picker.locale, { weekday: 'long' })}
-              className="py-1"
+              aria-label={formatDate(weeks[0]![i]!, picker.locale, { weekday: 'long' })}
+              className="truncate py-1"
             >
-              {formatDate(date, picker.locale, { weekday: 'short' }).slice(0, 2)}
+              {head}
             </span>
           ))}
         </div>
@@ -1267,6 +1269,8 @@ function DatePickerStrip({ className, ...props }: DatePickerStripProps) {
   const picker = usePicker('DatePicker.Strip');
   const selected = selectedOf(picker.value) ?? picker.today;
   const first = startOfWeek(selected, picker.weekStartsOn);
+  const days = Array.from({ length: 7 }, (_, i) => addDays(first, i));
+  const heads = weekdayHeads(days, picker.locale);
   const [near, setNear] = useState(4);
   return (
     <div
@@ -1275,8 +1279,7 @@ function DatePickerStrip({ className, ...props }: DatePickerStripProps) {
       onPointerLeave={() => setNear(4)}
       {...props}
     >
-      {Array.from({ length: 7 }, (_, i) => {
-        const date = addDays(first, i);
+      {days.map((date, i) => {
         const distance = Math.abs(i - near);
         const size = distance === 0 ? 50 : distance === 1 ? 44 : distance === 2 ? 40 : distance === 3 ? 36 : 34;
         const state = mark(date, picker);
@@ -1295,9 +1298,7 @@ function DatePickerStrip({ className, ...props }: DatePickerStripProps) {
             className={`flex shrink-0 flex-col items-center justify-center gap-px outline-none transition-[width,height,background-color] duration-150 focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40 motion-reduce:transition-none ${state.chosen ? (picker.mode === 'range' ? 'bg-info text-primary-foreground' : 'bg-primary text-primary-foreground') : state.between ? 'bg-info/16 text-info' : date.getDay() === 0 || date.getDay() === 6 ? 'text-muted-foreground' : ''} ${state.today && !state.chosen ? 'ring-[1.5px] ring-info' : ''}`}
             style={style}
           >
-            <span className="text-[10px] font-medium opacity-70">
-              {formatDate(date, picker.locale, { weekday: 'short' }).slice(0, 2)}
-            </span>
+            <span className="max-w-full truncate text-[10px] font-medium opacity-70">{heads[i]}</span>
             <span className="text-[13px] font-semibold">{date.getDate()}</span>
           </button>
         );

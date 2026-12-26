@@ -50,6 +50,20 @@ export function formatDate(
   return locale.startsWith('en') ? text.replace(/\bSept\b/, 'Sep') : text;
 }
 
+/**
+ * The short names of seven days in a row, for the columns of a month or the days of a week.
+ *
+ * English names are cut to two letters. In another language a cut name can be wrong: Turkish "Pzt", Monday, cut to
+ * "Pz" reads as Sunday, and the Arabic names all cut to the same article. Those use the locale's narrow names where
+ * they tell the seven days apart, and its short names where they do not.
+ */
+export function weekdayHeads(week: Date[], locale = 'en-GB'): string[] {
+  const names = (weekday: 'short' | 'narrow') => week.map((date) => formatDate(date, locale, { weekday }));
+  if (locale.startsWith('en')) return names('short').map((name) => name.slice(0, 2));
+  const narrow = names('narrow');
+  return new Set(narrow).size === week.length ? narrow : names('short');
+}
+
 export function formatRange(from: Date, to: Date | undefined, locale = 'en-GB'): string {
   if (!to) return formatDate(from, locale);
   const nights = Math.round(

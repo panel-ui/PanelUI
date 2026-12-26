@@ -7,13 +7,62 @@ By participating you agree to abide by the [Code of Conduct](CODE_OF_CONDUCT.md)
 
 ## Before you start
 
-- **Bug fix?** Go ahead — open a [bug report](https://github.com/panel-ui/PanelUI/issues/new?template=bug_report.yml)
+- **Bug fix?** Go ahead: open a [bug report](https://github.com/panel-ui/PanelUI/issues/new?template=bug_report.yml)
   and send the fix.
 - **New component, or a change to an existing API?** Open an issue or a
   [discussion](https://github.com/panel-ui/PanelUI/discussions) first. PanelUI aims at one
   coherent visual language across the full component catalogue, and the design conversation is much cheaper
   before the code than after it.
 - **Documentation or a typo?** Straight to a pull request.
+- **A question?** Ask it in [Discussions](https://github.com/panel-ui/PanelUI/discussions).
+
+### What every report and pull request needs
+
+A maintainer reads each one, so it has to say enough to act on:
+
+1. **The problem.** What goes wrong, or what cannot be done, and for whom. One problem each.
+2. **That it is in PanelUI.** The cause is in this repository, not in an app that uses it, its theme
+   or another package. Try the component on its own in a new project before you report it.
+3. **Where it is.** The component, and the file and line if you looked. It should still be there on
+   the current `main`, not only in the version you have installed.
+4. **How to see it.** A reproduction that you have run yourself, or for a pull request, what you ran
+   and on which platforms.
+5. **Whether AI was used.** See below.
+
+The issue forms and the pull request template ask for all five.
+
+### Using AI
+
+You can use AI to find a problem, write code or translate a report. Say so when you do:
+
+- In an issue, answer the question *Was AI used?*
+- In a pull request, tick *AI was used* and name the tool and what it did.
+
+Either one adds the **`AI-used`** label. The label tells the reviewer where to look harder. It does
+not lower a contribution's priority, and a maintainer reviews it personally, as with any other.
+
+What we ask of you is the same as for code you typed:
+
+- **Read all of it before you send it**, and remove what does not belong.
+- **Run it.** Do not report a bug you have not seen happen, or tick a test you did not do.
+- **Be able to answer questions about it** in your own words during review.
+
+If you find out later that something was written with AI, edit the description and the label follows.
+Leaving it out on purpose is a reason to close a contribution. Using AI is not.
+
+### What gets closed
+
+These may be closed without a full review:
+
+- Required answers left empty, or filled with text that says nothing.
+- A bug that does not happen on the current version, or that comes from another package.
+- Code quoted as PanelUI's that is not in the repository.
+- Several issues or pull requests sent at once with the same generated text.
+- Changes with no problem behind them: reformatting, reworded comments, renamed variables.
+- Advertising, or requests to add a link, a badge or a listing for another project.
+
+If yours was closed for missing information, add it and say so in a comment, and it will be reopened.
+Advertising and repeated spam are not reopened.
 
 ## Getting set up
 
@@ -43,7 +92,9 @@ the package that will be published; a normal workspace typecheck does not requir
 ### Where things live
 
 ```
-packages/panelui   the library — pure TypeScript, no native code (npm: panelui-native)
+packages/panelui   the app library: pure TypeScript, no native code (npm: panelui-native)
+packages/web       the web library (npm: panelui-web)
+packages/cli       copies a component's source into a project (npm: panelui-cli)
 apps/example       Expo Router showcase, one live demo per component
 apps/docs          documentation site and landing page (panelui.dev)
 ```
@@ -95,13 +146,16 @@ run rather than surrendering the internal boundary.
 **A component change is not complete until its documentation page is updated in the same commit.**
 
 The MDX pages are generated. Do not edit `apps/docs/content/docs/**` by hand — the next
-regeneration will overwrite it. Edit these two files instead:
+regeneration will overwrite it. Edit these files in `apps/docs/scripts` instead:
 
-- `apps/docs/scripts/meta.json` — the component's name, summary, search keyword, and options:
-  `group`, `addedIn` (the version it first ships in), `updatedIn` (the version its API last
-  changed in), and `alpha` / `beta`.
-- `apps/docs/scripts/usage.json` — intro, usage snippet, anatomy, parts, examples and notes. See
-  [`apps/docs/scripts/README.md`](apps/docs/scripts/README.md) for what each key becomes.
+| For | Name, summary and options | Usage, parts, examples and notes |
+| --- | --- | --- |
+| `panelui-native` | `meta.json` | `usage/<slug>.json` |
+| `panelui-web` | `web-meta.json` | `web-usage/<slug>.json` |
+
+[`apps/docs/scripts/README.md`](apps/docs/scripts/README.md) says what each key becomes. For a new
+component, set `addedIn` to the next version. Leave `updatedIn` alone: it is set when the release is
+cut.
 
 Then run:
 
@@ -130,7 +184,7 @@ library source and never hand-written. Two consequences:
 3. New icons → `packages/panelui/src/icons/index.tsx`
 4. New tokens → `packages/panelui/theme.css` **and** `apps/docs/app/global.css`, kept in sync
 5. A demo entry in `apps/example/src/data/components.tsx`
-6. `apps/docs/scripts/meta.json` and `usage.json`, then `npm run docs:generate --workspace=docs`
+6. `apps/docs/scripts/meta.json` and `usage/<slug>.json`, then `npm run docs:generate --workspace=docs`
 7. The component lists and counts in `README.md`, `packages/panelui/README.md` and
    `apps/docs/content/docs/index.mdx`
 
@@ -159,8 +213,15 @@ npm test            # must pass; focused `.only` tests are rejected
 npm run build       # must pass
 ```
 
-CI runs both on every pull request. Fill in the pull request template — the checklist is short and
-it is what the review is against.
+CI runs these on every pull request, along with the accessibility, docs, template and package-size
+checks. On your first pull request a maintainer has to start the run, so it can wait a while before
+anything shows.
+
+Fill in the pull request template: it is what the review is against. Link the issue with `Refs #123`
+rather than `Closes #123`. An issue is closed once the fix is on npm, not when it is merged.
+
+A maintainer may push a fix to your branch rather than ask for another round. Leave *Allow edits by
+maintainers* on for that.
 
 Do **not** bump the version in `packages/panelui/package.json` in a pull request; releases are cut
 separately.

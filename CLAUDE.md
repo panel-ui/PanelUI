@@ -604,6 +604,16 @@ CI catches drift, types and tests. It does not catch these, so they are the revi
 - **Docs prose**, against the guide rules above, and the props table, anatomy and variants against
   what the diff actually changed.
 
+### AI-used contributions
+
+AI help is allowed and has to be declared. The issue forms and the pull request template ask, and
+`label-ai-used.yml` turns a yes into the `AI-used` label. The label only informs the review: never
+close a contribution for having it, and check its claims against the source as you would any other.
+
+The workflow finds the answer by the templates' wording, so change the two together.
+`test/contribution-templates.test.mjs` runs its script against the real templates. It runs on
+`pull_request_target`, so it must never check out or run anything from the pull request.
+
 ### Credit everyone who opens an issue or a pull request
 
 The README ends with two rows of avatars. Every person who works on the repository goes in one of them:
@@ -690,7 +700,7 @@ counts as that go-ahead for the release they just approved, and for that one onl
 
 ### What builds when
 
-Five workflows, and nothing else runs on its own. This is the whole picture:
+Six workflows, and nothing else runs on its own. This is the whole picture:
 
 | Event | What runs | What it produces |
 | --- | --- | --- |
@@ -703,6 +713,7 @@ Five workflows, and nothing else runs on its own. This is the whole picture:
 | Release published, tag `web-v*` | `publish-web.yml` | `panelui-web` on npm. |
 | Release published, tag `web-v*` | `deploy-docs.yml` | panelui.dev, because the web docs and the registry at `/r/web` are served from it. |
 | **Deploy docs** run by hand | `deploy-docs.yml` | panelui.dev, from the current `main`. |
+| Issue or pull request opened or edited | `label-ai-used.yml` | The `AI-used` label, when the author says AI helped. |
 
 Every workflow on `release: published` sees **every** release and filters by tag prefix itself, so
 a `cli-v*` release does not redeploy a docs site it did not change, and does not reach the

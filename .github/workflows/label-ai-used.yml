@@ -1,0 +1,63 @@
+# Adds the `AI-used` label to an issue or a pull request whose author says AI
+# helped with it.
+#
+# The label is information for the reviewer. Nothing is closed, blocked or
+# reviewed differently because of it, and it is never taken off here, so a
+# label added or removed by hand stays that way until the author edits.
+#
+# ## Why `pull_request_target`
+#
+# A pull request from a fork gets a read-only token under `pull_request`, which
+# cannot add a label. `pull_request_target` runs with this repository's token,
+# so this job must never run anything the pull request brings: it checks out no
+# code, installs nothing, and reads the description from the event file as data.
+# Keep it that way.
+name: Label AI-used
+
+on:
+  issues:
+    types: [opened, edited]
+  pull_request_target:
+    types: [opened, edited]
+
+permissions:
+  issues: write
+  pull-requests: write
+
+jobs:
+  label:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Read the author's answer
+        shell: node {0}
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          const { readFileSync } = require('node:fs');
+
+          const LABEL = 'AI-used';
+          const event = JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH, 'utf8'));
+          const item = event.pull_request ?? event.issue;
+          // The templates explain themselves in comments, which are not the author's answer.
+          const body = (item.body ?? '').replace(/\r\n/g, '\n').replace(/<!--[\s\S]*?-->/g, '');
+
+          const declared =
+            // The box in the pull request template.
+            /^\s*[-*] \[x\] AI was used\b/im.test(body) ||
+            // The answer in an issue form, which GitHub writes under the question.
+            /^### Was AI used\b[^\n]*\n+Yes\b/im.test(body) ||
+            // The line some tools sign a description with.
+            /^🤖 Generated with /mu.test(body);
+
+          (async () => {
+            if (!declared) return console.log('No AI use declared.');
+            if (item.labels.some(({ name }) => name === LABEL)) return console.log('Already labelled.');
+            const { GITHUB_API_URL, GITHUB_REPOSITORY, GITHUB_TOKEN } = process.env;
+            const response = await fetch(`${GITHUB_API_URL}/repos/${GITHUB_REPOSITORY}/issues/${item.number}/labels`, {
+              method: 'POST',
+              headers: { authorization: `Bearer ${GITHUB_TOKEN}`, accept: 'application/vnd.github+json' },
+              body: JSON.stringify({ labels: [LABEL] }),
+            });
+            if (!response.ok) throw new Error(`${response.status} ${await response.text()}`);
+            console.log(`Labelled #${item.number}.`);
+          })();

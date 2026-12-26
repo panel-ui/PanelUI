@@ -37,6 +37,18 @@ body:
     validations:
       required: true
 
+  - type: dropdown
+    id: core
+    attributes:
+      label: Does this need a change to PanelUI's own code?
+      description: Something you can already build from the existing components may only need an example in the docs.
+      options:
+        - Yes, it cannot be done with what PanelUI has today
+        - It can be done today, but it takes a workaround
+        - I am not sure
+    validations:
+      required: true
+
   - type: textarea
     id: problem
     attributes:
@@ -85,6 +97,20 @@ body:
         Useful even when the implementation would be nothing alike.
     validations:
       required: false
+
+  - type: dropdown
+    id: ai
+    attributes:
+      label: Was AI used for this request?
+      description: |
+        Using AI is fine and does not count against you. A yes adds the `AI-used` label, so we know
+        to check the details against the code. Please read what it wrote before you send it.
+      options:
+        - 'No'
+        - 'Yes, to write or translate it. The idea is mine'
+        - 'Yes, AI came up with the idea or wrote most of this, and I have checked it'
+    validations:
+      required: true
 
   - type: checkboxes
     id: checks

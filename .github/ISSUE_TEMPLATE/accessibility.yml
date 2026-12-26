@@ -61,3 +61,17 @@ body:
       placeholder: panelui-native 1.5.0
     validations:
       required: false
+
+  - type: dropdown
+    id: ai
+    attributes:
+      label: Was AI used for this report? (optional)
+      description: |
+        Using AI is fine, for example to put this into English. A yes adds the `AI-used` label, so
+        we know to check the details against the code.
+      options:
+        - 'No'
+        - 'Yes, to write or translate it. I found the problem myself'
+        - 'Yes, AI found the problem or wrote most of this, and I have checked it'
+    validations:
+      required: false

@@ -36,6 +36,20 @@ body:
     validations:
       required: true
 
+  - type: dropdown
+    id: core
+    attributes:
+      label: Is the problem in PanelUI's own code?
+      description: |
+        Rather than in your app, your theme or another package. To find out, try the component on its
+        own in a new project, or its example on [panelui.dev](https://panelui.dev/docs).
+      options:
+        - Yes, it happens with the component on its own
+        - I think so, but I have only seen it in my app
+        - I am not sure
+    validations:
+      required: true
+
   - type: input
     id: component
     attributes:
@@ -59,6 +73,15 @@ body:
         </BottomSheet>
     validations:
       required: true
+
+  - type: input
+    id: source
+    attributes:
+      label: Where in the source
+      description: The file and line, if you found it. Leave it empty if you did not look.
+      placeholder: packages/panelui/src/components/bottom-sheet/index.tsx:412
+    validations:
+      required: false
 
   - type: input
     id: version
@@ -119,6 +142,20 @@ body:
     validations:
       required: false
 
+  - type: dropdown
+    id: ai
+    attributes:
+      label: Was AI used for this report?
+      description: |
+        Using AI is fine and does not count against you. A yes adds the `AI-used` label, so we know
+        to check the details against the code. Please read what it wrote before you send it.
+      options:
+        - 'No'
+        - 'Yes, to write or translate it. I found the problem myself'
+        - 'Yes, AI found the problem or wrote most of this, and I have checked it'
+    validations:
+      required: true
+
   - type: checkboxes
     id: checks
     attributes:
@@ -127,6 +164,8 @@ body:
         - label: I searched the existing issues and this is not a duplicate.
           required: true
         - label: I am on the latest version of the package this is about.
+          required: true
+        - label: I ran the reproduction above myself, and it shows the problem.
           required: true
         - label: I restarted the Metro dev server after changing `metro.config.js` or `global.css`.
           required: false

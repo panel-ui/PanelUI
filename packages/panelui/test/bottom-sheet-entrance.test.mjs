@@ -23,6 +23,10 @@ const sheet = await readFile(
   new URL('../src/components/bottom-sheet/index.tsx', import.meta.url),
   'utf8'
 );
+const scrim = await readFile(
+  new URL('../src/primitives/scrim.tsx', import.meta.url),
+  'utf8'
+);
 
 test('the sheet starts off screen rather than at rest', () => {
   assert.match(sheet, /useSharedValue\(reducedMotion \? 0 : screenHeight\)/);
@@ -40,5 +44,24 @@ test('no entering layout animation owns the travel', () => {
 
 test('the backdrop and the sheet read the same value', () => {
   assert.match(sheet, /transform: \[\{ translateY: translateY\.value \}\]/);
-  assert.match(sheet, /opacity: interpolate\(\s*translateY\.value/);
+  assert.match(sheet, /useDerivedValue\(\(\) =>\s*interpolate\(\s*translateY\.value/);
+  assert.match(sheet, /<Scrim[^>]*progress=\{backdropProgress\}/);
+});
+
+test('the scrim does not play its own fade under the sheet', () => {
+  // Passing progress makes Scrim follow the sheet's translateY instead of its
+  // own entering/exiting FadeIn/FadeOut. Without it, FadeOut replays from full
+  // opacity on unmount and flashes the dimmed backdrop after the sheet is gone.
+  assert.doesNotMatch(sheet, /backdropStyle/);
+  const progressScrim = scrim.slice(scrim.indexOf('function ProgressScrim('));
+  assert.doesNotMatch(progressScrim, /\bexiting=/);
+  // On the web the filter keeps its saturation at zero intensity, so the blur
+  // fades itself. It never fades through a parent: opacity on a view around a
+  // blur cuts it off from the page behind, and would dim the layer over it twice.
+  const blurBranch = progressScrim.slice(
+    progressScrim.indexOf("if (mode === 'blur' && AnimatedBlurView)"),
+    progressScrim.indexOf('return (\n    <Animated.View')
+  );
+  assert.match(blurBranch, /return \(\s*<View style=\{\[StyleSheet\.absoluteFill, style\]\}/);
+  assert.match(blurBranch, /<AnimatedBlurView[^>]*Platform\.OS === 'web' \? fade : null/);
 });

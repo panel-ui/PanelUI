@@ -103,7 +103,7 @@
     "Draggable sheet anchored to the bottom of the screen.",
     "react native bottom sheet",
     {
-      "updatedIn": "1.12.0",
+      "updatedIn": "1.5.0",
       "category": "overlays"
     }
   ],

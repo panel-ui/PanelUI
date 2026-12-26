@@ -2,62 +2,81 @@
 # helped with it.
 #
 # The label is information for the reviewer. Nothing is closed, blocked or
-# reviewed differently because of it, and it is never taken off here, so a
-# label added or removed by hand stays that way until the author edits.
+# reviewed differently because of it. It follows the description, and is never
+# taken off here: to remove one, correct the description first.
 #
-# ## Why `pull_request_target`
+# ## Why it runs on a timer
 #
-# A pull request from a fork gets a read-only token under `pull_request`, which
-# cannot add a label. `pull_request_target` runs with this repository's token,
-# so this job must never run anything the pull request brings: it checks out no
-# code, installs nothing, and reads the description from the event file as data.
-# Keep it that way.
+# A pull request from a fork gets a read-only token, which cannot add a label.
+# The event made for this, `pull_request_target`, is blocked by GitHub in public
+# repositories unless a policy allows it, because it is easy to run a stranger's
+# code with it by mistake. So this reads what changed in the last day through
+# the API instead: every half hour, and at once when an issue is opened or
+# edited. It runs from `main`, checks out no code and installs nothing, and a
+# description is only ever searched as text. Keep it that way.
 name: Label AI-used
 
 on:
   issues:
     types: [opened, edited]
-  pull_request_target:
-    types: [opened, edited]
+  schedule:
+    - cron: '17,47 * * * *'
+  # To label a pull request without waiting for the timer.
+  workflow_dispatch:
 
 permissions:
   issues: write
   pull-requests: write
 
+# Two runs at once would only read the same list twice.
+concurrency:
+  group: label-ai-used
+
 jobs:
   label:
     runs-on: ubuntu-latest
     steps:
-      - name: Read the author's answer
+      - name: Label what declares AI
         shell: node {0}
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
-          const { readFileSync } = require('node:fs');
-
           const LABEL = 'AI-used';
-          const event = JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH, 'utf8'));
-          const item = event.pull_request ?? event.issue;
-          // The templates explain themselves in comments, which are not the author's answer.
-          const body = (item.body ?? '').replace(/\r\n/g, '\n').replace(/<!--[\s\S]*?-->/g, '');
+          const DAY = 24 * 60 * 60 * 1000;
+          const { GITHUB_API_URL, GITHUB_REPOSITORY, GITHUB_TOKEN } = process.env;
 
-          const declared =
-            // The box in the pull request template.
-            /^\s*[-*] \[x\] AI was used\b/im.test(body) ||
-            // The answer in an issue form, which GitHub writes under the question.
-            /^### Was AI used\b[^\n]*\n+Yes\b/im.test(body) ||
-            // The line some tools sign a description with.
-            /^🤖 Generated with /mu.test(body);
+          async function api(path, options) {
+            const response = await fetch(`${GITHUB_API_URL}/repos/${GITHUB_REPOSITORY}/${path}`, {
+              ...options,
+              headers: { authorization: `Bearer ${GITHUB_TOKEN}`, accept: 'application/vnd.github+json' },
+            });
+            if (!response.ok) throw new Error(`${path}: ${response.status} ${await response.text()}`);
+            return response.json();
+          }
+
+          function declaresAI(description) {
+            // The templates explain themselves in comments, which are not the author's answer.
+            const body = (description ?? '').replace(/\r\n/g, '\n').replace(/<!--[\s\S]*?-->/g, '');
+            return (
+              // The box in the pull request template.
+              /^\s*[-*] \[x\] AI was used\b/im.test(body) ||
+              // The answer in an issue form, which GitHub writes under the question.
+              /^### Was AI used\b[^\n]*\n+Yes\b/im.test(body) ||
+              // The line some tools sign a description with.
+              /^🤖 Generated with /mu.test(body)
+            );
+          }
 
           (async () => {
-            if (!declared) return console.log('No AI use declared.');
-            if (item.labels.some(({ name }) => name === LABEL)) return console.log('Already labelled.');
-            const { GITHUB_API_URL, GITHUB_REPOSITORY, GITHUB_TOKEN } = process.env;
-            const response = await fetch(`${GITHUB_API_URL}/repos/${GITHUB_REPOSITORY}/issues/${item.number}/labels`, {
-              method: 'POST',
-              headers: { authorization: `Bearer ${GITHUB_TOKEN}`, accept: 'application/vnd.github+json' },
-              body: JSON.stringify({ labels: [LABEL] }),
-            });
-            if (!response.ok) throw new Error(`${response.status} ${await response.text()}`);
-            console.log(`Labelled #${item.number}.`);
+            const since = new Date(Date.now() - DAY).toISOString();
+            // GitHub lists pull requests as issues here, so this is both.
+            const items = await api(`issues?state=all&sort=updated&direction=desc&per_page=100&since=${since}`);
+            const missing = items.filter(
+              ({ body, labels }) => declaresAI(body) && !labels.some(({ name }) => name === LABEL),
+            );
+            for (const { number } of missing) {
+              await api(`issues/${number}/labels`, { method: 'POST', body: JSON.stringify({ labels: [LABEL] }) });
+              console.log(`Labelled #${number}.`);
+            }
+            console.log(`Read ${items.length}, labelled ${missing.length}.`);
           })();

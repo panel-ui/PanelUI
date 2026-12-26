@@ -38,7 +38,7 @@ You can use AI to find a problem, write code or translate a report. Say so when 
 - In an issue, answer the question *Was AI used?*
 - In a pull request, tick *AI was used* and name the tool and what it did.
 
-Either one adds the **`AI-used`** label. The label tells the reviewer where to look harder. It does
+Either one adds the **`AI-used`** label, within the hour for a pull request. The label tells the reviewer where to look harder. It does
 not lower a contribution's priority, and a maintainer reviews it personally, as with any other.
 
 What we ask of you is the same as for code you typed:

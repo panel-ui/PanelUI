@@ -28,13 +28,17 @@ async function script() {
     .join('\n');
 }
 
-/** Runs the script on an event as a runner would, and returns the labels it asked for. */
-async function labelsFor(kind, body, labels = []) {
+/** Runs the script as a runner would, with one issue on GitHub's list, and returns the labels it asked for. */
+async function labelsFor(body, labels = []) {
   const requests = [];
   const server = createServer((request, response) => {
     let text = '';
     request.on('data', (chunk) => (text += chunk));
     request.on('end', () => {
+      if (request.method === 'GET') {
+        assert.match(request.url, /^\/repos\/panel-ui\/PanelUI\/issues\?.*since=\d{4}-\d{2}-\d{2}T/);
+        return response.end(JSON.stringify([{ number: 7, body, labels }]));
+      }
       requests.push({ url: request.url, method: request.method, ...JSON.parse(text) });
       response.end('[]');
     });
@@ -42,16 +46,13 @@ async function labelsFor(kind, body, labels = []) {
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   const folder = await mkdtemp(path.join(tmpdir(), 'label-ai-used-'));
   try {
-    const event = path.join(folder, 'event.json');
-    // A custom shell gets the script in a file, and this one is run by its name.
+    // A custom shell gets the script in a file with no extension, and is run by its name.
     const file = path.join(folder, 'script');
-    await writeFile(event, JSON.stringify({ [kind]: { number: 7, body, labels } }));
     await writeFile(file, await script());
     const code = await new Promise((resolve) => {
       const child = spawn(process.execPath, [file], {
         env: {
           ...process.env,
-          GITHUB_EVENT_PATH: event,
           GITHUB_API_URL: `http://127.0.0.1:${server.address().port}`,
           GITHUB_REPOSITORY: 'panel-ui/PanelUI',
           GITHUB_TOKEN: 'token',
@@ -83,19 +84,19 @@ async function aiQuestion(form) {
 }
 
 test('an untouched pull request template declares nothing', async () => {
-  assert.deepEqual(await labelsFor('pull_request', await github('PULL_REQUEST_TEMPLATE.md')), []);
+  assert.deepEqual(await labelsFor(await github('PULL_REQUEST_TEMPLATE.md')), []);
 });
 
 test('ticking the AI box in the pull request template adds the label', async () => {
   const template = await github('PULL_REQUEST_TEMPLATE.md');
   const ticked = template.replace('- [ ] AI was used.', '- [x] AI was used.');
   assert.notEqual(ticked, template);
-  assert.deepEqual(await labelsFor('pull_request', ticked), ['AI-used']);
-  assert.deepEqual(await labelsFor('pull_request', ticked.replace(/\n/g, '\r\n')), ['AI-used']);
-  assert.deepEqual(await labelsFor('pull_request', ticked, [{ name: 'AI-used' }]), []);
+  assert.deepEqual(await labelsFor(ticked), ['AI-used']);
+  assert.deepEqual(await labelsFor(ticked.replace(/\n/g, '\r\n')), ['AI-used']);
+  assert.deepEqual(await labelsFor(ticked, [{ name: 'AI-used' }]), []);
   const without = template.replace('- [ ] No AI was used', '- [x] No AI was used');
   assert.notEqual(without, template);
-  assert.deepEqual(await labelsFor('pull_request', without), []);
+  assert.deepEqual(await labelsFor(without), []);
 });
 
 for (const form of ['bug_report', 'feature_request', 'accessibility']) {
@@ -105,19 +106,23 @@ for (const form of ['bug_report', 'feature_request', 'accessibility']) {
     for (const option of options) {
       // How GitHub writes a form's answers into the issue.
       const body = `### What happened\n\nAI was used in my app\n\n### ${label}\n\n${option}\n\n### Before submitting\n\n- [x] I searched`;
-      assert.deepEqual(await labelsFor('issue', body), option.startsWith('Yes') ? ['AI-used'] : [], option);
+      assert.deepEqual(await labelsFor(body), option.startsWith('Yes') ? ['AI-used'] : [], option);
     }
-    assert.deepEqual(await labelsFor('issue', `### ${label}\n\n_No response_\n\n### Next\n\nYes`), []);
+    assert.deepEqual(await labelsFor(`### ${label}\n\n_No response_\n\n### Next\n\nYes`), []);
   });
 }
 
 test('a signed description counts, and an empty one does not break the run', async () => {
-  assert.deepEqual(await labelsFor('pull_request', 'Fixes the sheet.\n\n🤖 Generated with [a tool](https://example.com)'), ['AI-used']);
-  assert.deepEqual(await labelsFor('issue', null), []);
+  assert.deepEqual(await labelsFor('Fixes the sheet.\n\n🤖 Generated with [a tool](https://example.com)'), ['AI-used']);
+  assert.deepEqual(await labelsFor(null), []);
 });
 
-test('the workflow never runs what a pull request brings', async () => {
+test('the workflow starts, and never runs what a pull request brings', async () => {
   const workflow = await github('workflows/label-ai-used.yml');
+  const triggers = workflow.slice(workflow.indexOf('\non:'), workflow.indexOf('\npermissions:'));
+  // GitHub refuses to start a workflow with this trigger in a public repository.
+  assert.doesNotMatch(triggers, /pull_request/);
+  assert.match(triggers, /schedule:/);
   const steps = workflow.slice(workflow.indexOf('\njobs:'));
   assert.doesNotMatch(steps, /uses:/);
   // A description put into the script by the runner would be run as code.

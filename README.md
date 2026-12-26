@@ -354,6 +354,8 @@ Thank you to everyone who has shipped something here. If you would like to join 
   <a href="https://github.com/vsolano9" title="@vsolano9"><img src="https://github.com/vsolano9.png?size=112" width="56" height="56" alt="@vsolano9" /></a>
   <a href="https://github.com/1RB" title="@1RB"><img src="https://github.com/1RB.png?size=112" width="56" height="56" alt="@1RB" /></a>
   <a href="https://github.com/sahildave" title="@sahildave"><img src="https://github.com/sahildave.png?size=112" width="56" height="56" alt="@sahildave" /></a>
+  <a href="https://github.com/kasmanth" title="@kasmanth"><img src="https://github.com/kasmanth.png?size=112" width="56" height="56" alt="@kasmanth" /></a>
+  <a href="https://github.com/Vanelli-Textile" title="@Vanelli-Textile"><img src="https://github.com/Vanelli-Textile.png?size=112" width="56" height="56" alt="@Vanelli-Textile" /></a>
 </p>
 
 ### Issue reporters

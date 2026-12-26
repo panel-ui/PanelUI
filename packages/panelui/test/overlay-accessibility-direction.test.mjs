@@ -18,7 +18,7 @@ test('Dialog caps its height and scrolls its body with the footer pinned', async
 
 for (const [name, label] of [
   ['dialog', 'closeLabel'],
-  ['bottom-sheet', '"Close sheet"'],
+  ['bottom-sheet', 'closeLabel'],
   ['drawer', '"Close drawer"'],
   ['popover', '"Close"'],
 ]) {
@@ -33,6 +33,12 @@ for (const [name, label] of [
     assert.ok(source.includes(`accessibilityLabel={dismissible ? ${label} : undefined}`));
   });
 }
+
+test('BottomSheet.Content names its backdrop "Close sheet" unless closeLabel is given', async () => {
+  const source = await read('components/bottom-sheet/index.tsx');
+  assert.match(source, /\n  closeLabel = 'Close sheet',\n/);
+  assert.match(source, /\n  closeLabel\?: string;\n/);
+});
 
 test('Popover.Trigger reports whether the popover is open', async () => {
   const source = await read('components/popover/index.tsx');

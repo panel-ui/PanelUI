@@ -415,6 +415,7 @@ Filters are the honest case for the height: there are more of them than fits, an
 | `detached` | `boolean` | `false` | Float the sheet clear of the screen edges instead of docking it to the bottom, so it reads as a card laid over the app rather than a drawer pulled out of it. All four corners round and the bottom border comes back, since a floating sheet has four real edges where a docked one has three. On Android it floats above the navigation bar, so the system buttons stay uncovered. Ignored by the native sheet, which the platform positions itself. |
 | `blur` | `boolean` | `false` | Frost the screen behind the sheet instead of dimming it, so what is behind stays legible as shape and colour while losing its detail. Needs the optional `expo-blur`; without it this dims, rather than failing. Someone who has Reduce Transparency switched on gets an opaque backdrop instead, which is the whole point of the setting. |
 | `size` | `'auto' \| 'half' \| 'full' \| number \| ${number}%` | `'auto'` | How tall the sheet opens. `auto` sizes to the content, which is right for a sheet that is a handful of rows. It stops short of the status bar, and a `Body` inside it scrolls once the content is taller than that. `half` and `full` fix the height instead, for content that has to be given the room rather than allowed to ask for it — a list, a form, a document. For any other height, pass a number of points (`320`) or a percentage of the screen (`'30%'`). Every fixed height is clamped to leave the status bar clear, so `full` is as tall as the screen allows rather than as tall as the screen. On the native sheet this maps onto the platform's detents: a number becomes `{ height }` and a percentage `{ fraction }`, which Android snaps to the nearer of `half` and `full`. |
+| `closeLabel` | `string` | `'Close sheet'` | What screen readers call the backdrop, which closes the sheet. Default "Close sheet". When `dismissible` is off the backdrop is hidden from them instead. Ignored by the native sheet, whose backdrop is the platform's. |
 
 ### BottomSheet.Header
 
@@ -466,6 +467,8 @@ While the sheet has the drag, the list holds still, and an upward drag over the 
 ### The backdrop
 
 The screen behind dims by default. `blur` frosts it instead, which keeps what is behind legible as shape and colour while losing its detail. It needs the optional `expo-blur`; without it the sheet dims, rather than failing — a blur you cannot draw is better shown as a darkened screen than as a crash.
+
+The backdrop is announced as a button labelled with `closeLabel` ("Close sheet" by default; pass your own for other languages).
 
 ### Native rendering
 

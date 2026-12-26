@@ -86,10 +86,11 @@ test('weekday heads tell the seven days apart', () => {
     assert.equal(new Set(weekdayHeads(week, locale)).size, 7, locale);
 });
 
-test('the panel heads its columns with the weekday heads', () => {
-  const panel = readFileSync(new URL('../src/components/date-picker/index.tsx', import.meta.url), 'utf8')
-    .split('function DatePickerPanel(')[1]
-    .split('DatePickerPanel.displayName')[0];
-  assert.ok(panel.includes('weekdayHeads(weeks[0]!, picker.locale)'));
-  assert.ok(!panel.includes('.slice(0, 2)'));
+test('every part names its days with the weekday heads', () => {
+  const index = readFileSync(new URL('../src/components/date-picker/index.tsx', import.meta.url), 'utf8');
+  for (const part of ['Sphere', 'Panel', 'Strip']) {
+    const body = index.split(`function DatePicker${part}(`)[1].split(`DatePicker${part}.displayName`)[0];
+    assert.ok(body.includes('weekdayHeads('), part);
+  }
+  assert.ok(!index.includes('.slice(0, 2)'));
 });

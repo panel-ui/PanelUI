@@ -51,7 +51,7 @@ export function formatDate(
 }
 
 /**
- * The names over the columns of a month, for one week of its days.
+ * The short names of seven days in a row, for the columns of a month or the days of a week.
  *
  * English names are cut to two letters. In another language a cut name can be wrong: Turkish "Pzt", Monday, cut to
  * "Pz" reads as Sunday, and the Arabic names all cut to the same article. Those use the locale's narrow names where

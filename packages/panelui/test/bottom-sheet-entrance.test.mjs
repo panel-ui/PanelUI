@@ -55,12 +55,13 @@ test('the scrim does not play its own fade under the sheet', () => {
   assert.doesNotMatch(sheet, /backdropStyle/);
   const progressScrim = scrim.slice(scrim.indexOf('function ProgressScrim('));
   assert.doesNotMatch(progressScrim, /\bexiting=/);
-  // The blur branch also has to fade itself: expo-blur's web filter keeps its
-  // saturation when intensity reaches zero, so without opacity it changes the
-  // background colour abruptly on unmount.
+  // On the web the filter keeps its saturation at zero intensity, so the blur
+  // fades itself. It never fades through a parent: opacity on a view around a
+  // blur cuts it off from the page behind, and would dim the layer over it twice.
   const blurBranch = progressScrim.slice(
     progressScrim.indexOf("if (mode === 'blur' && AnimatedBlurView)"),
-    progressScrim.indexOf('</Animated.View>\n    );')
+    progressScrim.indexOf('return (\n    <Animated.View')
   );
-  assert.match(blurBranch, /<Animated\.View style=\{\[StyleSheet\.absoluteFill, fade, style\]\}/);
+  assert.match(blurBranch, /return \(\s*<View style=\{\[StyleSheet\.absoluteFill, style\]\}/);
+  assert.match(blurBranch, /<AnimatedBlurView[^>]*Platform\.OS === 'web' \? fade : null/);
 });

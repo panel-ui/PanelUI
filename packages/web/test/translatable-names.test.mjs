@@ -40,3 +40,9 @@ test('Combobox keeps its English words as the defaults', () => {
     assert.ok(combobox.includes(kept), kept);
   }
 });
+
+test('FunnelChart takes its keyboard hint as a prop, and null leaves it out', () => {
+  const funnel = source('funnel-chart');
+  assert.ok(funnel.includes("keyboardHint = 'Use the arrow keys to read a stage.'"));
+  assert.ok(funnel.includes("'aria-label': keyboardHint ? `${summary}. ${keyboardHint}` : summary"));
+});

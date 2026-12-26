@@ -311,6 +311,11 @@ export interface FunnelChartProps extends Omit<ComponentProps<'div'>, 'ref'> {
   onActiveIndexChange?: (index: number, stage: FunnelDatum | null) => void;
   /** What a screen reader calls the chart. */
   label?: string;
+  /**
+   * How to read a stage from the keyboard, said after the chart's name when the plot takes
+   * focus. `null` leaves it out. Default `Use the arrow keys to read a stage.`
+   */
+  keyboardHint?: string | null;
   /** What a screen reader says for one stage. Defaults to its name, count and share of the first. */
   labelForDatum?: (stage: FunnelDatum, index: number) => string;
 }
@@ -338,6 +343,7 @@ const FunnelChartRoot = forwardRef<FunnelChartHandle, FunnelChartProps & RenderP
     activeIndex: activeIndexProp,
     onActiveIndexChange,
     label,
+    keyboardHint = 'Use the arrow keys to read a stage.',
     labelForDatum,
     className,
     children,
@@ -662,7 +668,7 @@ const FunnelChartRoot = forwardRef<FunnelChartHandle, FunnelChartProps & RenderP
                 ? {
                     role: 'group',
                     tabIndex: 0,
-                    'aria-label': `${summary}. Use the arrow keys to read a stage.`,
+                    'aria-label': keyboardHint ? `${summary}. ${keyboardHint}` : summary,
                     onKeyDown,
                     onBlur: () => read(pinned.current >= 0 ? pinned.current : pointerStage.current),
                     onPointerDown: () => {

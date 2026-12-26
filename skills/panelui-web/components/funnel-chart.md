@@ -68,6 +68,7 @@ For categories that do not nest, use a [Bar Chart](/docs/web/charts/bar-chart).
 | `activeIndex` | `number` | — | The stage being read. Leave unset to let the chart track it. |
 | `onActiveIndexChange` | `(index: number, stage: FunnelDatum \| null) => void` | — | The stage being read, and `-1`/`null` when there is none. Fires when the index changes, not per frame. |
 | `label` | `string` | — | What a screen reader calls the chart. |
+| `keyboardHint` | `string \| null` | `'Use the arrow keys to read a stage.'` | How to read a stage from the keyboard, said after the chart's name when the plot takes focus. `null` leaves it out. Default `Use the arrow keys to read a stage.` |
 | `labelForDatum` | `(stage: FunnelDatum, index: number) => string` | — | What a screen reader says for one stage. Defaults to its name, count and share of the first. |
 
 #### `FunnelChartStagesProps`
@@ -149,6 +150,8 @@ The plot takes focus. The arrow keys move between stages, Home and End go to the
 #### Screen readers
 
 Each stage is given as text beside the drawing, and the stage being read is announced as it changes. `label` names the chart and `labelForDatum` writes a stage, for values with a unit. Without it a stage is read as its name, count and share of the first stage.
+
+When the plot takes focus, the name is followed by `keyboardHint`, which says how to read a stage. Translate it along with `label`, or pass `null` to leave it out.
 
 #### Reduced motion
 

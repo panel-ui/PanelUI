@@ -222,6 +222,7 @@ interface Slots {
   tooltip?: {
     stroke: string;
     showLabel: boolean;
+    readGaps: boolean;
     className: string | undefined;
     latest: { current: Pick<LineChartTooltipProps, 'formatValue' | 'formatX' | 'labels'> };
   };
@@ -489,6 +490,14 @@ const LineChartRoot = forwardRef<LineChartHandle, LineChartProps & RenderProp<'d
       )
     );
 
+    // The chart can only be read at a drawn point, so an empty row gets one that cannot be seen.
+    const gaps = dot(
+      data.flatMap((datum, index): LineRow[] =>
+        lines.some(({ key }) => readValue(datum[key]) !== null) ? [] : [{ index, series: '', value: null }]
+      ),
+      { id: 'line-chart-gaps', x: 'index', y: () => domain[0], key: 'index', r: 0, fill: 'transparent' }
+    );
+
     const labelOf = (index: number) => {
       const datum = data[index];
       return datum ? String(datum[xDataKey] ?? '') : '';
@@ -580,6 +589,7 @@ const LineChartRoot = forwardRef<LineChartHandle, LineChartProps & RenderProp<'d
             ...(interactive
               ? [crosshair<number, number>({ y: false, stroke: tooltip.stroke, strokeOpacity: 0.45, strokeWidth: 1 }), ...dots]
               : []),
+            ...(interactive && tooltip.readGaps ? [gaps] : []),
           ],
       scales: { x: xOptions, y: yOptions },
       gradients: areas.map(({ key, fill, opacity }) => ({
@@ -1008,6 +1018,12 @@ export interface LineChartTooltipProps {
   color?: LineChartColor;
   /** Draw the popover. Without it the crosshair and dots still follow the reading, for a readout in the header. */
   showLabel?: boolean;
+  /**
+   * Also stop on rows where no series has a value, so the pointer and the arrow keys
+   * reach every row and `onActiveIndexChange` reports it. The readout then shows the
+   * heading alone. Without it those rows are skipped.
+   */
+  readGaps?: boolean;
   /** Format one series' value. Defaults to a compact number. */
   formatValue?: (value: number, key: string) => string;
   /** Format the readout's heading from the row. Defaults to the value at xDataKey. */
@@ -1028,6 +1044,7 @@ export interface LineChartTooltipProps {
 function LineChartTooltip({
   color = 'foreground',
   showLabel = true,
+  readGaps = false,
   formatValue,
   formatX,
   labels,
@@ -1037,9 +1054,9 @@ function LineChartTooltip({
   const latest = useLatest({ formatValue, formatX, labels });
   const stroke = paintOf(color);
   useEffect(() => {
-    setSlot('tooltip', { stroke, showLabel, className, latest });
+    setSlot('tooltip', { stroke, showLabel, readGaps, className, latest });
     return () => setSlot('tooltip', undefined);
-  }, [stroke, showLabel, className, latest, setSlot]);
+  }, [stroke, showLabel, readGaps, className, latest, setSlot]);
   return null;
 }
 LineChartTooltip.displayName = 'LineChart.Tooltip';

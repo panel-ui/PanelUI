@@ -145,7 +145,7 @@ import { BarChart } from "@/components/panelui/bar-chart"
 - **`BarChart.XAxis`** — Category labels under the bands. Labels are dropped when the bands are too narrow to fit them. Draws nothing on a horizontal chart.
 - **`BarChart.YAxis`** — Value labels on the grid lines, in round numbers, with room made for them. On a horizontal chart it draws the category names instead.
 - **`BarChart.Legend`** — A swatch and a name per series, over the top corner of the plot. On a chart with a header, use the header's `legend` prop instead.
-- **`BarChart.Tooltip`** — The readout, and what drives it. It covers the plot, so the pointer does not have to land on a bar. `labels` names the series in it, and `sort` sets the order of its rows.
+- **`BarChart.Tooltip`** — The readout, and what drives it. It covers the plot, so the pointer does not have to land on a bar. `labels` names the series in it, and `sort` sets the order of its rows. `readGaps` stops on bands with no bar too.
 
 ## Examples
 
@@ -519,6 +519,7 @@ export default function BarChartChangingData() {
 | Prop | Type | Default | Description |
 | --- | --- | --- | --- |
 | `sort` | `BarChartTooltipSort` | — | The order of the rows. Defaults to `series`, the order the series are declared in, so a row keeps its place from one band to the next. Pass `value` for the largest first, or a comparator. |
+| `readGaps` | `boolean` | — | Also stop on rows where no series has a value, so the pointer and the arrow keys reach every row and `onActiveIndexChange` reports it. The readout then shows the heading alone. Without it those rows are skipped. |
 | `formatValue` | `(value: number, key: string) => string` | — | Format one series' value. Defaults to a compact number. |
 | `formatX` | `(datum: BarChartDatum) => string` | — | Format the readout's heading from the row. Defaults to the value at xDataKey. |
 | `labels` | `Record<string, string>` | — | Prettier names for the series keys, as the legend takes. |
@@ -563,6 +564,12 @@ With a `Tooltip`, hovering a band reads it. A click or a tap pins the reading un
 The readout lists the series in the order they are declared, as the legend does, so each keeps its row from one band to the next. Pass `sort="value"` to put the largest first, or a comparator that takes two `{ key, value }` rows.
 
 `onActiveIndexChange` fires when the band changes, not on every frame, so it can drive a readout outside the chart, as the first example does. Inside the chart, `useBarChart` gives the same band.
+
+### Bands with no value
+
+A band where no series has a value is skipped by the pointer and the arrow keys. Add `readGaps` to the `Tooltip` to stop on it. The popover then shows the band's heading with nothing under it, which `formatX` can write out, such as `Feb · no orders`.
+
+A value of `0` is a value, so its band is read either way.
 
 ### Keyboard
 

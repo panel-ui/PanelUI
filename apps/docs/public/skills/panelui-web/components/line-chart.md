@@ -56,7 +56,7 @@ The value axis fits the data and does not have to reach zero, so a small change 
 - `LineChart.XAxis` — The x labels, each on its own point. `ticks` is how many, evenly spaced with both ends kept.
 - `LineChart.YAxis` — Value labels on the grid lines, in round numbers, with room made for them.
 - `LineChart.Legend` — A swatch and a name per line, over the top corner of the plot. On a chart with a header, use the header's `legend` prop instead.
-- `LineChart.Tooltip` — The readout, and what drives it. It adds the crosshair and a dot on every line, and it covers the plot, so the pointer can be anywhere. `showLabel={false}` drops the popover.
+- `LineChart.Tooltip` — The readout, and what drives it. It adds the crosshair and a dot on every line, and it covers the plot, so the pointer can be anywhere. `showLabel={false}` drops the popover. `readGaps` stops on rows with no value too.
 
 ## Props
 
@@ -152,6 +152,7 @@ The value axis fits the data and does not have to reach zero, so a small change 
 | --- | --- | --- | --- |
 | `color` | `LineChartColor` | `'foreground'` | The crosshair's colour: a role in the theme, or any CSS colour. |
 | `showLabel` | `boolean` | `true` | Draw the popover. Without it the crosshair and dots still follow the reading, for a readout in the header. |
+| `readGaps` | `boolean` | `false` | Also stop on rows where no series has a value, so the pointer and the arrow keys reach every row and `onActiveIndexChange` reports it. The readout then shows the heading alone. Without it those rows are skipped. |
 | `formatValue` | `(value: number, key: string) => string` | — | Format one series' value. Defaults to a compact number. |
 | `formatX` | `(datum: LineChartDatum) => string` | — | Format the readout's heading from the row. Defaults to the value at xDataKey. |
 | `labels` | `Record<string, string>` | — | Prettier names for the series keys, as the legend takes. |
@@ -200,6 +201,10 @@ The chart adds about 65 KB of gzipped JavaScript to a page that uses it. A page 
 With a `Tooltip`, hovering the plot reads the nearest point. A click or a tap pins the reading until the next press elsewhere, or Escape. On a touch screen a sideways drag reads the points it crosses, and a vertical drag scrolls the page.
 
 `onActiveIndexChange` fires when the point changes, not on every frame, so it can drive a readout outside the chart, as the first example does. Inside the chart, `useLineChart` gives the same point.
+
+#### Rows with no value
+
+A row where no line has a value is skipped by the pointer and the arrow keys. Add `readGaps` to the `Tooltip` to stop on it. The popover then shows the row's heading with nothing under it, which `formatX` can write out, such as `Thu · no reading`.
 
 #### Keyboard
 

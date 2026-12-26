@@ -43,6 +43,7 @@ import {
   barX,
   barY,
   defineChart,
+  dot,
   group,
   stack,
   type ChartInteractionController,
@@ -205,7 +206,11 @@ interface Slots {
   grid?: { rows: number; dashArray: string; opacity: number };
   xAxis?: Pick<BarChartXAxisProps, 'ticks' | 'format'>;
   yAxis?: { ticks: number; format: BarChartYAxisProps['format'] };
-  tooltip?: { className: string | undefined; latest: { current: Pick<BarChartTooltipProps, 'formatValue' | 'formatX' | 'labels' | 'sort'> } };
+  tooltip?: {
+    readGaps: boolean;
+    className: string | undefined;
+    latest: { current: Pick<BarChartTooltipProps, 'formatValue' | 'formatX' | 'labels' | 'sort'> };
+  };
   skeleton?: { bars: number | undefined; duration: number };
 }
 
@@ -482,6 +487,16 @@ const BarChartRoot = forwardRef<BarChartHandle, BarChartProps & RenderProp<'div'
         ? withBarLengths(bars, { gap: stacked ? stackGap : 0, floor: minBarLength, horizontal })
         : bars;
 
+    // The chart can only be read at a drawn point, so an empty band gets one that cannot be seen.
+    const filled = new Set(rows.map(({ index }) => index));
+    const gapRows: BarRow[] = data.flatMap((_datum, index) =>
+      filled.has(index) ? [] : [{ index, series: '', value: yDomain?.[0] ?? 0 }]
+    );
+    const gapShared = { id: 'bar-chart-gaps', key: 'index' as const, r: 0, fill: 'transparent' };
+    const gaps = horizontal
+      ? dot(gapRows, { ...gapShared, x: 'value', y: 'index' })
+      : dot(gapRows, { ...gapShared, x: 'index', y: 'value' });
+
     const stubShared = {
       id: SKELETON_MARK,
       key: 'index' as const,
@@ -566,7 +581,7 @@ const BarChartRoot = forwardRef<BarChartHandle, BarChartProps & RenderProp<'div'
             const datum = first ? data[first.index] : undefined;
             return {
               title: datum ? (formatX ? formatX(datum) : labelOf(first!.index)) : '',
-              rows: orderReadout(points, sort, keys).map(({ datum: row, color }) => ({
+              rows: orderReadout(points.filter(({ datum: row }) => row.series), sort, keys).map(({ datum: row, color }) => ({
                 label: labels?.[row.series] ?? row.series,
                 value: formatValue ? formatValue(row.value, row.series) : compactNumber(row.value),
                 color,
@@ -578,7 +593,7 @@ const BarChartRoot = forwardRef<BarChartHandle, BarChartProps & RenderProp<'div'
 
     return defineChart({
       theme: THEME,
-      marks: loading ? [stubMark] : [shaped],
+      marks: loading ? [stubMark] : [shaped, ...(interactive && tooltip.readGaps ? [gaps] : [])],
       scales: horizontal ? { x: valueOptions, y: categoryOptions } : { x: categoryOptions, y: valueOptions },
       ...(compact ? { guides: false as const, margin: 0 } : {}),
       ...(loading && !horizontal && yAxis ? { margin: { left: LOADING_GUTTER } } : {}),
@@ -996,6 +1011,12 @@ export interface BarChartTooltipProps {
    * `value` for the largest first, or a comparator.
    */
   sort?: BarChartTooltipSort;
+  /**
+   * Also stop on rows where no series has a value, so the pointer and the arrow keys
+   * reach every row and `onActiveIndexChange` reports it. The readout then shows the
+   * heading alone. Without it those rows are skipped.
+   */
+  readGaps?: boolean;
   /** Format one series' value. Defaults to a compact number. */
   formatValue?: (value: number, key: string) => string;
   /** Format the readout's heading from the row. Defaults to the value at xDataKey. */
@@ -1012,13 +1033,13 @@ export interface BarChartTooltipProps {
  * press elsewhere or Escape. The whole plot is the hit area, because a readout
  * you have to land on a thin bar to summon is one nobody finds.
  */
-function BarChartTooltip({ sort, formatValue, formatX, labels, className }: BarChartTooltipProps) {
+function BarChartTooltip({ sort, readGaps = false, formatValue, formatX, labels, className }: BarChartTooltipProps) {
   const { setSlot } = useChart('BarChart.Tooltip');
   const latest = useLatest({ sort, formatValue, formatX, labels });
   useEffect(() => {
-    setSlot('tooltip', { className, latest });
+    setSlot('tooltip', { readGaps, className, latest });
     return () => setSlot('tooltip', undefined);
-  }, [className, latest, setSlot]);
+  }, [readGaps, className, latest, setSlot]);
   return null;
 }
 BarChartTooltip.displayName = 'BarChart.Tooltip';

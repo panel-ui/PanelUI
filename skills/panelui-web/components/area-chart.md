@@ -60,7 +60,7 @@ For one series where the shape matters more than what it is made of, use a line 
 - `AreaChart.YAxis` — Value labels on the grid lines, in round numbers, with room made for them.
 - `AreaChart.Legend` — A swatch and a name per series, over the top corner of the plot, reversed for a stack so it reads in the order the bands appear. On a chart with a header, use the header's `legend` prop instead.
 - `AreaChart.Labels` — The value at the end of each series, beside where that series ends. Below 32rem of width they wrap under the plot. `extra` adds a figure that belongs to no one series.
-- `AreaChart.Tooltip` — The readout, and what drives it. It adds the crosshair and a dot on every band's top edge, and it covers the plot, so the pointer can be anywhere. `labels` names the series in it.
+- `AreaChart.Tooltip` — The readout, and what drives it. It adds the crosshair and a dot on every band's top edge, and it covers the plot, so the pointer can be anywhere. `labels` names the series in it. `readGaps` stops on rows with no value too.
 
 ## Props
 
@@ -169,6 +169,7 @@ For one series where the shape matters more than what it is made of, use a line 
 
 | Prop | Type | Default | What it does |
 | --- | --- | --- | --- |
+| `readGaps` | `boolean` | — | Also stop on rows where no series has a value, so the pointer and the arrow keys reach every row and `onActiveIndexChange` reports it. The readout then shows the heading alone. Without it those rows are skipped. |
 | `formatValue` | `(value: number, key: string) => string` | — | Format one series' value. Defaults to a compact number. |
 | `formatX` | `(datum: AreaChartDatum) => string` | — | Format the readout's heading from the row. Defaults to the value at xDataKey. |
 | `labels` | `Record<string, string>` | — | Prettier names for the series keys, as the legend takes. |
@@ -209,6 +210,8 @@ The derived value axis always includes zero, because an area floating above the 
 #### Gaps
 
 A missing value leaves a gap in its own band. In a stack it counts as zero for the bands above it.
+
+A row where nothing has a value is skipped by the pointer and the arrow keys. Add `readGaps` to the `Tooltip` to stop on it. The popover then shows the row's heading with nothing under it, which `formatX` can write out, such as `Feb · no orders`.
 
 #### Sizing
 

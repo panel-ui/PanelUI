@@ -18,7 +18,7 @@
     "XAxis": "The x labels, each on its own point. `ticks` is how many, evenly spaced with both ends kept.",
     "YAxis": "Value labels on the grid lines, in round numbers, with room made for them.",
     "Legend": "A swatch and a name per line, over the top corner of the plot. On a chart with a header, use the header's `legend` prop instead.",
-    "Tooltip": "The readout, and what drives it. It adds the crosshair and a dot on every line, and it covers the plot, so the pointer can be anywhere. `showLabel={false}` drops the popover."
+    "Tooltip": "The readout, and what drives it. It adds the crosshair and a dot on every line, and it covers the plot, so the pointer can be anywhere. `showLabel={false}` drops the popover. `readGaps` stops on rows with no value too."
   },
   "examples": [
     {
@@ -53,9 +53,15 @@
     },
     {
       "title": "Missing values",
-      "description": "A row with no number for a series leaves a gap in that line. Over a gap, the readout moves to the nearest point with a value.",
+      "description": "A row with no number for a series leaves a gap in that line. Over a gap, the readout moves to the nearest point with a value. To stop on the gap itself, use `readGaps`, as below.",
       "demo": "gaps",
       "height": 340
+    },
+    {
+      "title": "Reading a gap",
+      "description": "`readGaps` on the `Tooltip` stops on rows with no value too, for data where nothing recorded is worth reading. `onActiveIndexChange` reports those rows, and the header says so here.",
+      "demo": "read-gaps",
+      "height": 400
     },
     {
       "title": "Sparkline",
@@ -76,6 +82,6 @@
       "height": 420
     }
   ],
-  "notes": "### Sizing\n\nThe chart fills its container's width and takes its height from `aspectRatio`, which applies to the plot alone, so a header does not shrink it. The plot draws in the browser after it has been measured, and the space is reserved until then, so it is not in server-rendered HTML.\n\n### The value axis\n\nThe derived axis spans every `Line` and `Area`, with some headroom, rounded to numbers worth labelling. `yDomain` fixes it, which is the way to hold it steady across charts or to bring zero in.\n\n### Bundle size\n\nThe chart adds about 65 KB of gzipped JavaScript to a page that uses it. A page that does not import it pays nothing, including one that imports other components from the package root.\n\n### Colour\n\n`color` on any part takes a role in the theme or any CSS colour. A role follows light and dark on its own, and a CSS colour stays as you give it. Every series defaults to `chart-1`, so give the others their own.\n\n### Reading a point\n\nWith a `Tooltip`, hovering the plot reads the nearest point. A click or a tap pins the reading until the next press elsewhere, or Escape. On a touch screen a sideways drag reads the points it crosses, and a vertical drag scrolls the page.\n\n`onActiveIndexChange` fires when the point changes, not on every frame, so it can drive a readout outside the chart, as the first example does. Inside the chart, `useLineChart` gives the same point.\n\n### Keyboard\n\nWith a `Tooltip`, the plot takes focus. The arrow keys move between points, Home and End go to the first and last, Enter or Space pins the reading, and Escape clears it.\n\n### Screen readers\n\nEach row is given as text beside the drawing. `label` names the chart and `labelForDatum` writes a row, for values with a unit. Without them a row is read as its keys and values.\n\n### Reduced motion\n\nWith reduced motion set, the series and the axis appear at their final values, and the skeleton's highlight is not drawn.",
+  "notes": "### Sizing\n\nThe chart fills its container's width and takes its height from `aspectRatio`, which applies to the plot alone, so a header does not shrink it. The plot draws in the browser after it has been measured, and the space is reserved until then, so it is not in server-rendered HTML.\n\n### The value axis\n\nThe derived axis spans every `Line` and `Area`, with some headroom, rounded to numbers worth labelling. `yDomain` fixes it, which is the way to hold it steady across charts or to bring zero in.\n\n### Bundle size\n\nThe chart adds about 65 KB of gzipped JavaScript to a page that uses it. A page that does not import it pays nothing, including one that imports other components from the package root.\n\n### Colour\n\n`color` on any part takes a role in the theme or any CSS colour. A role follows light and dark on its own, and a CSS colour stays as you give it. Every series defaults to `chart-1`, so give the others their own.\n\n### Reading a point\n\nWith a `Tooltip`, hovering the plot reads the nearest point. A click or a tap pins the reading until the next press elsewhere, or Escape. On a touch screen a sideways drag reads the points it crosses, and a vertical drag scrolls the page.\n\n`onActiveIndexChange` fires when the point changes, not on every frame, so it can drive a readout outside the chart, as the first example does. Inside the chart, `useLineChart` gives the same point.\n\n### Rows with no value\n\nA row where no line has a value is skipped by the pointer and the arrow keys. Add `readGaps` to the `Tooltip` to stop on it. The popover then shows the row's heading with nothing under it, which `formatX` can write out, such as `Thu · no reading`.\n\n### Keyboard\n\nWith a `Tooltip`, the plot takes focus. The arrow keys move between points, Home and End go to the first and last, Enter or Space pins the reading, and Escape clears it.\n\n### Screen readers\n\nEach row is given as text beside the drawing. `label` names the chart and `labelForDatum` writes a row, for values with a unit. Without them a row is read as its keys and values.\n\n### Reduced motion\n\nWith reduced motion set, the series and the axis appear at their final values, and the skeleton's highlight is not drawn.",
   "propsNote": "`LineChart`, `LineChart.Header` and `LineChart.Legend` also take the props of the element they render, and a `className`. `LineChart.Tooltip` puts its `className` on the readout. The other parts draw nothing themselves and take only the props listed."
 }

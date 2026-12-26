@@ -283,6 +283,7 @@ export const WEB_DEMOS: Record<string, ComponentType> = {
   'line-chart/loading': dynamic(() => import('./line-chart/loading')),
   'line-chart/overview': dynamic(() => import('./line-chart/overview')),
   'line-chart/projection': dynamic(() => import('./line-chart/projection')),
+  'line-chart/read-gaps': dynamic(() => import('./line-chart/read-gaps')),
   'line-chart/sparkline': dynamic(() => import('./line-chart/sparkline')),
   'line-chart/steps': dynamic(() => import('./line-chart/steps')),
   'line-chart/thumb': dynamic(() => import('./line-chart/thumb')),

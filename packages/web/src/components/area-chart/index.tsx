@@ -249,7 +249,11 @@ interface Slots {
   grid?: { rows: number; dashArray: string; opacity: number };
   xAxis?: Pick<AreaChartXAxisProps, 'ticks' | 'format'>;
   yAxis?: { ticks: number; format: AreaChartYAxisProps['format'] };
-  tooltip?: { className: string | undefined; latest: { current: Pick<AreaChartTooltipProps, 'formatValue' | 'formatX' | 'labels'> } };
+  tooltip?: {
+    readGaps: boolean;
+    className: string | undefined;
+    latest: { current: Pick<AreaChartTooltipProps, 'formatValue' | 'formatX' | 'labels'> };
+  };
   skeleton?: { duration: number };
 }
 
@@ -644,6 +648,15 @@ const AreaChartRoot = forwardRef<AreaChartHandle, AreaChartProps & Omit<RenderPr
         { match: 'x' }
       )
     );
+    // The chart can only be read at a drawn point, so an empty row gets one that cannot be seen.
+    const gaps = dot(
+      data.flatMap((datum, index): BandRow[] =>
+        [...series, ...lines].some(({ key }) => readValue(datum[key]) !== null)
+          ? []
+          : [{ index, series: '', value: null, bottom: 0, top: null }]
+      ),
+      { id: 'area-chart-gaps', x: 'index', y: () => yDomain?.[0] ?? 0, key: 'index', r: 0, fill: 'transparent' }
+    );
     const guide = crosshair<number, number>({ x: { stroke: 'var(--muted-foreground)', strokeOpacity: 0.6 }, y: false });
 
     const showBand = loading && skeleton !== undefined;
@@ -723,7 +736,7 @@ const AreaChartRoot = forwardRef<AreaChartHandle, AreaChartProps & Omit<RenderPr
             const first = points[0]?.datum;
             const datum = first ? data[first.index] : undefined;
             const order = keyEntries(series, lines, stacked).map(({ key }) => key);
-            const listed = [...points].sort(
+            const listed = points.filter(({ datum: row }) => row.series).sort(
               (a, b) => order.indexOf(a.datum.series) - order.indexOf(b.datum.series)
             );
             return {
@@ -743,7 +756,7 @@ const AreaChartRoot = forwardRef<AreaChartHandle, AreaChartProps & Omit<RenderPr
       // Bottom of the stack first, and a later band over an earlier one.
       marks: loading
         ? [placeholder]
-        : [area, ...edges, ...lineMarks, ...annotationMarks, ...(interactive ? [guide, ...dots] : [])],
+        : [area, ...edges, ...lineMarks, ...annotationMarks, ...(interactive ? [guide, ...dots, ...(tooltip.readGaps ? [gaps] : [])] : [])],
       scales: { x: xOptions, y: yOptions },
       gradients: series.map((entry) => ({
         id: gradientId(entry.key),
@@ -1427,6 +1440,12 @@ function AreaChartYAxis({
 AreaChartYAxis.displayName = 'AreaChart.YAxis';
 
 export interface AreaChartTooltipProps {
+  /**
+   * Also stop on rows where no series has a value, so the pointer and the arrow keys
+   * reach every row and `onActiveIndexChange` reports it. The readout then shows the
+   * heading alone. Without it those rows are skipped.
+   */
+  readGaps?: boolean;
   /** Format one series' value. Defaults to a compact number. */
   formatValue?: (value: number, key: string) => string;
   /** Format the readout's heading from the row. Defaults to the value at xDataKey. */
@@ -1443,13 +1462,13 @@ export interface AreaChartTooltipProps {
  * edge. A click or a tap pins the reading until the next press elsewhere or
  * Escape.
  */
-function AreaChartTooltip({ formatValue, formatX, labels, className }: AreaChartTooltipProps) {
+function AreaChartTooltip({ readGaps = false, formatValue, formatX, labels, className }: AreaChartTooltipProps) {
   const { setSlot } = useChart('AreaChart.Tooltip');
   const latest = useLatest({ formatValue, formatX, labels });
   useEffect(() => {
-    setSlot('tooltip', { className, latest });
+    setSlot('tooltip', { readGaps, className, latest });
     return () => setSlot('tooltip', undefined);
-  }, [className, latest, setSlot]);
+  }, [readGaps, className, latest, setSlot]);
   return null;
 }
 AreaChartTooltip.displayName = 'AreaChart.Tooltip';

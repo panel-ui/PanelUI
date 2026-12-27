@@ -67,6 +67,7 @@ import { useCSSVariable } from 'uniwind';
 import { Text } from '../../primitives/text';
 import {
   CHART_AXIS_MAX_FONT_SCALE,
+  axisLabelAt,
   ChartAccessibilityData,
   type ChartAccessibilityProps,
 } from '../../primitives/chart-accessibility';
@@ -103,9 +104,6 @@ const Y_AXIS_WIDTH = 44;
 
 /** Gap between the value labels and the plot they sit beside. */
 const Y_AXIS_GUTTER = 6;
-
-/** Line height of an `xs` label, for centring one on the grid line it names. */
-const AXIS_LABEL_HEIGHT = 16;
 
 type Layer = 'svg' | 'overlay' | 'header';
 
@@ -1043,19 +1041,16 @@ function BarChartYAxis({ ticks = 4, format, className }: BarChartYAxisProps) {
       style={{
         position: 'absolute',
         left: 0,
-        // Upright, each label is centred on the grid line it names: the strip
-        // is lifted half a label and grown by a whole one, so `justify-between`
-        // lands the text's middle on the line rather than its top edge on the
-        // first and its bottom edge on the last.
-        top: horizontal ? plot.top : plot.top - AXIS_LABEL_HEIGHT / 2,
-        height: horizontal ? plot.height : plot.height + AXIS_LABEL_HEIGHT,
-        width: horizontal ? Math.max(plot.left - 8, 0) : undefined,
+        top: plot.top,
+        height: plot.height,
+        width: horizontal ? Math.max(plot.left - 8, 0) : '100%',
       }}
-      className={cn(horizontal ? 'items-end' : 'justify-between', className)}
+      className={cn(horizontal && 'items-end', className)}
     >
       {labels.map((label) => (
         <View
           key={label.key}
+          style={horizontal ? undefined : axisLabelAt(label.key / ticks)}
           className={horizontal ? 'flex-1 justify-center' : undefined}
         >
           <Text size="xs" muted numberOfLines={1} maxFontSizeMultiplier={CHART_AXIS_MAX_FONT_SCALE}>

@@ -71,6 +71,7 @@ import { useCSSVariable } from 'uniwind';
 import { Text } from '../../primitives/text';
 import {
   CHART_AXIS_MAX_FONT_SCALE,
+  axisLabelAt,
   ChartAccessibilityData,
   type ChartAccessibilityProps,
 } from '../../primitives/chart-accessibility';
@@ -102,8 +103,6 @@ const LABEL_WIDTH = 132;
  */
 const POINT_LABEL_WIDTH = 56;
 
-/** Line height of an `xs` label, for centring one on the grid line it names. */
-const AXIS_LABEL_HEIGHT = 16;
 const DOT = 9;
 
 /** Left gutter reserved when a `YAxis` is present, for its labels to sit in. */
@@ -869,23 +868,20 @@ function AreaChartYAxis({ ticks = 4, format, className }: AreaChartYAxisProps) {
       style={{
         position: 'absolute',
         left: 0,
-        // Centred on the grid line each label names: the strip is lifted half
-        // a label and grown by a whole one, so `justify-between` lands the
-        // text's middle on the line rather than its top edge on the first line
-        // and its bottom edge on the last.
-        top: plot.top - AXIS_LABEL_HEIGHT / 2,
-        height: plot.height + AXIS_LABEL_HEIGHT,
+        top: plot.top,
+        height: plot.height,
         // The gutter the root reserved, less a little breathing room, so the
         // numbers sit clear of the plot instead of against it.
         width: Math.max(plot.left - Y_AXIS_GUTTER, 0),
       }}
-      className={cn('items-end justify-between', className)}
+      className={cn('items-end', className)}
     >
       {labels.map((label) => (
         <Text
           key={label.key}
           size="xs"
           muted
+          style={axisLabelAt(label.key / ticks)}
           numberOfLines={1}
           maxFontSizeMultiplier={CHART_AXIS_MAX_FONT_SCALE}
         >

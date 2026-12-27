@@ -9,6 +9,22 @@ import type { ViewProps } from 'react-native';
  */
 export const CHART_AXIS_MAX_FONT_SCALE = 1.353;
 
+/**
+ * Centres a label on the line it names, in a strip as tall as the axis. `at` is
+ * where the line stands in it, from 0 at the top to 1 at the bottom.
+ *
+ * Half of its own height, rather than of a line height taken for granted: that
+ * grows with the reader's text size, and on Android past the scale above, which
+ * React Native applies to the font there but not to the line.
+ */
+export function axisLabelAt(at: number) {
+  return {
+    position: 'absolute',
+    top: `${at * 100}%`,
+    transform: [{ translateY: '-50%' }],
+  } as const;
+}
+
 /*
  * `accessibilityLabel` and `accessibilityHint` come from ViewProps, which every
  * chart also extends, rather than being declared again here: React Native 0.88

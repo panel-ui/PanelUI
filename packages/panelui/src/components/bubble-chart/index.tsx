@@ -72,6 +72,7 @@ import { useCSSVariable } from 'uniwind';
 import { useSkeletonHandoff } from '../../hooks/use-skeleton-handoff';
 import {
   CHART_AXIS_MAX_FONT_SCALE,
+  axisLabelAt,
   ChartAccessibilityData,
   type ChartAccessibilityProps,
 } from '../../primitives/chart-accessibility';
@@ -1764,20 +1765,18 @@ function BubbleChartYAxis({ ticks = 4, format, label, className }: BubbleChartYA
         style={{
           position: 'absolute',
           left: titleWidth,
-          // Centred on the grid line each label names: the strip is lifted half
-          // a label and grown by a whole one, so `justify-between` lands the
-          // text's middle on the line rather than its top edge on the first.
-          top: plot.top - AXIS_LABEL_HEIGHT / 2,
-          height: plot.height + AXIS_LABEL_HEIGHT,
+          top: plot.top,
+          height: plot.height,
           width: Math.max(plot.left - Y_AXIS_GUTTER - titleWidth, 0),
         }}
-        className={cn('items-end justify-between', className)}
+        className={cn('items-end', className)}
       >
         {labels.map((tick) => (
           <Text
             key={tick.key}
             size="xs"
             muted
+            style={axisLabelAt(tick.key / ticks)}
             numberOfLines={1}
             maxFontSizeMultiplier={CHART_AXIS_MAX_FONT_SCALE}
           >

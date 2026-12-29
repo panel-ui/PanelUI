@@ -132,9 +132,6 @@ const TIP = 8;
 /** How far the pulse ring grows past the dot. */
 const PULSE = 3.2;
 
-/** Line height of an `xs` label, for centring one on the line it names. */
-const AXIS_LABEL_HEIGHT = 16;
-
 const READOUT_WIDTH = 116;
 
 /** Which layer a part belongs to. Read off the component itself. */
@@ -1083,9 +1080,11 @@ function LiveLineChartYAxis({ ticks = 4, formatValue, className }: LiveLineChart
             key={index}
             style={{
               position: 'absolute',
-              top: y - AXIS_LABEL_HEIGHT / 2,
+              top: y,
               left: 0,
               width: plot.left - Y_AXIS_GUTTER,
+              // Centred on its line, however tall the reader's text size makes it.
+              transform: [{ translateY: '-50%' }],
             }}
             className={cn('items-end', className)}
           >

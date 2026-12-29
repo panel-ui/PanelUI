@@ -72,6 +72,7 @@ import { useCSSVariable } from 'uniwind';
 import { Text } from '../../primitives/text';
 import {
   CHART_AXIS_MAX_FONT_SCALE,
+  axisLabelAt,
   ChartAccessibilityData,
   type ChartAccessibilityProps,
 } from '../../primitives/chart-accessibility';
@@ -88,9 +89,6 @@ const LABEL_WIDTH = 148;
 
 /** Left gutter reserved when a `YAxis` is present, for its labels to sit in. */
 const Y_AXIS_WIDTH = 48;
-
-/** Line height of an `xs` label, for centring one on the grid line it names. */
-const AXIS_LABEL_HEIGHT = 16;
 
 /**
  * Closest two date labels may be placed, in points.
@@ -1060,14 +1058,9 @@ function CandlestickChartYAxis({
       style={{
         position: 'absolute',
         left: 0,
-        // Each label is centred on the grid line it names: the strip is lifted
-        // half a label and grown by a whole one, so `justify-between` lands the
-        // text's middle on the line rather than its top edge on the first and
-        // its bottom edge on the last.
-        top: plot.top - AXIS_LABEL_HEIGHT / 2,
-        height: plot.height + AXIS_LABEL_HEIGHT,
+        top: plot.top,
+        height: plot.height,
         width: Math.max(Y_AXIS_WIDTH - 6, 0),
-        justifyContent: 'space-between',
       }}
       className={cn(className)}
     >
@@ -1076,6 +1069,7 @@ function CandlestickChartYAxis({
           key={label.key}
           size="xs"
           muted
+          style={[axisLabelAt(label.key / ticks), { left: 0, right: 0 }]}
           numberOfLines={1}
           className="text-right"
           maxFontSizeMultiplier={CHART_AXIS_MAX_FONT_SCALE}

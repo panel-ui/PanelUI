@@ -68,6 +68,7 @@ import Svg, { Defs, G, Line as SvgLine, LinearGradient, Path, Stop } from 'react
 import { useCSSVariable } from 'uniwind';
 import {
   CHART_AXIS_MAX_FONT_SCALE,
+  axisLabelAt,
   ChartAccessibilityData,
   type ChartAccessibilityProps,
 } from '../../primitives/chart-accessibility';
@@ -100,9 +101,6 @@ const LABEL_WIDTH = 148;
 
 /** Left gutter reserved when a `YAxis` is present, for its labels to sit in. */
 const Y_AXIS_WIDTH = 44;
-
-/** Line height of an `xs` label, for centring one on the grid line it names. */
-const AXIS_LABEL_HEIGHT = 16;
 
 /** Fallbacks, only reached if the theme CSS was never imported. */
 const FALLBACK_RISE = '#10b981';
@@ -1202,18 +1200,20 @@ function WaterfallChartYAxis({ ticks = 4, format, className }: WaterfallChartYAx
       style={{
         position: 'absolute',
         left: 0,
-        // Upright, each label is centred on the grid line it names: the strip
-        // is lifted half a label and grown by a whole one, so `justify-between`
-        // lands the text's middle on the line rather than its top edge on the
-        // first and its bottom edge on the last.
-        top: horizontal ? plot.top : plot.top - AXIS_LABEL_HEIGHT / 2,
-        height: horizontal ? plot.height : plot.height + AXIS_LABEL_HEIGHT,
-        width: horizontal ? Math.max(plot.left - 8, 0) : undefined,
+        top: plot.top,
+        height: plot.height,
+        width: horizontal ? Math.max(plot.left - 8, 0) : '100%',
       }}
-      className={cn(horizontal ? 'items-end' : 'justify-between', className)}
+      className={cn(horizontal && 'items-end', className)}
     >
       {labels.map((label) => (
-        <View key={label.key} className={horizontal ? 'flex-1 justify-center' : undefined}>
+        <View
+          key={label.key}
+          // Held to the left, where the gutter is: the strip is as wide as the
+          // chart, and right to left its other side is where a label would go.
+          style={horizontal ? undefined : [axisLabelAt(label.key / ticks), { left: 0 }]}
+          className={horizontal ? 'flex-1 justify-center' : undefined}
+        >
           <Text size="xs" muted numberOfLines={1} maxFontSizeMultiplier={CHART_AXIS_MAX_FONT_SCALE}>
             {label.text}
           </Text>
@@ -1281,7 +1281,10 @@ function WaterfallChartValues({ format, className }: WaterfallChartValuesProps) 
               // Sat off the growing end of the bar, on whichever side that is.
               // A label inside a bar is unreadable on a short one and a label
               // always above is inside the plot's ceiling on the tall one.
-              top: forward ? y - AXIS_LABEL_HEIGHT - 2 : y + 2,
+              // Above the bar it is lifted by its own height, so a larger text
+              // size grows it away from the bar rather than down over it.
+              top: forward ? y - 2 : y + 2,
+              transform: forward ? [{ translateY: '-100%' }] : undefined,
               left: plot.left + bands.band * index,
               width: bands.band,
               textAlign: 'center',

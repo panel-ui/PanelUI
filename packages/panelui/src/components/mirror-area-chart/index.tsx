@@ -101,9 +101,6 @@ const Y_AXIS_GUTTER = 6;
 /** Box each x label is centred in. */
 const POINT_LABEL_WIDTH = 56;
 
-/** Line height of an `xs` label, for centring one on the line it names. */
-const AXIS_LABEL_HEIGHT = 16;
-
 /** Width of the scrub readout. */
 const READOUT_WIDTH = 168;
 
@@ -985,9 +982,11 @@ function MirrorAreaChartYAxis({ formatTop, formatBottom, className }: MirrorArea
           style={{
             position: 'absolute',
             left: 0,
-            top: label.y - AXIS_LABEL_HEIGHT / 2,
+            top: label.y,
             width,
             textAlign: 'right',
+            // Centred on its line, however tall the reader's text size makes it.
+            transform: [{ translateY: '-50%' }],
           }}
           maxFontSizeMultiplier={CHART_AXIS_MAX_FONT_SCALE}
         >

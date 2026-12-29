@@ -70,6 +70,7 @@ import { useCSSVariable } from 'uniwind';
 import { Text } from '../../primitives/text';
 import {
   CHART_AXIS_MAX_FONT_SCALE,
+  axisLabelAt,
   ChartAccessibilityData,
   type ChartAccessibilityProps,
 } from '../../primitives/chart-accessibility';
@@ -103,9 +104,6 @@ const LABELS_GAP = 12;
 
 /** Box each x label is centred in. */
 const POINT_LABEL_WIDTH = 56;
-
-/** Line height of an `xs` label, for centring one on the row it names. */
-const AXIS_LABEL_HEIGHT = 16;
 
 /** Width of the scrub readout. */
 const READOUT_WIDTH = 148;
@@ -1028,17 +1026,18 @@ function BumpChartYAxis({ format, className }: BumpChartYAxisProps) {
       style={{
         position: 'absolute',
         left: 0,
-        top: plot.top - AXIS_LABEL_HEIGHT / 2,
-        height: plot.height + AXIS_LABEL_HEIGHT,
+        top: plot.top,
+        height: plot.height,
         width: Math.max(plot.left - Y_AXIS_GUTTER, 0),
       }}
-      className={cn(rows <= 1 ? 'items-end justify-center' : 'items-end justify-between', className)}
+      className={cn('items-end', className)}
     >
       {Array.from({ length: rows }, (_unused, index) => (
         <Text
           key={index}
           size="xs"
           muted
+          style={axisLabelAt(rows <= 1 ? 0.5 : index / (rows - 1))}
           numberOfLines={1}
           maxFontSizeMultiplier={CHART_AXIS_MAX_FONT_SCALE}
         >

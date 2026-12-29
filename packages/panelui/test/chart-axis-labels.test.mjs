@@ -44,3 +44,17 @@ for (const [slug, axis] of AXES) {
     assert.doesNotMatch(body, /justify-between|space-between|top: plot\.top - AXIS_LABEL_HEIGHT/);
   });
 }
+
+/*
+ * The same held for the other text these two draw: the turned name of a bubble
+ * chart's axis was cut in half, and a waterfall's values lay on their bars.
+ */
+for (const slug of ['bubble-chart', 'waterfall-chart']) {
+  test(`${slug} gives no label a fixed height`, async () => {
+    const source = await readFile(
+      new URL(`../src/components/${slug}/index.tsx`, import.meta.url),
+      'utf8'
+    );
+    assert.doesNotMatch(source, /(?:AXIS|BUBBLE)_LABEL_HEIGHT/);
+  });
+}

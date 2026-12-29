@@ -125,9 +125,6 @@ const Y_AXIS_WIDTH = 44;
 /** Gap between the value labels and the plot they sit beside. */
 const Y_AXIS_GUTTER = 6;
 
-/** Line height of an `xs` label, for centring one on the grid line it names. */
-const AXIS_LABEL_HEIGHT = 16;
-
 /** Box each axis label is centred in, so a long number is ellipsised not shoved. */
 const AXIS_LABEL_WIDTH = 56;
 
@@ -136,9 +133,6 @@ const LABEL_WIDTH = 132;
 
 /** Gap between the readout and the edge of the bubble it describes. */
 const LABEL_GAP = 10;
-
-/** Line box a bubble's own label is laid out in. */
-const BUBBLE_LABEL_HEIGHT = 16;
 
 /**
  * Smallest radius a bubble may have and still be given its label. Below this
@@ -1397,7 +1391,9 @@ function BubbleChartQuadrants({
           style={{
             ...corner,
             left: plot.left + QUADRANT_LABEL_INSET,
-            top: plot.top + plot.height - QUADRANT_LABEL_INSET - AXIS_LABEL_HEIGHT,
+            top: plot.top + plot.height - QUADRANT_LABEL_INSET,
+            // Standing on the inset, however tall the reader's text size makes it.
+            transform: [{ translateY: '-100%' }],
           }}
         >
           {labels.bottomLeft}
@@ -1411,7 +1407,8 @@ function BubbleChartQuadrants({
           style={{
             ...corner,
             left: plot.left + plot.width / 2,
-            top: plot.top + plot.height - QUADRANT_LABEL_INSET - AXIS_LABEL_HEIGHT,
+            top: plot.top + plot.height - QUADRANT_LABEL_INSET,
+            transform: [{ translateY: '-100%' }],
             textAlign: 'right',
           }}
         >
@@ -1474,10 +1471,7 @@ function BubbleChartSizeKey({
 
   const outer = steps[0]!.r;
   const width = outer * 2 + SIZE_KEY_LABEL_WIDTH;
-  const height = outer * 2 + (label ? AXIS_LABEL_HEIGHT : 0);
-  const top = placement.startsWith('top')
-    ? plot.top
-    : plot.top + plot.height - height;
+  const atTop = placement.startsWith('top');
   const left = placement.endsWith('left')
     ? plot.left
     : plot.left + plot.width - width;
@@ -1485,7 +1479,15 @@ function BubbleChartSizeKey({
   return (
     <View
       pointerEvents="none"
-      style={{ position: 'absolute', left, top, width, height }}
+      style={{
+        position: 'absolute',
+        left,
+        top: atTop ? plot.top : plot.top + plot.height,
+        width,
+        // Lifted by its own height at the bottom, because the word above the
+        // circles is as tall as the reader's text size makes it.
+        transform: atTop ? undefined : [{ translateY: '-100%' }],
+      }}
       className={cn(className)}
     >
       {label ? (
@@ -1523,8 +1525,9 @@ function BubbleChartSizeKey({
               left: outer * 2 + SIZE_KEY_GAP,
               // Level with the top of the circle it names, which is the only
               // edge the three do not share.
-              top: outer * 2 - step.r * 2 - AXIS_LABEL_HEIGHT / 2,
+              top: outer * 2 - step.r * 2,
               width: SIZE_KEY_LABEL_WIDTH - SIZE_KEY_GAP,
+              transform: [{ translateY: '-50%' }],
             }}
           >
             {format ? format(step.value) : compactNumber(step.value)}
@@ -1572,7 +1575,7 @@ function BubbleLabel({
       opacity: Math.max(0, arrived * 2 - 1),
       transform: [
         { translateX: xAt(x, plot, xMin.value, xMax.value) - width / 2 },
-        { translateY: yOf(y, plot, yMin.value, yMax.value) - BUBBLE_LABEL_HEIGHT / 2 },
+        { translateY: yOf(y, plot, yMin.value, yMax.value) },
       ],
     };
   });
@@ -1580,15 +1583,15 @@ function BubbleLabel({
   return (
     <Animated.View
       pointerEvents="none"
-      style={[
-        { position: 'absolute', left: 0, top: 0, width, height: BUBBLE_LABEL_HEIGHT },
-        style,
-      ]}
+      style={[{ position: 'absolute', left: 0, top: 0, width }, style]}
     >
       <Text
         size="xs"
         weight="medium"
         numberOfLines={1}
+        // The box hangs from the bubble's centre, and the name is lifted by half
+        // of its own height, so it stays centred at any text size.
+        style={{ transform: [{ translateY: '-50%' }] }}
         // White on the fill, which is a chart colour in every theme rather than
         // a surface — so this is the one place a literal is right: the token
         // that reads on a card would vanish on the bubble.
@@ -1736,17 +1739,17 @@ function BubbleChartYAxis({ ticks = 4, format, label, className }: BubbleChartYA
          * Turned on its side, which is the only way a word fits in a gutter
          * sized for numbers. The box is laid out as tall as the plot and then
          * rotated about its own centre, so the text runs the length of the axis
-         * it names rather than of whatever it happens to say.
+         * it names rather than of whatever it happens to say. Its height is the
+         * text's own: a fixed one cuts the name off at a larger text size.
          */
         <View
           pointerEvents="none"
           style={{
             position: 'absolute',
             left: titleWidth / 2 - plot.height / 2,
-            top: plot.top + plot.height / 2 - AXIS_LABEL_HEIGHT / 2,
+            top: plot.top + plot.height / 2,
             width: plot.height,
-            height: AXIS_LABEL_HEIGHT,
-            transform: [{ rotate: '-90deg' }],
+            transform: [{ translateY: '-50%' }, { rotate: '-90deg' }],
           }}
         >
           <Text

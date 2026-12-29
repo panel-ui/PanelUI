@@ -102,9 +102,6 @@ const LABEL_WIDTH = 148;
 /** Left gutter reserved when a `YAxis` is present, for its labels to sit in. */
 const Y_AXIS_WIDTH = 44;
 
-/** Line height of an `xs` label, for centring one on the grid line it names. */
-const AXIS_LABEL_HEIGHT = 16;
-
 /** Fallbacks, only reached if the theme CSS was never imported. */
 const FALLBACK_RISE = '#10b981';
 const FALLBACK_FALL = '#ef4444';
@@ -1282,7 +1279,10 @@ function WaterfallChartValues({ format, className }: WaterfallChartValuesProps) 
               // Sat off the growing end of the bar, on whichever side that is.
               // A label inside a bar is unreadable on a short one and a label
               // always above is inside the plot's ceiling on the tall one.
-              top: forward ? y - AXIS_LABEL_HEIGHT - 2 : y + 2,
+              // Above the bar it is lifted by its own height, so a larger text
+              // size grows it away from the bar rather than down over it.
+              top: forward ? y - 2 : y + 2,
+              transform: forward ? [{ translateY: '-100%' }] : undefined,
               left: plot.left + bands.band * index,
               width: bands.band,
               textAlign: 'center',

@@ -9,6 +9,20 @@ fix that leaves the API alone.
 
 Releases before 0.40.0 predate this file and are recorded only in the commit history.
 
+## [1.12.1] — 2026-12-29
+
+### Fixed
+
+- **Chart value labels left their grid lines at larger text sizes.** On Android at a text size of
+  200 %, the `YAxis` labels ran out of the chart: "100" stood beside the line of 0, so every bar
+  was read wrong. At 130 % the outer labels were 2 to 3 points off. Each label is now centred on
+  its own line at any text size, in all eleven charts with a value axis. At the default size
+  nothing moves. Reported in #352, fixed in #353.
+- **Other chart text at larger text sizes.** In BubbleChart, the `label` of the `YAxis` and the
+  names inside the bubbles were cut in half, and the lower `Quadrants` captions and the `SizeKey`
+  ran out of the plot. In WaterfallChart, `Values` lay on top of their bars. All of them now make
+  room for the text at the size it is drawn.
+
 ## [1.12.0] — 2026-12-26
 
 ### Added

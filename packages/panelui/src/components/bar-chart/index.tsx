@@ -1050,7 +1050,9 @@ function BarChartYAxis({ ticks = 4, format, className }: BarChartYAxisProps) {
       {labels.map((label) => (
         <View
           key={label.key}
-          style={horizontal ? undefined : axisLabelAt(label.key / ticks)}
+          // Held to the left, where the gutter is: the strip is as wide as the
+          // chart, and right to left its other side is where a label would go.
+          style={horizontal ? undefined : [axisLabelAt(label.key / ticks), { left: 0 }]}
           className={horizontal ? 'flex-1 justify-center' : undefined}
         >
           <Text size="xs" muted numberOfLines={1} maxFontSizeMultiplier={CHART_AXIS_MAX_FONT_SCALE}>

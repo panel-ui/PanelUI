@@ -58,3 +58,21 @@ for (const slug of ['bubble-chart', 'waterfall-chart']) {
     assert.doesNotMatch(source, /(?:AXIS|BUBBLE)_LABEL_HEIGHT/);
   });
 }
+
+/*
+ * These two axes are as wide as the chart rather than as their gutter, so a
+ * label left to the reading direction crosses to the far side in right to left.
+ */
+for (const [slug, axis] of [
+  ['bar-chart', 'BarChartYAxis'],
+  ['waterfall-chart', 'WaterfallChartYAxis'],
+]) {
+  test(`${axis} keeps its labels in the gutter right to left`, async () => {
+    const source = await readFile(
+      new URL(`../src/components/${slug}/index.tsx`, import.meta.url),
+      'utf8'
+    );
+    const body = source.split(`function ${axis}(`)[1].split(`${axis}.displayName`)[0];
+    assert.match(body, /\[axisLabelAt\([^)]*\), \{ left: 0 \}\]/);
+  });
+}

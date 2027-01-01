@@ -43,6 +43,7 @@ import {
   createContext,
   forwardRef,
   isValidElement,
+  memo,
   useContext,
   useEffect,
   useImperativeHandle,
@@ -296,12 +297,17 @@ const ScatterChartRoot = forwardRef<ScatterChartHandle, ScatterChartProps>(
     const pad = compact
       ? { top: 4, right: 4, bottom: 4, left: 4 }
       : { ...PADDING, left: hasYAxis ? Y_AXIS_WIDTH : PADDING.left };
-    const plot: Plot = {
-      left: pad.left,
-      top: pad.top,
-      width: Math.max(size.width - pad.left - pad.right, 0),
-      height: Math.max(size.height - pad.top - pad.bottom, 0),
-    };
+    const width = Math.max(size.width - pad.left - pad.right, 0);
+    const height = Math.max(size.height - pad.top - pad.bottom, 0);
+    /*
+     * One object for as long as its numbers stay the same. Reading a point
+     * renders the chart, and every circle and the gesture take `plot`: a new one
+     * each time would start all their animations again under the finger.
+     */
+    const plot = useMemo<Plot>(
+      () => ({ left: pad.left, top: pad.top, width, height }),
+      [pad.left, pad.top, width, height]
+    );
 
     const seriesKeys = series.map(([key]) => key).join('|');
 
@@ -445,15 +451,10 @@ const ScatterChartRoot = forwardRef<ScatterChartHandle, ScatterChartProps>(
         setActivePoint,
         reveal,
       }),
-      // `plot` is rebuilt every render from `size`, so it is compared by value.
-      // eslint-disable-next-line react-hooks/exhaustive-deps
       [
         data,
         xDataKey,
-        plot.width,
-        plot.height,
-        plot.left,
-        plot.top,
+        plot,
         status,
         series,
         registerSeries,
@@ -470,6 +471,36 @@ const ScatterChartRoot = forwardRef<ScatterChartHandle, ScatterChartProps>(
       ]
     );
 
+    // One pressable a row, and none of them depends on the point being read.
+    const spokenData = useMemo(
+      () => (
+        <ChartAccessibilityData
+          chart="Scatter chart"
+          data={data}
+          disabled={accessible === false || status === 'loading'}
+          accessibilityLabel={accessibilityLabel}
+          accessibilityHint={accessibilityHint}
+          accessibilityLabelForDatum={accessibilityLabelForDatum}
+          onAccessibilityDatumPress={onAccessibilityDatumPress}
+          valueOf={(datum) => [
+            [xDataKey, datum[xDataKey]],
+            ...series.map(([key]) => [key, datum[key]] as [string, unknown]),
+          ]}
+        />
+      ),
+      [
+        data,
+        accessible,
+        status,
+        accessibilityLabel,
+        accessibilityHint,
+        accessibilityLabelForDatum,
+        onAccessibilityDatumPress,
+        xDataKey,
+        series,
+      ]
+    );
+
     const { svg, overlay, header } = partition(children);
 
     /*
@@ -482,19 +513,7 @@ const ScatterChartRoot = forwardRef<ScatterChartHandle, ScatterChartProps>(
       <ScatterChartContext.Provider value={context}>
         <View {...props} style={props.style} className={cn('w-full', className)}>
           {header}
-          <ChartAccessibilityData
-            chart="Scatter chart"
-            data={data}
-            disabled={accessible === false || status === 'loading'}
-            accessibilityLabel={accessibilityLabel}
-            accessibilityHint={accessibilityHint}
-            accessibilityLabelForDatum={accessibilityLabelForDatum}
-            onAccessibilityDatumPress={onAccessibilityDatumPress}
-            valueOf={(datum) => [
-              [xDataKey, datum[xDataKey]],
-              ...series.map(([key]) => [key, datum[key]] as [string, unknown]),
-            ]}
-          />
+          {spokenData}
           <View
             onLayout={onLayout}
             style={{ aspectRatio }}
@@ -775,8 +794,11 @@ function radiusFor(
  * a wipe gives the reader a direction to read the arrival in, and a scatter
  * plot has none. Position is the whole message, so a point may only ever appear
  * where it belongs.
+ *
+ * Memoised, so that reading a point does not render the whole field: which one
+ * is selected reaches a point through `activeId`, on the UI thread.
  */
-function Dot({
+const Dot = memo(function Dot({
   id,
   x,
   y,
@@ -841,7 +863,7 @@ function Dot({
   });
 
   return <AnimatedCircle animatedProps={animatedProps} fill={fill} />;
-}
+});
 
 export interface ScatterChartSkeletonProps {
   /** How many placeholder dots to scatter. */

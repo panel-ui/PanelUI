@@ -786,9 +786,11 @@ function WaterfallChartBars({ cornerRadius }: WaterfallChartBarsProps) {
       const to = project(reached);
       let length = Math.abs(to - from);
       // A step that rounds to nothing still happened, and a bar of zero length
-      // says it did not. Held back until the grow-in has actually started, so
-      // the stub does not appear before the bar it belongs to.
-      if (minBarLength > 0 && eased > 0 && !loading && length < minBarLength) {
+      // says it did not. One that ends where it started did not, and has no
+      // bar. Held back until the grow-in has actually started, so the stub does
+      // not appear before the bar it belongs to.
+      const moved = step.end !== step.start;
+      if (minBarLength > 0 && moved && eased > 0 && !loading && length < minBarLength) {
         length = minBarLength;
       }
       if (length <= 0) continue;

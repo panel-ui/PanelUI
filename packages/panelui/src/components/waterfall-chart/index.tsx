@@ -700,12 +700,36 @@ export interface WaterfallChartBarsProps {
 }
 
 /**
+ * The bars that share a colour their steps ask for themselves: a pair of paths,
+ * as a role has.
+ */
+function OwnColorBars({
+  color,
+  rest,
+  active,
+}: {
+  color: string;
+  rest: () => { d: string; opacity: number };
+  active: () => { d: string; opacity: number };
+}) {
+  const restProps = useAnimatedProps(rest);
+  const activeProps = useAnimatedProps(active);
+  return (
+    <>
+      <AnimatedPath animatedProps={restProps} fill={color} />
+      <AnimatedPath animatedProps={activeProps} fill={color} />
+    </>
+  );
+}
+
+/**
  * The bars.
  *
  * Six animated paths a frame rather than one per step: one per role, so the
  * three colours can be three fills, and each of those split into the bar under
  * the finger and the rest, so the others can dim without every bar carrying its
- * own opacity. A run of forty steps costs the same as a run of four.
+ * own opacity. A run of forty steps costs the same as a run of four. A step's
+ * own `color` adds one more pair, shared by every step that asks for it.
  *
  * Each bar grows from its own `start` towards its `end` rather than up from the
  * baseline. A step is a movement from one balance to another, and growing it
@@ -739,8 +763,11 @@ function WaterfallChartBars({ cornerRadius }: WaterfallChartBarsProps) {
    * bar is the active one. Six passes over the data a frame is still cheaper
    * than the bookkeeping needed to build them all at once, and it keeps the
    * geometry in exactly one place.
+   *
+   * With a `color` it builds the bars of the steps that ask for that one, of
+   * any role. Without, it leaves them out.
    */
-  const build = (kind: WaterfallKind, wantActive: boolean) => () => {
+  const build = (kind: WaterfallKind | null, wantActive: boolean, color?: string) => () => {
     'worklet';
     if (!total || plot.width <= 0) {
       return { d: '', opacity: 1 };
@@ -770,7 +797,8 @@ function WaterfallChartBars({ cornerRadius }: WaterfallChartBarsProps) {
 
     for (let i = 0; i < total; i++) {
       const step = steps[i];
-      if (!step || step.kind !== kind) continue;
+      if (!step || (kind && step.kind !== kind)) continue;
+      if ((step.datum.color || undefined) !== color) continue;
       if ((i === active) !== wantActive) continue;
 
       /*
@@ -831,6 +859,11 @@ function WaterfallChartBars({ cornerRadius }: WaterfallChartBarsProps) {
   const totalRest = useAnimatedProps(build('total', false));
   const totalActive = useAnimatedProps(build('total', true));
 
+  const ownColors = useMemo(
+    () => [...new Set(steps.flatMap(({ datum }) => datum.color || []))],
+    [steps]
+  );
+
   return (
     <G>
       <AnimatedPath animatedProps={riseRest} fill={colors.rise} />
@@ -839,6 +872,14 @@ function WaterfallChartBars({ cornerRadius }: WaterfallChartBarsProps) {
       <AnimatedPath animatedProps={fallActive} fill={colors.fall} />
       <AnimatedPath animatedProps={totalRest} fill={colors.total} />
       <AnimatedPath animatedProps={totalActive} fill={colors.total} />
+      {ownColors.map((color) => (
+        <OwnColorBars
+          key={color}
+          color={color}
+          rest={build(null, false, color)}
+          active={build(null, true, color)}
+        />
+      ))}
     </G>
   );
 }
